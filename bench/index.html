@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Cygnus Lab · Bench test</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;700;900&family=JetBrains+Mono:wght@700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0a0320;--panel:rgba(18,6,50,.92);--line:#3b2478;--cyan:#5ef1ff;--pink:#ff5fd2;--lime:#b2f16a;--yellow:#ffdc42;--bad:#ff5f7e;--dim:#d9c6ff}
+body{margin:0;color:#fff;font:16px/1.55 Inter,system-ui,sans-serif;background:radial-gradient(circle at 70% 10%,rgba(161,60,255,.3),transparent 50%),#0a0320 fixed}
+main{max-width:820px;margin:0 auto;padding:26px 18px 80px}
+h1{font:900 28px Inter;text-transform:uppercase;margin:0}h2{font:900 17px Inter;text-transform:uppercase;margin:0 0 6px}
+.sub{font:900 11px Inter;letter-spacing:.2em;color:var(--cyan)}
+.card{background:var(--panel);border:1.5px solid var(--line);border-radius:14px;padding:16px 18px;margin:14px 0}
+button{background:#1b0b45;color:#fff;border:1.5px solid var(--line);border-radius:10px;padding:8px 14px;font:700 14px Inter;cursor:pointer;margin:4px 6px 4px 0}
+button.go{background:var(--lime);color:#0a0320;border:none;font-weight:900;text-transform:uppercase}
+button:disabled{opacity:.4;cursor:default}
+.res{margin-top:8px;font-size:15px}.ok{color:var(--lime)}.warn{color:var(--yellow)}.bad{color:var(--bad)}
+.dim{color:var(--dim);font-size:14px}code{font-family:"JetBrains Mono",monospace;font-size:13px;color:var(--cyan)}
+#log{font:12px/1.4 "JetBrains Mono",monospace;background:#08021a;border:1px solid var(--line);border-radius:10px;padding:10px;height:150px;overflow:auto;color:var(--dim)}
+.n{display:inline-block;width:26px;height:26px;border-radius:50%;background:var(--cyan);color:#0a0320;font:900 14px/26px Inter;text-align:center;margin-right:8px}
+</style></head><body><main>
+<h1>Bench test</h1><div class="sub">CYGNUS LAB · CHECK THE REAL HARDWARE BEFORE CHRISTMAS</div>
+<p class="dim">For the grown-up building the kit, not for Morgan. About 10 minutes. Use Chrome on a laptop, with the cage built and everything wired.</p>
+
+<div class="card"><h2><span class="n">0</span>Get ready</h2>
+<ol class="dim" style="font-size:15px">
+<li>Open the finished lab sketch: <a style="color:var(--cyan)" href="../sketches/day7/day7.ino" download>day7.ino</a>. In Arduino IDE make a new sketch, paste it in, and install the two libraries it names (Adafruit NeoPixel, LiquidCrystal I2C by Frank de Brabander).</li>
+<li>Upload it. Close the Serial Monitor.</li>
+<li>Click Connect and pick the Arduino's port.</li></ol>
+<button class="go" id="conn">Connect</button><span id="cst" class="dim"></span>
+<div id="log"></div></div>
+
+<div class="card"><h2><span class="n">1</span>Talking</h2>
+<p class="dim">Checks the board answers at all.</p>
+<button id="t1" disabled>Run</button><div class="res" id="r1"></div></div>
+
+<div class="card"><h2><span class="n">2</span>Colours</h2>
+<p class="dim">Arc 1 will flash red a few times. What colour do you see?</p>
+<button id="t2" disabled>Flash arc 1</button>
+<div id="q2" hidden><button data-c="red">Red</button><button data-c="green">Green</button><button data-c="blue">Blue</button><button data-c="none">Nothing lit</button></div>
+<div class="res" id="r2"></div></div>
+
+<div class="card"><h2><span class="n">3</span>Screen</h2>
+<p class="dim">The screen should show SCREEN TEST on top and CYGNUS LAB OK underneath.</p>
+<button id="t3" disabled>Write to screen</button>
+<div id="q3" hidden><button data-a="yes">I can read it</button><button data-a="blocks">Only blocks or a blank glow</button><button data-a="dark">Screen is dark</button></div>
+<div class="res" id="r3"></div></div>
+
+<div class="card"><h2><span class="n">4</span>Touch pad</h2>
+<p class="dim">Press Start, then tap the pad <b>10 times</b>, slowly (about one tap a second). The screen's top line changes state with each tap.</p>
+<button id="t4" disabled>Start (15 seconds)</button><div class="res" id="r4"></div></div>
+
+<div class="card"><h2><span class="n">5</span>Lost messages</h2>
+<p class="dim">Tap the pad until the screen says <b>STATE: PLASMA</b> (the fastest-changing lights). Then run this. It sends 150 commands the old way and 150 with the quiet rule, and counts how many go missing. Takes about 40 seconds. Run it again in <b>COLLAPSE</b> if you like.</p>
+<button id="t5" disabled>Run</button><div class="res" id="r5"></div></div>
+
+<div class="card"><h2><span class="n">6</span>Power</h2>
+<p class="dim">Lights every arc white, over and over, for 6 seconds: the most power the game ever asks for. Watch for flicker, and listen for the laptop's USB "disconnect" sound.</p>
+<button id="t6" disabled>Run</button><div class="res" id="r6"></div></div>
+
+<div class="card"><h2>Results</h2><p class="dim">Copy these and paste them into the chat with Claude.</p>
+<button class="go" id="copy">Copy results</button><pre id="sum" class="dim" style="white-space:pre-wrap"></pre></div>
+
+<script>
+const $=s=>document.querySelector(s); const R={};
+let port,writer,listeners=new Set(),restarts=0,started=0;
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+function log(t){ const l=$("#log"); l.textContent+=t+"\n"; l.scrollTop=1e9; }
+function summary(){ $("#sum").textContent=Object.entries(R).map(([k,v])=>`${k}: ${v}`).join("\n"); }
+function set(id,cls,html,key,val){ $(id).className="res "+cls; $(id).innerHTML=html; if(key){R[key]=val; summary();} }
+function onLine(f){ listeners.add(f); return ()=>listeners.delete(f); }
+async function readLoop(){
+  const dec=new TextDecoder(); let buf="";
+  while(port && port.readable){ const rd=port.readable.getReader();
+    try{ while(true){ const {value,done}=await rd.read(); if(done) break; buf+=dec.decode(value,{stream:true});
+      let i; while((i=buf.indexOf("\n"))>=0){ const l=buf.slice(0,i).trim(); buf=buf.slice(i+1); if(!l) continue;
+        if(l.startsWith("HEAT:") && started && performance.now()-started>3000) restarts++;
+        if(l!=="LAB:HELLO") log("← "+l); listeners.forEach(f=>f(l)); } } }
+    catch(e){ log("link lost"); break; } finally{ rd.releaseLock(); } }
+}
+async function send(cmd, quiet=true){
+  const enc=new TextEncoder();
+  if(quiet){ await writer.write(enc.encode(" ")); await sleep(10); }
+  await writer.write(enc.encode(cmd+"\n"));
+}
+function ask(cmd, test, ms=600, quiet=true){ return new Promise(res=>{ let off=onLine(l=>{ if(test(l)){ off(); clearTimeout(t); res(l);} });
+  const t=setTimeout(()=>{ off(); res(null); }, ms); send(cmd, quiet); }); }
+
+$("#conn").onclick=async()=>{
+  if(!("serial" in navigator)){ $("#cst").textContent=" This browser can't use USB. Open this page in Chrome."; return; }
+  try{ port=await navigator.serial.requestPort(); await port.open({baudRate:115200}); }
+  catch(e){ $("#cst").textContent=" Couldn't open the port. Is the Serial Monitor still open?"; return; }
+  writer=port.writable.getWriter(); readLoop(); started=performance.now();
+  $("#cst").textContent=" Connected. Waiting for the board to start…";
+  const hello=await new Promise(r=>{ const off=onLine(l=>{ if(l==="LAB:HELLO"||l.startsWith("HEAT:")){ off(); r(true);} }); setTimeout(()=>{off(); r(false);},4000); });
+  $("#cst").textContent = hello ? " Connected, and the board is saying hello." : " Connected, but the board is silent. Is the lab sketch uploaded?";
+  document.querySelectorAll("button[id^=t]").forEach(b=>b.disabled=false);
+};
+
+$("#t1").onclick=async()=>{
+  const p=await ask("PING 42",l=>l==="PONG 42"); const f=await ask("FIELD?",l=>l.startsWith("FIELD:"));
+  if(p&&f) set("#r1","ok",`✓ Answering. Current state: <b>${f.slice(6)}</b>.`,"talking","ok, state "+f.slice(6));
+  else set("#r1","bad","✗ No answer. Check the lab sketch uploaded without errors and the Serial Monitor is closed.","talking","FAILED");
+};
+
+$("#t2").onclick=async()=>{ for(let i=0;i<4;i++){ await send("LEAK:1"); await sleep(600);} $("#q2").hidden=false; };
+document.querySelectorAll("#q2 button").forEach(b=>b.onclick=()=>{ const c=b.dataset.c;
+  if(c==="red") set("#r2","ok","✓ Colour order is right (NEO_RGB). Nothing to change.","colours","red = correct, NEO_RGB");
+  else if(c==="green") set("#r2","warn","⚠ Red and green are swapped. In the sketch, change <code>NEO_RGB</code> to <code>NEO_GRB</code>. Tell Claude so every day's sketch gets the same fix.","colours","GREEN: needs NEO_GRB");
+  else if(c==="blue") set("#r2","warn","⚠ Colours are in another order. Tell Claude: the order needs checking.","colours","BLUE: colour order unusual");
+  else set("#r2","bad","✗ No lights. Check the data wire is on pin 6 and the strand's arrows point away from the Uno.","colours","NOTHING LIT");
+});
+
+$("#t3").onclick=async()=>{ await send("SAY:SCREEN TEST|CYGNUS LAB OK"); $("#q3").hidden=false; };
+document.querySelectorAll("#q3 button").forEach(b=>b.onclick=()=>{ const a=b.dataset.a;
+  if(a==="yes") set("#r3","ok","✓ Screen works at address 0x27.","screen","ok at 0x27");
+  else if(a==="blocks") set("#r3","warn","⚠ Turn the small screw on the back of the screen until letters appear. If they still don't, the screen may be at address 0x3F: change <code>0x27</code> to <code>0x3F</code> in the sketch, upload, and try again.","screen","blocks/blank: contrast or 0x3F");
+  else set("#r3","bad","✗ No backlight. Check the 4 wires: GND→GND, VCC→5V, SDA→A4, SCL→A5.","screen","DARK");
+});
+
+$("#t4").onclick=async()=>{ let n=0; const off=onLine(l=>{ if(l.startsWith("MODE:")) n++; });
+  for(let s=15;s>0;s--){ set("#r4","dim",`Tap now… ${s} s left · taps counted: ${n}`); await sleep(1000); } off();
+  if(n===10) set("#r4","ok","✓ 10 taps, 10 counted. Perfect.","touch","10/10");
+  else if(n>10) set("#r4","warn",`⚠ ${n} counted for 10 taps: the pad flickers. Tell Claude: the touch code needs a longer wait.`,"touch",`${n} counted for 10 taps (flicker)`);
+  else if(n===0) set("#r4","bad","✗ No taps counted. Check SIG→pin 2, VCC→5V, GND→GND. If the pad has a light, does it light when touched?","touch","0 counted");
+  else set("#r4","warn",`⚠ ${n} counted. If you tapped 10 times, some were missed: tap a little firmer, or tell Claude.`,"touch",`${n} counted for 10 taps`);
+};
+
+async function burst(quiet,count){ let lost=0,wrong=0;
+  for(let i=0;i<count;i++){ const a=1+(i%12); const r=await ask("FLARE:"+a,l=>l.startsWith("SHIELD:"),400,quiet);
+    if(r===null) lost++; else if(r!=="SHIELD:"+a) wrong++; await sleep(40+Math.random()*60);
+    if(i%10===0) set("#r5","dim",`${quiet?"With the quiet rule":"Old way"}: ${i}/${count}…`); }
+  return {lost,wrong}; }
+$("#t5").onclick=async()=>{
+  const f=await ask("FIELD?",l=>l.startsWith("FIELD:")); const st=f?f.slice(6):"?";
+  const a=await burst(false,150); await sleep(500); const b=await burst(true,150);
+  const pct=x=>(100*(x.lost+x.wrong)/150).toFixed(1)+"%";
+  const txt=`State ${st}. Old way: ${a.lost} lost + ${a.wrong} garbled (${pct(a)}). Quiet rule: ${b.lost} lost + ${b.wrong} garbled (${pct(b)}).`;
+  const good=(b.lost+b.wrong)<=2;
+  set("#r5",good?"ok":"warn",(good?"✓ ":"⚠ ")+txt+(good?" The quiet rule works. (The game also retries once.)":" Tell Claude these numbers."),"lost_"+st,txt);
+};
+
+$("#t6").onclick=async()=>{ const before=restarts; let answered=0;
+  for(let i=0;i<40;i++){ if(await ask("FLARE:ALL",l=>l==="SHIELD:ALL",400)) answered++; await sleep(150); }
+  await sleep(1500);
+  if(restarts>before) set("#r6","bad","✗ The board restarted under full load: USB power isn't enough. Tell Claude: MAX_BRIGHT should come down from 30.","power","RESTARTED under load");
+  else if(answered<36) set("#r6","warn",`⚠ Only ${answered}/40 answered under load. Tell Claude.`,"power",`${answered}/40 answered`);
+  else set("#r6","ok",`✓ No restarts, ${answered}/40 answered. Power is fine. (Did anything flicker? Add a note when you paste.)`,"power",`ok, ${answered}/40`);
+};
+
+$("#copy").onclick=async()=>{ summary(); const t="Cygnus Lab bench test\n"+$("#sum").textContent; try{ await navigator.clipboard.writeText(t); $("#copy").textContent="Copied!"; }catch(e){ $("#copy").textContent="Select the text below"; } setTimeout(()=>$("#copy").textContent="Copy results",1800); };
+summary();
+</script></main></body></html>
