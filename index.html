@@ -53,6 +53,7 @@ ol.steps li,ul.steps li{margin:6px 0}
 .status.good{border-color:var(--good);color:var(--good)}
 .status.bad{border-color:var(--bad);color:var(--bad)}
 .status.warn{border-color:var(--warn);color:var(--warn)}
+kbd{font-family:var(--mono);font-size:12px;background:#0b0a18;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:1px 6px;white-space:nowrap}
 /* map */
 .worlds{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:14px;margin-top:14px}
 .world{background:rgba(23,28,58,.92);border:1px solid var(--line);border-radius:14px;padding:16px;position:relative}
@@ -206,7 +207,9 @@ button.danger{background:linear-gradient(90deg,#ff3b3b,#ff7a3b)}
     </div>
     <div class="hbtns">
       <span id="devPill" class="pill">Device: offline</span>
+      <span id="syncPill" class="pill" hidden></span>
       <button class="small" id="helpBtn" title="How this works">?</button>
+      <button class="small" id="nbBtn" title="Lab Notebook">📓</button>
       <button class="small" id="glossBtn" title="Lab Glossary">📖</button>
       <button class="small" id="achBtn" title="Achievements">🏆</button>
       <button class="small" id="setBtn" title="Settings">⚙️</button>
@@ -277,6 +280,7 @@ const STATUS = ["Offline","Online","Solid contained","Liquid contained","Gas con
 
 // ---------- achievements ----------
 const ACH = {
+  notebook:{icon:"📓", name:"Field Notes", desc:"You saved a sketch to your Lab Notebook."},
   hello:   {icon:"📡", name:"Hello, Universe", desc:"Your Arduino talked to the lab for the first time."},
   quiz:    {icon:"🧪", name:"Matter of Fact", desc:"Cleared a briefing without a single wrong answer."},
   echo:    {icon:"🔁", name:"Echo Location", desc:"Taught your Arduino to answer back."},
@@ -465,7 +469,49 @@ function load(){
   catch(e){ return fresh(); }
 }
 function fresh(){ return {seenIntro:false, seenRP:false, qrp:{}, quiz:{}, glitches:{}, station:"", xp:0, done:{}, ach:{}, hints:{}, hintsOpen:{}, choices:{}, virtual:false}; }
-function save(){ try{ localStorage.setItem(SAVE_KEY, JSON.stringify(S)); }catch(e){} renderHeader(); }
+function save(){ S.savedAt=Date.now(); try{ localStorage.setItem(SAVE_KEY, JSON.stringify(S)); }catch(e){} renderHeader(); Cloud.schedule(); }
+
+// ---------- cloud save: station code -> Supabase (the browser copy above is the backup) ----------
+var Cloud = {
+  URL: "https://pewmdztviyrtbhtebcct.supabase.co/rest/v1/rpc/",
+  KEY: "sb_publishable_ad0xMIkoLVzEHZPWIW81cg_gIeEjqpS",
+  CODE_KEY: "cygnus-station-code",
+  code: (()=>{ try{ return localStorage.getItem("cygnus-station-code")||""; }catch(e){ return ""; } })(),
+  state: "off", timer: null,
+  norm: c => String(c||"").toUpperCase().replace(/[^A-Z0-9]/g,""),
+  async call(fn, body){
+    const ctl=new AbortController(); const t=setTimeout(()=>ctl.abort(), 6000);
+    try{
+      const r=await fetch(this.URL+fn,{method:"POST",signal:ctl.signal,
+        headers:{"apikey":this.KEY,"Authorization":"Bearer "+this.KEY,"Content-Type":"application/json"},body:JSON.stringify(body)});
+      if(!r.ok) throw new Error("HTTP "+r.status);
+      return await r.json();
+    } finally { clearTimeout(t); }
+  },
+  load(code){ return this.call("cygnus_load",{p_code:code}); },
+  schedule(){
+    if(!this.code || PREVIEW) return;
+    clearTimeout(this.timer); this.set("saving");
+    this.timer=setTimeout(()=>this.push(), 1200);
+  },
+  async push(){
+    try{
+      const r=await this.call("cygnus_save",{p_code:this.code,p_progress:S});
+      this.set(r.status==="ok"?"ok":"off");
+    }catch(e){ this.set("off"); }
+  },
+  set(st){
+    this.state=st; const p=document.getElementById("syncPill"); if(!p) return;
+    if(!this.code || PREVIEW){ p.hidden=true; return; }
+    p.hidden=false;
+    p.className="pill"+(st==="ok"?" on":st==="off"?" virtual":"");
+    p.textContent= st==="ok"?"☁ Saved": st==="saving"?"☁ Saving…":"☁ Offline";
+    p.title= st==="off"?"Can't reach the lab network right now. Progress is safe on this computer and will upload next time it saves.":"Progress is saved under your station code.";
+  }
+};
+addEventListener("online",()=>{ if(Cloud.code && Cloud.state==="off") Cloud.push(); });
+const IS_MAC = /Mac|iPhone|iPad/.test(navigator.userAgentData?.platform || navigator.platform || navigator.userAgent);
+const MOD = IS_MAC ? "⌘ Cmd" : "Ctrl";
 
 function dayDone(d){ return d.levels && d.levels.every(l=>S.done[l]); }
 function currentDay(){ return DAYS.find(d=>d.levels && !dayDone(d)) || DAYS[0]; }
@@ -700,9 +746,14 @@ function continueButtons(id){
   });
   return `<div class="row"><button class="primary" id="contBtn">Continue →</button><button id="mapBtn2">Back to lab map</button></div>`;
 }
+const NOTEBOOK_LEVELS = ["1-3","1-4","1-5"];
 function markDone(id, msg){
   completeLevel(id);
-  $("#lvDone").innerHTML = `<div class="status good">✓ ${msg||"Level clear!"}</div>${continueButtons(id)}`;
+  const nb = NOTEBOOK_LEVELS.includes(id) ? `<div class="panel" style="margin:12px 0;padding:14px 16px;border-color:var(--warn)">
+    <b>📓 Log your sketch</b><br><span class="dim">Before you move on, save the code you just uploaded to your Lab Notebook. Then it's waiting for you on any computer.</span>
+    <div class="row"><button class="primary" id="nbLog">Open Lab Notebook</button></div></div>` : "";
+  $("#lvDone").innerHTML = `<div class="status good">✓ ${msg||"Level clear!"}</div>${nb}${continueButtons(id)}`;
+  if(nb) $("#nbLog").onclick=()=>openNotebook(id);
 }
 
 let CUR=null;
@@ -1178,6 +1229,28 @@ function modal(html, wire, closeLabel="Close"){
   $("#mClose").onclick=close; r.querySelector(".modal").onclick=e=>{ if(e.target.classList.contains("modal")) close(); };
   wire && wire(close);
 }
+function openNotebook(levelId){
+  const nb = S.notebook || {code:"", at:0, level:""};
+  const when = nb.at ? new Date(nb.at).toLocaleString([], {weekday:"short", hour:"numeric", minute:"2-digit"}) : "";
+  modal(`<h2>📓 Lab Notebook</h2>
+    <p class="dim" style="margin-top:0">Your latest sketch lives here, so you can pick up on any computer.</p>
+    <p><b>To save it:</b> in Arduino IDE, click inside your code, press <kbd>${MOD}</kbd>+<kbd>A</kbd> to select it all, then <kbd>${MOD}</kbd>+<kbd>C</kbd> to copy. Click the box below and press <kbd>${MOD}</kbd>+<kbd>V</kbd>.</p>
+    <textarea id="nbCode" spellcheck="false" style="width:100%;min-height:260px;font-family:var(--mono);font-size:13px;background:#0b0a18;color:#dfe;border:1px solid var(--line);border-radius:8px;padding:10px;box-sizing:border-box" placeholder="Paste your sketch here">${esc(nb.code||"")}</textarea>
+    <div class="dim" id="nbMeta" style="font-size:13px;margin-top:6px">${when?`Last saved ${esc(when)}${nb.level?` after level ${esc(nb.level)}`:""}.`:"Nothing saved yet."}</div>
+    <div class="row"><button class="primary" id="nbSave">💾 Save to notebook</button><button id="nbCopy">📋 Copy sketch</button></div>
+    <p class="dim" style="font-size:13px"><b>On a different computer?</b> Click <b>Copy sketch</b>, then in Arduino IDE click File → New Sketch, delete what's there, and press <kbd>${MOD}</kbd>+<kbd>V</kbd>.</p>`, ()=>{
+    $("#nbSave").onclick=()=>{
+      const code=$("#nbCode").value; if(!code.trim()){ $("#nbMeta").textContent="The box is empty. Paste your sketch first."; return; }
+      S.notebook={code, at:Date.now(), level: levelId || (S.notebook&&S.notebook.level) || ""}; save();
+      $("#nbMeta").textContent="Saved. 🐾 Cookie stamps it with a paw print."; award("notebook");
+    };
+    $("#nbCopy").onclick=async()=>{
+      try{ await navigator.clipboard.writeText($("#nbCode").value); $("#nbMeta").textContent="Copied. Now paste it into Arduino IDE."; }
+      catch(e){ $("#nbCode").select(); $("#nbMeta").textContent=`Press ${MOD}+C to copy.`; }
+    };
+  });
+}
+$("#nbBtn").onclick=()=>openNotebook();
 $("#helpBtn").onclick=()=>showIntro(2);
 $("#achBtn").onclick=()=>modal(`<h2>🏆 Achievements</h2><div class="achs">${Object.entries(ACH).map(([k,a])=>{
   const got=S.ach[k]; if(a.secret && !got) return `<div class="ach locked"><div class="ic">❔</div><div><b>Secret achievement</b><br><span class="dim">Keep exploring.</span></div></div>`;
@@ -1185,6 +1258,7 @@ $("#achBtn").onclick=()=>modal(`<h2>🏆 Achievements</h2><div class="achs">${Ob
 }).join("")}</div>`);
 $("#glossBtn").onclick=()=>modal(`<h2>📖 Lab Glossary</h2><p class="dim" style="margin-top:0">Every word the lab has taught you so far.</p><dl class="gloss">${GLOSSARY.map(([t,d])=>`<dt>${esc(t)}</dt><dd>${esc(d)}</dd>`).join("")}</dl>`);
 $("#setBtn").onclick=()=>modal(`<h2>⚙️ Settings</h2>
+  ${Cloud.code?`<h3>Station code</h3><p style="margin-top:0"><b style="font-family:var(--mono)">${esc(Cloud.code)}</b><br><span class="dim">Type this on any computer to load your lab.</span></p>`:""}
   <h3>Virtual device</h3>
   <label style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="virt" ${S.virtual?"checked":""}> Pretend an Arduino is plugged in (for previewing the game)</label>
   <h3 style="margin-top:22px">Danger zone</h3>
@@ -1246,7 +1320,54 @@ if(navigator.serial) navigator.serial.addEventListener("disconnect",()=>{ if(Dev
 })();
 
 if(PREVIEW) $("#app").insertAdjacentHTML("afterbegin",`<div class="status warn" style="margin:0 0 12px">Grown-up preview: a pretend Arduino is plugged in, so you can play every level. On Morgan's laptop, the game talks to the real board.</div>`);
-renderHeader(); S.seenIntro ? showMap() : showIntro();
+function startLab(){ renderHeader(); Cloud.set(Cloud.state); S.seenIntro ? showMap() : showIntro(); }
+function adopt(remote){
+  // Keep whichever copy is newer: this browser's or the lab network's.
+  if(remote && remote.savedAt && remote.savedAt > (S.savedAt||0)){
+    S=Object.assign(fresh(), remote); if(PREVIEW) S.virtual=true;
+    try{ localStorage.setItem(SAVE_KEY, JSON.stringify(S)); }catch(e){}
+    return true;
+  }
+  return false;
+}
+function showSignIn(msg){
+  clearView();
+  $("#view").innerHTML=`<div class="panel" style="max-width:520px;margin:40px auto">
+    <div class="dim" style="font-family:var(--mono);font-size:13px;letter-spacing:.1em">CYGNUS LAB · SECURE ACCESS</div>
+    <h1 style="margin-top:8px">Enter your station code</h1>
+    <p>It's printed on the box your kit came in. Use the same code on any computer and your lab picks up where you left off.</p>
+    <input id="codeIn" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="STATION CODE"
+      style="width:100%;box-sizing:border-box;font:600 22px var(--mono);letter-spacing:.12em;padding:12px 14px;border-radius:10px;border:1px solid var(--line);background:#0b0a18;color:#fff;text-transform:uppercase">
+    <div class="status" id="codeMsg" style="margin-top:12px${msg?"":";display:none"}">${msg||""}</div>
+    <div class="row"><button class="primary" id="codeGo">Unlock the lab →</button></div></div>`;
+  const go=async()=>{
+    const code=Cloud.norm($("#codeIn").value); const m=$("#codeMsg"); m.style.display="";
+    if(!code){ m.className="status warn"; m.textContent="Type your station code first."; return; }
+    m.className="status"; m.textContent="Contacting the lab network…"; $("#codeGo").disabled=true;
+    try{
+      const r=await Cloud.load(code);
+      if(r.status==="unknown_code"){ m.className="status bad"; m.textContent="ACCESS DENIED. That code isn't on the station list. Check the box and try again."; $("#codeGo").disabled=false; return; }
+      Cloud.code=code; try{ localStorage.setItem(Cloud.CODE_KEY, code); }catch(e){}
+      const pulled=adopt(r.progress);
+      m.className="status good"; m.textContent= pulled ? "ACCESS GRANTED. Your lab has been restored." : "ACCESS GRANTED.";
+      if(!pulled) Cloud.push(); else Cloud.set("ok");
+      setTimeout(startLab, 900);
+    }catch(e){
+      m.className="status warn"; m.innerHTML="Can't reach the lab network. Check the internet connection and try again.";
+      $("#codeGo").disabled=false;
+    }
+  };
+  $("#codeGo").onclick=go; $("#codeIn").onkeydown=e=>{ if(e.key==="Enter") go(); };
+  $("#codeIn").focus();
+}
+(async function boot(){
+  renderHeader();
+  if(PREVIEW){ startLab(); return; }
+  if(!Cloud.code){ showSignIn(); return; }
+  try{ const r=await Cloud.load(Cloud.code); if(r.status==="ok"){ if(adopt(r.progress)) Cloud.set("ok"); else Cloud.push(); } else Cloud.set("off"); }
+  catch(e){ Cloud.set("off"); }
+  startLab();
+})();
 </script>
 </body>
 </html>
