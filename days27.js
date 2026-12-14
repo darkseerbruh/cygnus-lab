@@ -1403,13 +1403,11 @@ function beforeMap(){
   DAYS[6].blurb = dayDone(DAYS[5]) ? "Light can't get out. Hold the line." : "???";
 }
 function afterMap(){
-  const gb=document.querySelector(".glitchbar"); if(!gb) return;
-  gb.querySelector("b").textContent=`${glitchCount()} of 6`;
-  gb.querySelector(".dim").textContent="This lab was built in a hurry. Some things in it shouldn't be possible. Find them, break them, patch them.";
-  gb.insertAdjacentHTML("beforeend",`<button class="small" id="plMap">🐛 Patch log</button>`); $("#plMap").onclick=()=>openPatchLog(false);
+  const n=$("#glN"); if(!n) return; n.textContent=`${glitchCount()} of 6`;
+  // Side quest: a small badge when today's level hides a glitch he hasn't patched yet.
   { const cur=DAYS.findIndex((d,i)=>i>=1 && !dayDone(d)); const gid=cur>=1 && Object.keys(GLITCHES).find(k=>GLITCHES[k].day===cur+1);
-    if(gid) gb.insertAdjacentHTML("beforeend",`<span id="anomToday" style="font:700 13px var(--mono);color:${(S.glitches||{})[gid]?"var(--good)":"#ff8a8a"}">Anomalies detected today: 1${(S.glitches||{})[gid]?" · patched":""}</span>`); }
-  if(dayDone(DAYS[5]) && !S.done["7-4"]) gb.insertAdjacentHTML("afterend",`<p class="dim" style="font:700 13px var(--mono);color:#ff8a8a">⚠ Station clock drift detected. Cause unknown.</p>`);
+    if(gid && !(S.glitches||{})[gid]) $("#glPill").insertAdjacentHTML("beforeend",`<span class="gnew" title="One glitch is hiding in today's levels">1 today</span>`); }
+  if(dayDone(DAYS[5]) && !S.done["7-4"]) $("#nextCard").insertAdjacentHTML("afterend",`<p class="mapnote">⚠ Station clock drift detected. Cause unknown.</p>`);
 }
 
 // =========================================================
@@ -1900,7 +1898,7 @@ LEVELS["3-4"].briefExtra=()=>({html:`<div class="glitchbox" style="background:#0
     $("#rcM").onclick=()=>{ $("#rcM2").innerHTML=`<div class="status warn">Scrambled arcs mean the code is fine but the strand goes round the cage in a different order from the map. That's <b>wiring</b>. Check where the strand enters each arc against the cage page on Day 2.</div>${wireRecordSummary(3)}`; };
     $("#rcN").onclick=()=>{ $("#rcM2").innerHTML=`<div id="rcTs"></div>`; troubleshoot($("#rcTs"),3); };
     $("#rcGo").disabled=false; }; }});
-const needDeviceRC=()=>{ if(Device.connected) return true; $("#rcOut").innerHTML=`<div class="status bad">Connect your Arduino first (on the fight screen, or with 🔌 at the top).</div>`; return false; };
+const needDeviceRC=()=>{ if(Device.connected) return true; $("#rcOut").innerHTML=`<div class="status bad">Connect your Arduino first, on the fight screen.</div>`; return false; };
 
 // ---- tap a line of code, see the lights it touches ----
 function pixCageSVG(lit){
@@ -2070,7 +2068,7 @@ function showFreeLab(){
       opts.forEach((k,j)=>animCage($("#ey"+j),k)); document.querySelectorAll("[data-ey]").forEach(b=>b.onclick=()=>{ if(b.dataset.ey==="walk") win(); else { $("#eyM").innerHTML=`<div id="eyTs"></div>`; b.dataset.ey==="dark"?(troubleshoot($("#eyTs"),7),$("#eyTs [data-sym=none]")?.click()):(troubleshoot($("#eyTs"),7),$("#eyTs [data-sym=pattern]")?.click()); } }); };
     if($("#flOwn")) $("#flOwn").onclick=()=>{ win(); $("#flMr").insertAdjacentHTML("beforeend",`<div class="row"><button class="small" id="flShow">🌟 Show it to someone</button></div>`); $("#flShow").onclick=showOff; };
   };
-  const read=async()=>{ if(!Device.connected){ msg("bad","Connect your Arduino first (🔌 at the top)."); return null; }
+  const read=async()=>{ if(!Device.connected){ msg("bad","Connect your Arduino first: 🔌 Connect Arduino, above."); return null; }
     msg("warn","Reading your board…"); const ns=await flReadBoard((n,t)=>msg("warn",`Reading your board… ${n} of ${t}`));
     if(!$("#freeLab")) return null;
     if(!ns){ msg("bad",`Your board didn't answer <code>FRAMES?</code>. Is the painting sketch uploaded? (Your lab sketch doesn't know these words.)`); return null; }

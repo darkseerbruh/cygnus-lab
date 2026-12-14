@@ -56,7 +56,7 @@ const CHECKS=[
   // Before you start
   {id:"bench", day:0, scr:/^(Something is coming|Cygnus Lab$)/i, part:"Arduino board", top:1, t:"Run the bench page before Day 1", d:"Open cygnuslab.space/bench/ on the computer with the board plugged in. It tests the light colour order (RGB or GRB), the screen address (0x27 or 0x3F), the touch pad, lost messages and power. Note anything it flags."},
   {id:"signin", day:0, part:"Website ↔ board connection", t:"Signing in with a real code works", d:"Ticked for you: you got in with ARIELLETEST. If it took more than one try, add a note.", auto:1},
-  {id:"sim", day:0, scr:/^(Something is coming|Cygnus Lab$)/i, part:"Website ↔ board connection", top:1, t:"The lab simulator is OFF", d:"⚙️ Settings → Lab simulator must be unticked, or the game pretends a board is plugged in and you won't be testing the real parts."},
+  {id:"sim", day:0, scr:/^(Something is coming|Cygnus Lab$)/i, part:"Website ↔ board connection", top:1, t:"The lab simulator is OFF", d:"☰ Menu → Settings → Lab simulator must be unticked, or the game pretends a board is plugged in and you won't be testing the real parts."},
   {id:"os", day:0, scr:/^(Something is coming|Cygnus Lab$)/i, part:"Arduino IDE", t:"Which computer are you testing on?", d:"Morgan has a Mac and a Windows laptop. Add a note saying which one you're on, so I know which instructions you checked."},
   // Day 1
   {id:"1-2-install", day:1, at:"1-2", part:"Arduino IDE", top:1, t:"Install steps match your screen", d:"Every button and menu named in the install steps should match what you actually see on this computer. Note any mismatch, even small ones."},
@@ -299,7 +299,7 @@ async function turnOn(){
   if(on || !isTester()) return; on=true;
   const st=document.createElement("style"); st.textContent=css; document.head.appendChild(st);
   document.body.classList.add("tester");
-  document.body.insertAdjacentHTML("beforeend",`<span id="tstQ" class="pill" hidden></span><div id="tstSim" hidden>⚠ Lab simulator is ON: you're not testing the real board (⚙️ Settings)</div><button id="tstFab" title="Write a note about this page">📝 Note</button>`);
+  document.body.insertAdjacentHTML("beforeend",`<span id="tstQ" class="pill" hidden></span><div id="tstSim" hidden>⚠ Lab simulator is ON: you're not testing the real board (☰ Menu → Settings)</div><button id="tstFab" title="Write a note about this page">📝 Note</button>`);
   document.getElementById("tstFab").onclick=e=>{ e.stopPropagation(); noteForm({}); };
   setInterval(place, 700);
   new MutationObserver(()=>{ clearTimeout(turnOn.t); turnOn.t=setTimeout(()=>refresh(),60); }).observe(document.getElementById("view"),{childList:true,subtree:true});

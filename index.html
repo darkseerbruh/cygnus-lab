@@ -278,6 +278,47 @@ ol.acts{list-style:none;padding:0;margin:12px 0 0;display:grid;gap:10px}
 .act.later{opacity:.5}
 .acts .mirror .mt{display:none}
 .acts .mq{border:0;background:none;padding:0;margin:0}
+/* header menu */
+.hbtns{position:relative}
+#menuPop{position:absolute;right:0;top:calc(100% + 8px);z-index:40;width:min(320px,calc(100vw - 24px));background:#120838;border:1.5px solid var(--cyan);border-radius:14px;padding:8px;box-shadow:0 12px 30px rgba(0,0,0,.6)}
+#menuPop .mhead{padding:8px 10px 10px;border-bottom:1px solid var(--line);margin-bottom:6px;font-size:14px}
+#menuPop .mhead>b{font-size:22px;color:var(--yellow)}
+#menuPop button{display:flex;gap:12px;align-items:center;width:100%;text-align:left;background:none;border:0;border-radius:10px;padding:8px 10px;text-transform:none;letter-spacing:0;font-weight:400;box-shadow:none}
+#menuPop button:hover,#menuPop button:focus-visible{background:#1d1150}
+#menuPop i{font-style:normal;font-size:20px;width:26px;text-align:center}
+#menuPop span{display:flex;flex-direction:column;font-size:13px;color:var(--dim)}
+#menuPop span b{font-size:15px;color:#fff}
+body:not(.inlevel) #devPill{display:none}
+/* map */
+.mappanel{padding-top:18px}
+.bignext{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;font-size:clamp(20px,3.6vw,28px);padding:16px 20px;border-radius:16px;text-align:left}
+.bignext small{font-size:13px;letter-spacing:.12em;opacity:.8}
+.world.today{margin-top:14px;border-color:var(--pink)}
+.world.today h2{margin:2px 0}
+.levels button.isnext{border-color:var(--good)}
+.levels button.isnext .tag{color:var(--good);font-weight:800}
+.dayrows{display:grid;gap:6px;margin-top:14px}
+.dayrow{display:block;border:1px solid var(--line);border-radius:12px;background:rgba(23,28,58,.5);padding:0}
+.dayrow>summary,.dayrow.locked{display:flex;gap:10px;align-items:baseline;padding:9px 14px;flex-wrap:wrap}
+.dayrow>summary{cursor:pointer;list-style:none}.dayrow>summary::-webkit-details-marker{display:none}
+.dayrow .dn{font:700 13px var(--mono);letter-spacing:.08em;color:var(--dim);min-width:5.5em}
+.dayrow.done .dn{color:var(--good)}
+.dayrow>summary .dim:last-child,.dayrow.locked .dim{margin-left:auto;font-size:13px}
+.dayrow.locked{opacity:.55}
+.dayrow.done>summary b{color:var(--dim)}
+.dayrow[open]{padding-bottom:8px}.dayrow[open] .levels{padding:0 12px}
+.crewgrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media(max-width:460px){.crewgrid{grid-template-columns:1fr}}
+.crewcard{gap:10px;padding:10px;align-items:flex-start}
+.crewcard svg{flex:none}
+.crewcard b{font-size:16px}.crewcard .role{font-size:13px;margin-left:4px;text-transform:none;letter-spacing:0;white-space:nowrap}
+.mappanel{padding-bottom:64px}
+.crewcard p{margin:4px 0 0;font-size:14px;line-height:1.35}
+.glpill{position:fixed;right:16px;bottom:16px;z-index:35;border:1.5px dashed #ff8a8a;background:#1a0d14;color:#ffb3b3;border-radius:999px;padding:8px 14px;font-size:14px;text-transform:none;letter-spacing:0;box-shadow:0 6px 18px rgba(0,0,0,.5)}
+.glpill b{color:#ff8a8a}
+.glpill .gnew{display:inline-block;margin-left:6px;background:#ff5f5f;color:#1b0306;border-radius:999px;padding:0 7px;font:800 12px var(--mono)}
+body.tester .glpill{bottom:76px}
+.mapnote{font:700 13px var(--mono);color:#ff8a8a;margin:10px 0 0}
 .home{padding:28px 4px 20px;width:min(1180px,calc(100vw - 60px));margin-left:calc(50% - min(590px,50vw - 30px))}
 .home .tag{font:800 13px var(--mono);letter-spacing:.22em;color:var(--cyan)}
 .home h1.hello{font:900 clamp(34px,6.4vw,64px)/1.02 Inter,sans-serif;text-transform:none;letter-spacing:-.01em;margin:10px 0 0;color:#fff}
@@ -305,18 +346,23 @@ ol.acts{list-style:none;padding:0;margin:12px 0 0;display:grid;gap:10px}
   <header>
     <div class="brand">CYGNUS LAB<small id="hdrLab"></small></div>
     <div class="xpwrap">
-      <div class="xplabel"><span class="stlbl">Lab status: <b id="rankName">Offline</b></span><span id="xpNum">0 RP</span></div>
-      <div class="xpbar" title="Today's progress"><i id="xpFill" style="width:0"></i></div><div class="xplabel todayrow"><span id="todayLbl"></span></div>
+      <div class="xplabel"><span id="todayLbl"></span></div>
+      <div class="xpbar"><i id="xpFill" style="width:0"></i></div>
     </div>
     <div class="hbtns">
-      <span id="devPill" class="pill">Device: offline</span>
+      <span id="devPill" class="pill">Arduino not connected</span>
       <span id="syncPill" class="pill" hidden></span>
-      <button class="small" id="helpBtn" title="How this works">?</button>
-      <button class="small" id="nbBtn" title="Lab Notebook">📓</button>
-      <button class="small" id="logBtn" title="Transmission log: re-read every message">📡</button>
-      <button class="small" id="glossBtn" title="Lab Glossary">📖</button>
-      <button class="small" id="achBtn" title="Achievements">🏆</button>
-      <button class="small" id="setBtn" title="Settings">⚙️</button>
+      <button class="small" id="menuBtn" aria-expanded="false" aria-controls="menuPop">☰ Menu</button>
+      <div id="menuPop" hidden>
+        <div class="mhead"><b id="xpNum">0 RP</b> <span>Research Points</span><div class="dim">Lab status: <b id="rankName">Offline</b></div></div>
+        <button id="nbBtn"><i>📓</i><span><b>Lab Notebook</b>Save and reload your code</span></button>
+        <button id="logBtn"><i>📡</i><span><b>Messages</b>Re-read every message from the lab</span></button>
+        <button id="glossBtn"><i>📖</i><span><b>Glossary</b>Words you've learned, and the bug checklist</span></button>
+        <button id="achBtn"><i>🏆</i><span><b>Achievements</b>Badges you've earned</span></button>
+        <button id="plBtn"><i>🐛</i><span><b>Patch log</b>Glitches you've found and fixed</span></button>
+        <button id="helpBtn"><i>❓</i><span><b>How this works</b>The quick tour again</span></button>
+        <button id="setBtn"><i>⚙️</i><span><b>Settings</b>Station code, simulator, sound</span></button>
+      </div>
     </div>
   </header>
   <main id="view"></main>
@@ -656,7 +702,7 @@ function addRP(n){
 function firstRP(n){
   modal(`<div class="celebrate"><div class="burst">+${n} RP</div>
     <h2>Your first Research Points!</h2>
-    <p>Research Points (RP) are your lab's score. Your total is always at the top of the screen.</p>
+    <p>Research Points (RP) are your lab's score. Your total is in ☰ Menu, at the top right.</p>
     <div class="rpways">
       <div><b>+10</b><span>each briefing question you get right (+5 if you get it on the second try)</span></div>
       <div><b>+40 to +80</b><span>each level you clear (the amount is on the level's button)</span></div>
@@ -769,13 +815,14 @@ function hash(s){ let h=5381; for(const c of s.trim().toLowerCase()) h=((h<<5)+h
 function renderHeader(){
   $("#hdrLab").textContent = S.station ? "Field Station "+S.station : "";
   $("#rankName").textContent=labStatus();
-  $("#xpNum").textContent = `${S.xp} RP`;
+  $("#xpNum").textContent = `${S.xp}`;
   const d=currentDay(); const n=d.levels.filter(l=>S.done[l]).length;
-  $("#todayLbl").textContent = `${d.tag.split(" · ")[0]}: ${n} of ${d.levels.length} levels`;
+  const all=DAYS.filter(x=>x.levels).every(dayDone);
+  $("#todayLbl").textContent = all ? "Every day contained" : `${d.tag.split(" · ")[0]} · ${n} of ${d.levels.length} levels done`;
   $("#xpFill").style.width = (100*n/d.levels.length)+"%";
   const p=$("#devPill");
-  if(Device.connected){ p.className="pill "+(Device.virtual?"virtual":"on"); p.innerHTML = Device.virtual?'<span class="wide">Device: </span>simulator':'<span class="wide">Device: </span>connected'; }
-  else { p.className="pill"; p.innerHTML='<span class="wide">Device: </span>offline'; }
+  if(Device.connected){ p.className="pill "+(Device.virtual?"virtual":"on"); p.textContent = Device.virtual?"Simulator connected":"✓ Arduino connected"; }
+  else { p.className="pill"; p.textContent="Arduino not connected"; }
   document.querySelectorAll("[data-cn]").forEach(syncConnect);
 }
 
@@ -924,34 +971,47 @@ let cleanup = [];
 function clearView(){ cleanup.forEach(f=>f()); cleanup=[]; document.body.classList.remove("inlevel"); }
 function rpTag(L){ return L.rpEach ? `up to +${L.xp} RP` : L.xp ? `+${L.xp} RP` : "story"; }
 
+// The map, best-practices list 9: one big Continue, today's day on top, finished and locked days folded into one line each.
+function nextLevelId(){
+  const d=DAYS.find(d=>d.levels && dayUnlocked(d) && !dayDone(d)); if(!d) return null;
+  return d.levels.find(l=>!S.done[l]);
+}
+function levelsHTML(d){
+  return `<ul class="levels">${d.levels.map((id,i)=>{
+    const L=LEVELS[id]; const open = i===0 || S.done[d.levels[i-1]]; const isNext = id===nextLevelId();
+    return `<li><button data-lv="${id}" class="${S.done[id]?"done":""} ${L.boss?"boss":""} ${isNext?"isnext":""}" ${open?"":"disabled"}>
+      <span>${open?"":"🔒 "}${id} · ${L.title}</span><span class="tag">${S.done[id]?"✓ done":isNext?"next":rpTag(L)}</span></button></li>`;
+  }).join("")}${d.stretch && S.done[LEVELS[d.stretch].after] ? `<li><button data-lv="${d.stretch}" class="stretch ${S.done[d.stretch]?"done":""}"><span>★ ${LEVELS[d.stretch].title}</span><span class="tag">${S.done[d.stretch]?"✓ done":"optional · "+rpTag(LEVELS[d.stretch])}</span></button></li>`:""}</ul>`;
+}
 function showMap(){
   if(typeof beforeMap==="function") beforeMap();
   clearView();
   const v=$("#view");
+  const nid=nextLevelId(); const cur=nid ? DAYS.find(d=>d.levels && d.levels.includes(nid)) : null;
+  const allDone=DAYS.filter(d=>d.levels).every(dayDone);
+  const next = nid ? `<button class="primary bignext" id="nextBtn"><small>${S.done[DAYS[0].levels[0]]?"Keep going":"Start here"}</small>${nid} · ${LEVELS[nid].title} →</button>`
+    : allDone && typeof showFreeLab==="function" ? `<button class="primary bignext" id="flBtn"><small>Every day contained</small>🎨 Open Free Lab →</button>` : `<p class="dim">The next day arrives soon.</p>`;
+  const row=d=>{ const i=DAYS.indexOf(d);
+    if(d===cur) return "";
+    if(d.levels && dayDone(d)) return `<details class="dayrow done"><summary><span class="dn">✓ ${d.tag.split(" · ")[0]}</span><b>${d.name}</b><span class="dim">Replay</span></summary>${levelsHTML(d)}</details>`;
+    const prev=DAYS[i-1]; const why=(!d.levels && prev && prev.levels && dayDone(prev)) ? "Arriving soon" : prev ? `Finish ${prev.tag.split(" · ")[0]} to open it` : "";
+    return `<div class="dayrow locked"><span class="dn">🔒 ${d.tag.split(" · ")[0]}</span><b>${d.name}</b><span class="dim">${why}</span></div>`; };
   v.innerHTML = `
-  <div class="panel">
-    <h1>Cygnus Lab</h1>
-    <p style="max-width:68ch">Each day the specimen changes state. Clear the day's levels to contain it.</p>
-    <div class="glitchbar"><span class="gl">GLITCHES FOUND</span><b>${Object.keys(S.glitches||{}).length} of ${GLITCH_TOTAL}</b><span class="dim">The lab's software has holes. Find them. Break them. Patch them.</span></div>
-    <div class="worlds">${DAYS.map(d=>{
-      if(!dayUnlocked(d)){ const prev=DAYS[DAYS.indexOf(d)-1];
-        const why = (!d.levels && prev.levels && dayDone(prev)) ? `Arriving soon.` : `Finish Day ${prev.id} to open it.`;
-        return `<div class="world locked"><div class="num">${d.tag.toUpperCase()}</div><h2>🔒 ${d.name}</h2><p class="dim">${d.blurb}</p><p class="dim" style="font-size:13px">${why}</p></div>`; }
-      const n=d.levels.filter(l=>S.done[l]).length;
-      return `<div class="world"><div class="num">${d.tag.toUpperCase()} · ${n}/${d.levels.length}</div><h2>${d.name}</h2><p class="dim">${d.blurb}</p>
-      <ul class="levels">${d.levels.map((id,i)=>{
-        const L=LEVELS[id]; const open = i===0 || S.done[d.levels[i-1]];
-        return `<li><button data-lv="${id}" class="${S.done[id]?"done":""} ${L.boss?"boss":""}" ${open?"":"disabled"}>
-          <span>${open?"":"🔒 "}${id} · ${L.title}</span><span class="tag">${S.done[id]?"✓ clear":rpTag(L)}</span></button></li>`;
-      }).join("")}${d.stretch && S.done[LEVELS[d.stretch].after] ? `<li><button data-lv="${d.stretch}" class="stretch ${S.done[d.stretch]?"done":""}"><span>★ ${LEVELS[d.stretch].title}</span><span class="tag">${S.done[d.stretch]?"✓ clear":"optional · "+rpTag(LEVELS[d.stretch])}</span></button></li>`:""}</ul></div>`;
-    }).join("")}</div>
+  <div class="panel mappanel">
+    <div id="nextCard">${next}</div>
+    ${cur?`<div class="world today"><div class="num">${cur.tag.toUpperCase()}</div><h2>${cur.name}</h2><p class="dim">${cur.blurb}</p>${levelsHTML(cur)}</div>`:""}
+    <div class="dayrows">${DAYS.map(row).join("")}</div>
   </div>
   <div class="panel">
     <h2>Your crew</h2>
-    <p class="dim" style="margin-top:0">Stuck on a level? Ask the crew.</p>
-    <div class="crewgrid">${HINT_ORDER.map(k=>`<div class="crewcard">${catSVG(k,84)}<div><b>${CREW[k].name}</b><div class="role">${CREW[k].role}</div><p style="margin:6px 0 0;font-size:15px">${CREW[k].bio}</p></div></div>`).join("")}</div>
-  </div>`;
+    <p class="dim" style="margin-top:0">Stuck on a level? Press 🐾 Ask the crew at the bottom of it.</p>
+    <div class="crewgrid">${HINT_ORDER.map(k=>`<div class="crewcard">${catSVG(k,56)}<div><b>${CREW[k].name}</b> <span class="role">${CREW[k].role}</span><p>${CREW[k].bio}</p></div></div>`).join("")}</div>
+  </div>
+  <button class="glpill" id="glPill" title="Side quest: find the glitches"><span>🐛 Glitches</span> <b id="glN">${Object.keys(S.glitches||{}).length} of ${GLITCH_TOTAL}</b></button>`;
   v.querySelectorAll("[data-lv]").forEach(b=>b.onclick=()=>showLevel(b.dataset.lv));
+  if($("#nextBtn")) $("#nextBtn").onclick=()=>showLevel(nid);
+  if($("#flBtn")) $("#flBtn").onclick=showFreeLab;
+  $("#glPill").onclick=()=>{ if(typeof openPatchLog==="function") openPatchLog(false); };
   if(typeof afterMap==="function") afterMap();
   window.scrollTo(0,0);
 }
@@ -1625,6 +1685,13 @@ function openNotebook(levelId){
   });
 }
 $("#nbBtn").onclick=()=>openNotebook();
+{ const mb=$("#menuBtn"), mp=$("#menuPop");
+  const setOpen=o=>{ mp.hidden=!o; mb.setAttribute("aria-expanded",o); };
+  mb.onclick=e=>{ e.stopPropagation(); setOpen(mp.hidden); };
+  mp.addEventListener("click",()=>setOpen(false));
+  document.addEventListener("click",e=>{ if(!mp.hidden && !mp.contains(e.target)) setOpen(false); });
+  document.addEventListener("keydown",e=>{ if(e.key==="Escape") setOpen(false); }); }
+$("#plBtn").onclick=()=>{ if(typeof openPatchLog==="function") openPatchLog(false); };
 $("#helpBtn").onclick=()=>showIntro(3);
 $("#logBtn").onclick=openLog;
 $("#achBtn").onclick=()=>modal(`<h2>🏆 Achievements</h2><div class="achs">${Object.entries(ACH).map(([k,a])=>{
@@ -1754,9 +1821,9 @@ function showSignIn(msg){
 }
 </script>
 <!-- Days 2–7: levels, bosses, glitches and the ending live in their own file. -->
-<script src="days27.js?v=4"></script>
+<script src="days27.js?v=5"></script>
 <!-- Tester mode: only switches on for the grown-up's test code. -->
-<script src="tester.js?v=4"></script>
+<script src="tester.js?v=5"></script>
 <script>
 (async function boot(){
   renderHeader();
