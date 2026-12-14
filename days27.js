@@ -1836,3 +1836,7 @@ function showFreeLab(){
 { const prev=afterMap;
   afterMap=function(){ prev(); welcomeBack();
     if(S.done["7-4"] && !$("#flBtn")) { const gb=document.querySelector(".glitchbar"); if(gb) gb.insertAdjacentHTML("afterend",`<div class="panel" style="border-color:#ffdc42;padding:12px 16px"><b style="color:#ffdc42">🎨 Free Lab is open</b> <span class="dim">Paint the cage, make it move, play it on the real lab.</span><div class="row"><button class="primary" id="flBtn">Open Free Lab</button></div></div>`), $("#flBtn").onclick=showFreeLab; } }; }
+// Small caps labels were 12px. The checklist floor is 13px (the 7-1 timestamps are a clue, so they must be readable).
+document.head.insertAdjacentHTML("beforeend", `<style>:is(#view,#modalRoot,body) :is(.ct,.loc,.lt,.gl,.ts,kbd){font-size:13px}
+/* white on the red fight button was 3.4:1; dark text passes */
+button.danger{color:#1b0306;font-weight:800}</style>`);
