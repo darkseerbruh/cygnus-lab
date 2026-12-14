@@ -1392,7 +1392,7 @@ The specimen arrives tomorrow. It will be frozen solid when it gets here, colder
 One more thing. The lab was built in a hurry. Some of its systems believe impossible things. There's one hiding somewhere each day. If you catch one, you're allowed to fix it. I'd consider it a personal favour.
 
 Get some sleep, ${PLAYER}.${DIR_SIGN}</div>
-    ${dayId>=2?`<div class="row"><button class="primary" id="dcShow">🌟 Show the lab to someone</button><span class="dim" style="font-size:14px">15 seconds, full screen. Call someone over first.</span></div>`:""}
+    ${dayId>=2?`<div class="row"><button id="dcShow">🌟 Show the lab to someone</button><span class="dim" style="font-size:14px">15 seconds, full screen. Call someone over first.</span></div>`:""}
     ${DAYS[dayId-1].stretch && !S.done[DAYS[dayId-1].stretch] ? `<div class="nextday" style="border-color:#ffdc42"><div><b style="color:#ffdc42">★ Stretch challenge open</b><p class="dim" style="margin:0">${esc(LEVELS[DAYS[dayId-1].stretch].title)}, on the lab map. Optional.</p></div></div>`:""}
     <div class="nextday">${stateArt("solid")}<div><div class="dim" style="font-family:var(--mono);font-size:13px">DAY 2 · STATE 1</div><h2 style="margin:.1em 0">Solid</h2><p class="dim" style="margin:0">The specimen arrives, frozen solid. Then it starts to change.</p></div></div>
     <div class="panel" style="margin:18px 0 0;padding:16px 18px;border-color:var(--warn);text-align:left">
@@ -1672,7 +1672,7 @@ function showSignIn(msg){
 }
 </script>
 <!-- Days 2–7: levels, bosses, glitches and the ending live in their own file. -->
-<script src="days27.js?v=2"></script>
+<script src="days27.js?v=3"></script>
 <script>
 (async function boot(){
   renderHeader();

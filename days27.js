@@ -54,6 +54,10 @@ function dir(text, opts={}){
 
 // ---------- pictures ----------
 // The cage seen from above: outer ring = arcs 1–6, inner ring = arcs 7–12, core in the middle.
+// Arc number colour: readable on whatever the arc is painted (4.5:1 or better).
+function labelInk(c){ if(!c||c==="#2a1d5a"||c==="#1a1236") return "#d9d0ff"; const m=c.match(/^#(..)(..)(..)$/); if(!m) return "#0a0320";
+  const L=[m[1],m[2],m[3]].map(h=>{ let v=parseInt(h,16)/255; return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4); }); const lum=.2126*L[0]+.7152*L[1]+.0722*L[2];
+  return lum>.18?"#0a0320":"#ffffff"; }
 function cageSVG(o={}){
   const col=o.colors||[], core=o.core||"#16234a", id=o.id||"cage";
   let out=`<svg viewBox="0 0 240 240" class="cage ${o.pick?"pick":""}" id="${id}" role="img" aria-label="The containment cage seen from above: 6 outer arcs, 6 inner arcs and the core">`;
@@ -62,7 +66,7 @@ function cageSVG(o={}){
     const a0=(-90+k*60+4)*Math.PI/180, a1=(-90+(k+1)*60-4)*Math.PI/180;
     const p=(a,R)=>`${(120+R*Math.cos(a)).toFixed(1)},${(120+R*Math.sin(a)).toFixed(1)}`;
     out+=`<path data-arc="${i+1}" d="M${p(a0,r)} A${r},${r} 0 0 1 ${p(a1,r)}" stroke="${col[i]||"#2a1d5a"}" stroke-width="17" fill="none" stroke-linecap="round"/>`;
-    if(o.labels!==false){ const am=(-90+k*60+30)*Math.PI/180; out+=`<text x="${(120+r*Math.cos(am)).toFixed(0)}" y="${(124+r*Math.sin(am)).toFixed(0)}" font-size="10" font-weight="800" text-anchor="middle" fill="${col[i]&&col[i]!=="#2a1d5a"?"#0a0320":"#8d80c0"}" pointer-events="none">${i+1}</text>`; }
+    if(o.labels!==false){ const am=(-90+k*60+30)*Math.PI/180; out+=`<text x="${(120+r*Math.cos(am)).toFixed(0)}" y="${(124+r*Math.sin(am)).toFixed(0)}" font-size="10" font-weight="800" text-anchor="middle" fill="${labelInk(col[i])}" pointer-events="none">${i+1}</text>`; }
   }
   out+=`<circle cx="120" cy="120" r="${o.coreR||32}" fill="${core}" stroke="#3b2478"/>`;
   if(o.ring) out+=`<circle cx="120" cy="120" r="${o.ring}" fill="none" stroke="#ffdc42" stroke-width="3" opacity=".9"/>`;
@@ -176,7 +180,9 @@ RENDER.seq = {
       next(){ completeLevel(id); const {day,next}=nextOf(id); next ? showLevel(next) : showDayComplete(day.id); },
       el:()=>$("#stp")};
     const pages=L.pages(ctx); const fin=()=>{ if(L.story) return ctx.next(); ctx.pass(); };
-    stepper($("#stp"), pages, fin);
+    // Resume at the step he was on if the tab closed mid-level (W3).
+    const at=S.done[id]?0:((S.stepAt||{})[id]||0);
+    stepper($("#stp"), pages, fin, at, i=>{ if(S.done[id]) return; S.stepAt=S.stepAt||{}; if(S.stepAt[id]!==i){ S.stepAt[id]=i; save(); } });
     if(L.skip && !S.done[id]) skipBox(ctx, L.skip, ()=>{ $("#skipBox").innerHTML=""; stepper($("#stp"), pages, fin, pages.length-1); window.scrollTo(0,0); });
     if(S.done[id] && !L.story && !L.after) $("#lvDone").innerHTML=`<div class="status good">✓ Already cleared. Replay it, or skip ahead.</div>${continueButtons(id)}`;
   }};
@@ -898,7 +904,7 @@ Small problem. Percy found the warmest spot in the lab, which is your base, and 
       ["the whole switch. and change your FIELD? answer to \"FIELD:\" + String(STATES[mode]) so the lab knows which one. ____ is the moment you touch: touched now AND not touched before", SWITCH_CODE.replace("touched && !wasTouched","____")]],
     pages:ctx=>[
       {title:"Wire the touch pad", html:()=>`${wiringSVG([["GND","pad GND"],["5V","pad VCC"],["2","pad SIG"],["A4","screen"],["A5","screen"],["6","strand"]], "VCC → 5V · GND → GND · SIG → pin 2")}
-        <p class="action">Touch pad <b>VCC</b> → 5V. <b>GND</b> → GND. <b>SIG</b> → pin 2.</p><p>It fits in the slot on the base, under Percy, who does not move.</p>`},
+        <p class="action"><b>Unplug the USB cable first.</b> Then: touch pad <b>VCC</b> → 5V. <b>GND</b> → GND. <b>SIG</b> → pin 2.</p><p>It fits in the slot on the base, under Percy, who does not move.</p>`},
       codePage("Switch states", `<p>Each tap switches the field to the next state: SOLID → LIQUID → GAS → PLASMA → SOLID. The screen shows the name.</p>`, SWITCH_CODE,
         [["arrays","An array is a numbered list. <code>STATES[0]</code> is SOLID, <code>STATES[3]</code> is PLASMA. Your strand is an array too: one long list of lights."],
          ["The moment of touching","If you only check \"is it touched?\", one tap counts hundreds of times. Check \"touched now, and wasn't a moment ago.\""]],
@@ -1347,7 +1353,7 @@ function showDayEnd(dayId){
     ${dir(DAY_END[dayId].text+dayPS(dayId),{loc:E.loc})}
     ${bench()}<p style="text-align:center;margin:6px 0 0"><b>The crew settles on the bench.</b> <span class="dim">Progress saved.</span></p>
     ${missed?`<div class="hint">${catSVG(GLITCH_NUDGE[gid][0],52)}<div><b>${CREW[GLITCH_NUDGE[gid][0]].name}</b>${esc(GLITCH_NUDGE[gid][1])} <span class="dim">(There's a glitch hiding in today's levels.)</span></div></div>`:""}
-    <div class="row"><button class="primary" id="dcShow">🌟 Show the lab to someone</button><span class="dim" style="font-size:14px">15 seconds, full screen. Call someone over first.</span></div>
+    <div class="row"><button id="dcShow">🌟 Show the lab to someone</button><span class="dim" style="font-size:14px">15 seconds, full screen. Call someone over first.</span></div>
     ${st && !S.done[st] ? `<div class="nextday" style="border-color:#ffdc42"><div><b style="color:#ffdc42">★ Stretch challenge open</b><p class="dim" style="margin:0">${esc(LEVELS[st].title)}, on the lab map. Optional.</p></div></div>`:""}
     <div class="panel" style="margin:18px 0 0;padding:16px 18px;border-color:var(--warn);text-align:left">
       <b>📓 Before you log off: save today's sketch</b><br><span class="dim">Copy your code from Arduino IDE into the Lab Notebook. Tomorrow it'll be waiting for you, even on a different computer.</span>
@@ -1367,7 +1373,7 @@ function showFinalReport(){
     <div class="daystats"><div><b>${S.xp}</b><span>Research Points</span></div><div><b>${Object.keys(S.ach).length}</b><span>achievements</span></div><div><b>${glitchCount()} of 6</b><span>glitches found</span></div><div><b>${cal} of 7</b><span>times you found Callie</span></div>
       <div><b>${Object.values(S.medals||{}).map(m=>MEDAL_ICON[m]).join("")||"—"}</b><span>boss medals</span></div></div>
     ${bench()}<p style="text-align:center;margin:6px 0 0"><b>Seven days. The whole crew is on the bench.</b> <span class="dim">Progress saved.</span></p>
-    <div class="row"><button class="primary" id="plBtn">🐛 Open the patch log</button><button class="primary" id="dcShow">🌟 Show the lab to someone</button></div>
+    <div class="row"><button id="plBtn">🐛 Open the patch log</button><button id="dcShow">🌟 Show the lab to someone</button></div>
     <p class="dim">Every level stays open to replay. Any glitch you missed can still be found.</p>
     <div class="panel" style="margin:18px 0 0;padding:16px 18px;border-color:var(--warn);text-align:left">
       <b>📓 The last page of the Lab Notebook</b><p style="margin:.4em 0">What do you think comes next?</p>
@@ -1582,7 +1588,7 @@ function fadeCode(code, o){
       el.querySelector(".fgo").onclick=go; el.querySelector("input").onkeydown=e=>{ if(e.key==="Enter") go(); }; }
     el.querySelector(".fshow").onclick=reveal; });
   if(o.blank) return `<div class="fadebox" id="${id}"><b>Fill in the blank.</b> <span class="dim">The full code (with Copy) appears when you get it.</span><pre class="code">${esc(code.replace(o.blank,"____"))}</pre>
-    <div class="row"><code>____</code> = <input style="width:12em" autocomplete="off" aria-label="The missing part"><button class="small primary fgo">Check</button><button class="small fshow">Show me</button></div><div class="fm"></div></div>`;
+    <div class="row"><code>____</code> = <input style="width:12em" autocomplete="off" aria-label="The missing part"><button class="small fgo">Check</button><button class="small fshow">Show me</button></div><div class="fm"></div></div>`;
   return `<div class="fadebox" id="${id}"><b>Try writing it yourself first.</b><ol>${o.words.map(w=>`<li>${w}</li>`).join("")}</ol><div class="row"><button class="small fshow">Show the lab's code</button></div></div>`;
 }
 
@@ -1687,156 +1693,389 @@ function welcomeBack(){
 }
 setTimeout(()=>{ if(!document.hidden) toast("🐈 COOKIE","Cookie thinks it's snack time. A break counts as lab work."); }, 45*60*1000);
 
-// =========================================================
-//  FREE LAB (after the ending): paint the cage, play it on the real lab
-// =========================================================
-const FL_COLORS=["#000000","#ffffff","#ff2a2a","#ff8a00","#ffdc42","#35e06a","#28b8ff","#2a4dff","#a13cff","#ff5fd2"];
-const FL_PROMPTS=[
-  ["🗼 Lighthouse","One bright white arc, moving round the outer dome. Six frames, everything else dark."],
-  ["⭐ Texas flag","Blue on the left, white and red on the right, a white star in the core. Then make it wave."],
-  ["🐈 Cookie's heartbeat","Core on, core off, core on, then a long rest. Slow speed. It's how he sounds asleep."],
-  ["❓ Guess the pattern","Make something without saying what it is. Play it on the real lab and see if someone can guess."],
-  ["👆 Tap to switch","Hard one: change your sketch so the touch pad switches between your painting and your field."]];
-function flState(){ if(!S.freelab) S.freelab={frames:[Array(13).fill("#000000")], speed:300}; return S.freelab; }
-const hex2rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
-const PAINT_CODE=`byte art[8][13][3];      // 8 frames · core + 12 arcs · red, green, blue
-int artFrames = 1;
-int artSpeed = 300;
-int lastFrame = -1;
-bool painting = false;
-
-// with the other commands:
-else if (msg.startsWith("PAINT:")) {      // PAINT:frame,arc,r,g,b  (arc 0 = core)
-  int v[5];
-  int from = 6;
-  for (int k = 0; k < 5; k++) {
-    int comma = msg.indexOf(',', from);
-    if (comma < 0) comma = msg.length();
-    v[k] = msg.substring(from, comma).toInt();
-    from = comma + 1;
-  }
-  if (v[0] < 8 && v[1] < 13) {           // never write outside the box
-    for (int c = 0; c < 3; c++) art[v[0]][v[1]][c] = v[2 + c];
-  }
-}
-else if (msg.startsWith("SHOW:")) {       // SHOW:frames,speed
-  int comma = msg.indexOf(',');
-  artFrames = msg.substring(5, comma).toInt();
-  artSpeed = msg.substring(comma + 1).toInt();
-  painting = true;
-  lastFrame = -1;
-  Serial.println("SHOWING");
-}
-else if (msg == "STOP") {
-  painting = false;
-  Serial.println("STOPPED");
-}
-
-// inside loop(): put your field patterns inside the else
-  if (painting) {
-    int f = (millis() / artSpeed) % artFrames;
-    if (f != lastFrame) {
-      lastFrame = f;
-      setCore(field.Color(art[f][0][0], art[f][0][1], art[f][0][2]));
-      for (int a = 1; a <= 12; a++) {
-        setArc(a, field.Color(art[f][a][0], art[f][a][1], art[f][a][2]));
-      }
-      field.show();
-    }
-  } else {
-    // your field patterns, as before
-  }`;
-function flSketch(st){
-  const rows=st.frames.map(fr=>"  {"+fr.map(h=>"{"+hex2rgb(h).join(",")+"}").join(",")+"}").join(",\n");
-  return `// My painting from the Cygnus Lab Free Lab. Upload this on its own.
-#include <Adafruit_NeoPixel.h>
-const int FIELD_PIN  = 6;
-const int ARC_LIGHTS = 48;
-const int ALL_LIGHTS = 86;   // change this if your strand is different
-const int MAX_BRIGHT = 30;
-Adafruit_NeoPixel field(ALL_LIGHTS, FIELD_PIN, NEO_RGB + NEO_KHZ800);
-
-const int FRAMES = ${st.frames.length};
-const int SPEED = ${st.speed};   // ms per frame
-const byte art[FRAMES][13][3] = {   // core, then arcs 1 to 12
-${rows}
-};
-
-void setArc(int arc, uint32_t color) {
-  for (int k = 0; k < 4; k++) field.setPixelColor((arc - 1) * 4 + k, color);
-}
-void setCore(uint32_t color) {
-  for (int i = ARC_LIGHTS; i < ALL_LIGHTS; i++) field.setPixelColor(i, color);
-}
-
-void setup() {
-  field.begin();
-  field.setBrightness(MAX_BRIGHT);
-}
-
-void loop() {
-  int f = (millis() / SPEED) % FRAMES;
-  setCore(field.Color(art[f][0][0], art[f][0][1], art[f][0][2]));
-  for (int a = 1; a <= 12; a++) setArc(a, field.Color(art[f][a][0], art[f][a][1], art[f][a][2]));
-  field.show();
-  delay(20);
-}
-`;
-}
-function showFreeLab(){
-  clearView(); const st=flState(); let cur=0, color="#ff2a2a", playT=null, playF=0;
-  $("#view").innerHTML=`<div class="panel" id="freeLab">
-    <h1 style="margin-top:0">🎨 Free Lab</h1>
-    <p>No commands, no bosses. The cage is yours. Tap an arc or the core to paint it. Add frames to make it move.</p>
-    <div class="row" style="align-items:flex-start;gap:16px">
-      <div style="width:240px;max-width:100%"><div id="flCage"></div></div>
-      <div style="flex:1;min-width:220px">
-        <div class="row" id="flPal" aria-label="Colours">${FL_COLORS.map(c=>`<button class="small flc" data-c="${c}" aria-label="colour ${c}" style="width:32px;height:32px;padding:0;background:${c};border:2px solid #555"></button>`).join("")}<input type="color" id="flPick" value="${color}" aria-label="Any colour" style="width:40px;height:32px"></div>
-        <div class="row" style="margin-top:8px"><span class="dim">Frames:</span><span id="flFrames"></span></div>
-        <div class="row"><button class="small" id="flAdd">+ Copy this frame</button><button class="small" id="flDel">Delete frame</button><button class="small" id="flFill">Fill all</button></div>
-        <div class="row"><label for="flSpd">Speed</label><input type="range" id="flSpd" min="80" max="1200" step="20" value="${st.speed}"><span id="flSpdV" class="dim"></span></div>
-        <div class="row"><button class="primary" id="flPlay">▶ Preview</button><button id="flReal">Play on the real lab</button><button id="flStop" class="small">Stop the real lab</button></div>
-        <div id="flMsg"></div>
-      </div>
-    </div>
-    ${learn("Teach the lab to play paintings",`<p>The lab sends each painted arc as <code>PAINT:frame,arc,r,g,b</code> (arc 0 is the core), then <code>SHOW:frames,speed</code>. Your sketch needs to learn those words. It uses the setArc and setCore functions from Day 6.</p>${codeBlock(PAINT_CODE)}`)}
-    <div class="row"><button class="small" id="flIno">⬇ Download as its own sketch (.ino)</button><span class="dim" style="font-size:14px">Plays your painting forever, no lab needed.</span></div>
-    <h2>Ideas</h2><div>${FL_PROMPTS.map(([t,d])=>`<div class="bugstep"><b>${t}</b><br><span class="dim">${d}</span></div>`).join("")}</div>
-    <div class="row"><button id="flMap">Back to lab map</button></div></div>`;
-  const draw=(f=cur)=>{ const fr=st.frames[f];
-    $("#flCage").innerHTML=cageSVG({id:"flSvg", colors:fr.slice(1).map(c=>c==="#000000"?"#2a1d5a":c), core:fr[0]==="#000000"?"#16234a":fr[0], labels:false});
-    const svg=$("#flSvg"); svg.querySelector("circle").setAttribute("data-arc","0");
-    svg.querySelectorAll("[data-arc]").forEach(p=>{ p.style.cursor="pointer"; p.onclick=()=>{ stop(); st.frames[cur][+p.dataset.arc]=color; save(); draw(); }; });
-    $("#flFrames").innerHTML=st.frames.map((_,i)=>`<button class="small ${i===cur?"primary":""}" data-fr="${i}">${i+1}</button>`).join("");
-    document.querySelectorAll("[data-fr]").forEach(b=>b.onclick=()=>{ stop(); cur=+b.dataset.fr; draw(); });
-    $("#flSpdV").textContent=st.speed+" ms a frame"; };
-  const stop=()=>{ if(playT){ clearInterval(playT); playT=null; $("#flPlay").textContent="▶ Preview"; draw(); } };
-  cleanup.push(()=>clearInterval(playT));
-  const msg=(cls,t)=>{ $("#flMsg").innerHTML=`<div class="status ${cls}">${t}</div>`; };
-  document.querySelectorAll(".flc").forEach(b=>b.onclick=()=>{ color=b.dataset.c; $("#flPick").value=color; });
-  $("#flPick").oninput=e=>{ color=e.target.value; };
-  $("#flAdd").onclick=()=>{ stop(); if(st.frames.length>=8) return msg("warn","8 frames is the most the Arduino has room for."); st.frames.splice(cur+1,0,[...st.frames[cur]]); cur++; save(); draw(); };
-  $("#flDel").onclick=()=>{ stop(); if(st.frames.length<2) return; st.frames.splice(cur,1); cur=Math.max(0,cur-1); save(); draw(); };
-  $("#flFill").onclick=()=>{ stop(); st.frames[cur]=Array(13).fill(color); save(); draw(); };
-  $("#flSpd").oninput=e=>{ st.speed=+e.target.value; save(); $("#flSpdV").textContent=st.speed+" ms a frame"; if(playT){ clearInterval(playT); playT=null; $("#flPlay").click(); } };
-  $("#flPlay").onclick=()=>{ if(playT) return stop(); playF=cur; $("#flPlay").textContent="■ Stop preview";
-    playT=setInterval(()=>{ playF=(playF+1)%st.frames.length; draw(playF); }, st.speed); };
-  $("#flReal").onclick=async()=>{
-    if(!Device.connected) return msg("bad","Connect your Arduino first.");
-    if(Device.virtual) return msg("warn","The simulator can't show paintings. This one needs the real lab.");
-    msg("warn","Sending…");
-    for(let f=0;f<st.frames.length;f++) for(let a=0;a<13;a++){ await Device.send(`PAINT:${f},${a},${hex2rgb(st.frames[f][a]).join(",")}`); await new Promise(r=>setTimeout(r,15)); }
-    const r=await Device.ask(`SHOW:${st.frames.length},${st.speed}`, l=>l==="SHOWING", 400, 2000);
-    r ? msg("good","It's playing on the real lab.") : msg("bad",`No answer. Has your sketch learned PAINT and SHOW yet? Open "Teach the lab to play paintings" below.${bugTip(2)}`); };
-  $("#flStop").onclick=()=>{ if(Device.connected && !Device.virtual) Device.send("STOP"); };
-  $("#flIno").onclick=()=>{ const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([flSketch(st)],{type:"text/plain"})); a.download="my_painting.ino"; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),2000); };
-  $("#flMap").onclick=showMap;
-  draw(); window.scrollTo(0,0);
-}
 { const prev=afterMap;
   afterMap=function(){ prev(); welcomeBack();
-    if(S.done["7-4"] && !$("#flBtn")) { const gb=document.querySelector(".glitchbar"); if(gb) gb.insertAdjacentHTML("afterend",`<div class="panel" style="border-color:#ffdc42;padding:12px 16px"><b style="color:#ffdc42">🎨 Free Lab is open</b> <span class="dim">Paint the cage, make it move, play it on the real lab.</span><div class="row"><button class="primary" id="flBtn">Open Free Lab</button></div></div>`), $("#flBtn").onclick=showFreeLab; } }; }
+    if(S.done["7-4"] && !$("#flBtn")) { const gb=document.querySelector(".glitchbar"); if(gb) gb.insertAdjacentHTML("afterend",`<div class="panel" style="border-color:#ffdc42;padding:12px 16px"><b style="color:#ffdc42">🎨 Free Lab is open</b> <span class="dim">Paint the cage with code. Six missions, then your own patterns.</span><div class="row"><button class="primary" id="flBtn">Open Free Lab</button></div></div>`), $("#flBtn").onclick=showFreeLab; } }; }
 // Small caps labels were 12px. The checklist floor is 13px (the 7-1 timestamps are a clue, so they must be readable).
 document.head.insertAdjacentHTML("beforeend", `<style>:is(#view,#modalRoot,body) :is(.ct,.loc,.lt,.gl,.ts,kbd){font-size:13px}
 /* white on the red fight button was 3.4:1; dark text passes */
 button.danger{color:#1b0306;font-weight:800}</style>`);
+
+// =========================================================
+//  SCREEN ↔ DESK: the desk mirror, the message strip, "which one is your desk?",
+//  the troubleshooter (code or wires?), wiring records, arc roll-call, tap-a-line lights
+// =========================================================
+document.head.insertAdjacentHTML("beforeend", `<style>
+.mirror{display:grid;grid-template-columns:150px minmax(0,1fr);gap:12px;align-items:start;background:#08021a;border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:10px 0}
+@media(max-width:520px){.mirror{grid-template-columns:1fr}}
+.mirror .mt{font:800 13px var(--mono);letter-spacing:.1em;color:var(--pink);margin-bottom:4px}
+.mlcd{background:#0b3a1a;color:#b2f16a;font:700 14px/1.35 var(--mono);border-radius:6px;padding:5px 8px;white-space:pre;border:2px solid #1f5a2c;margin-top:6px;overflow:hidden}
+.mpad{display:inline-flex;align-items:center;gap:6px;margin-top:6px;font-size:13px;color:var(--dim)}
+.mpad i{width:22px;height:22px;border-radius:50%;background:#2a1d5a;border:2px solid #5ef1ff;display:inline-block}
+.mpad i.on{background:#5ef1ff;box-shadow:0 0 14px #5ef1ff}
+.mstrip{font:13px/1.5 var(--mono);background:#0f0628;border:1px solid var(--line);border-radius:10px;padding:6px 10px;margin-top:8px;min-height:2.6em;max-height:9.5em;overflow:auto}
+.mstrip .o{color:#5ef1ff}.mstrip .i{color:#b2f16a}.mstrip .h{color:var(--dim)}
+.pick{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin:8px 0}
+.pick button{padding:8px;display:grid;justify-items:center;gap:4px;font-size:14px}
+.pick button .pc{width:110px;height:110px}
+.sym{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.fixlist{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin-top:8px}
+.fixlist li{margin:4px 0}
+.wrec{display:grid;grid-template-columns:minmax(0,1fr) 9em;gap:6px 10px;align-items:center;margin-top:8px;font-size:15px}
+.wrec select{background:#0f0628;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:6px}
+.cl{display:grid;grid-template-columns:200px minmax(0,1fr);gap:12px;align-items:start}
+@media(max-width:560px){.cl{grid-template-columns:1fr}}
+.cl .ln{display:block;width:100%;text-align:left;font:13px/1.5 var(--mono);background:#0f0628;border:1px solid var(--line);border-radius:8px;padding:6px 8px;margin:0 0 6px;white-space:pre-wrap;color:#cfe9ff}
+.cl .ln.on{border-color:var(--yellow);background:#2a2208}
+.rollnum{font:900 56px/1 var(--mono);color:#ff5f5f;text-align:center;margin:6px 0}
+</style>`);
+
+// ---- what the desk should be doing: one frame of a pattern ----
+const KIND_OF_STATE={SOLID:"solid",LIQUID:"ripple",GAS:"spin",PLASMA:"crackle",COLLAPSE:"pulse",HORIZON:"horizon"};
+const DAY_KIND={2:"solid",3:"ripple",4:"spin",5:"crackle",6:"pulse",7:"horizon"};
+const LEVEL_KIND={"2-3":"solid","3-3":"ripple","4-2":"spin","4-3":"spin","5-2":"crackle","5-3":"crackle","5-4":"hot","6-2":"crackle","6-3":"pulse","7-2":"horizon"};
+const DECOY={solid:"allblue",ripple:"solid",spin:"ripple",crackle:"spin",hot:"crackle",pulse:"crackle",horizon:"pulse",allblue:"solid"};
+const KIND_WORDS={walk:"One white arc walking round",solid:"Icy blue core, arcs dark",allblue:"Everything icy blue",ripple:"Outer dome ripples blue",spin:"Two domes, spinning opposite ways",crackle:"Violet crackle",hot:"Crackle, hotter and whiter",pulse:"White pulse: outside, inside, core",horizon:"A ring orbiting a dark core",dark:"Nothing lit"};
+const OFF="#1a1236";
+function deskFrame(kind,t){
+  const col=Array.from({length:12},(_,i)=>{
+    switch(kind){
+      case "allblue": return "#50b4ff";
+      case "ripple": return i<6 ? ((t+i)%4===0?"#4aa8ff":"#13305a") : OFF;
+      case "spin": return i<6 ? ((t+i)%4===0?"#4aa8ff":"#13305a") : ((t-i+40)%4===0?"#a13cff":"#2a1050");
+      case "crackle": return Math.random()<.3?"#ffd6ff":"#3a0a5a";
+      case "hot": return Math.random()<.35?"#ffffff":"#7a2a8a";
+      case "pulse": { const s=t%3; return (s===0&&i<6)||(s===1&&i>=6)?"#ffffff":OFF; }
+      case "horizon": { const ORB=[1,7,2,8,3,9,4,10,5,11,6,12]; const p=t%12; return i+1===ORB[p]?"#ffffff":i+1===ORB[(p+11)%12]?"#3c1460":"#0a0618"; }
+      case "walk": return i===t%12?"#ffffff":OFF;
+      default: return OFF; } });
+  const core = kind==="dark"||kind==="walk"?"#0a0618" : kind==="pulse" ? (t%3===2?"#ffffff":OFF) : kind==="horizon"?"#000" : (kind==="crackle"||kind==="hot")?"#a13cff" : "#50b4ff";
+  return {colors:col, core};
+}
+const kindMs=k=>k==="crackle"||k==="hot"?120:k==="horizon"?110:300;
+function animCage(el, kindRef, o={}){
+  let t=0; const iv=setInterval(()=>{ if(!document.body.contains(el)) return clearInterval(iv); t++;
+    const k=typeof kindRef==="function"?kindRef():kindRef; const f=deskFrame(k,t);
+    if(o.overlay) o.overlay(f.colors);
+    el.innerHTML=cageSVG({colors:f.colors, core:f.core, labels:false, ring:k==="horizon"?44:0, id:"c"+Math.random().toString(36).slice(2,6)}); }, typeof kindRef==="string"?kindMs(kindRef):110);
+  cleanup.push(()=>clearInterval(iv));
+}
+
+// ---- everything the lab sends, everyone can hear ----
+const SENT_HOOKS=new Set();
+{ const orig=Device.send; Device.send=function(line){ SENT_HOOKS.forEach(f=>{ try{ f(line); }catch(e){} }); return orig.call(this,line); }; }
+const onSent=fn=>{ SENT_HOOKS.add(fn); cleanup.push(()=>SENT_HOOKS.delete(fn)); };
+const onHeard=fn=>{ const off=Device.onLine(fn); cleanup.push(off); };
+
+// ---- the message strip: lab → board, board → lab ----
+function startStrip(el){
+  if(!el) return; const add=(cls,txt)=>{ if(!document.body.contains(el)) return;
+    if(el.querySelector(".h0")) el.innerHTML=""; el.insertAdjacentHTML("beforeend",`<div class="${cls}">${esc(txt)}</div>`); while(el.children.length>14) el.firstChild.remove(); el.scrollTop=el.scrollHeight; };
+  el.innerHTML=`<span class="h h0">Messages between the lab and your board appear here.</span>`;
+  onSent(l=>{ l=l.trim(); if(l) add("o","lab → board   "+l); });
+  onHeard(l=>{ l=l.trim(); if(!l||l==="LAB:HELLO") return; add("i","board → lab   "+l); });
+}
+
+// ---- the desk mirror ----
+function deskMirror(holder, kind, o={}){
+  const el=typeof holder==="string"?$(holder):holder; if(!el) return;
+  const day=o.day||+(CUR||"2")[0]; let k=kind;
+  const lcd = day>=5 ? ["STATE: "+(Object.keys(KIND_OF_STATE).find(s=>KIND_OF_STATE[s]===kind)||"PLASMA"),"FIELD LEVEL 1"] : day===4 ? ["STATE: GAS","FIELD LEVEL 1"] : null;
+  const flash={}; const sid="ms"+Math.random().toString(36).slice(2,6);
+  el.innerHTML=`<div class="mirror"><div><div class="mt">YOUR DESK SHOULD LOOK LIKE THIS</div><div class="mcage"></div>
+    ${lcd?`<div class="mlcd" aria-label="What your screen should say"></div>`:""}${day>=5?`<div class="mpad"><i></i> touch pad</div>`:""}</div>
+    <div><b class="mk"></b><div class="mstrip" id="${sid}"></div>${o.after||""}</div></div>`;
+  const cage=el.querySelector(".mcage"), lcdEl=el.querySelector(".mlcd"), pad=el.querySelector(".mpad i");
+  const drawLcd=()=>{ if(lcdEl) lcdEl.textContent=lcd.map(s=>(s+"                ").slice(0,16)).join("\n"); };
+  const setKind=nk=>{ k=nk; el.querySelector(".mk").textContent=KIND_WORDS[k]||""; };
+  setKind(k); drawLcd(); startStrip(el.querySelector(".mstrip"));
+  animCage(cage, ()=>k, {overlay:cols=>{ const now=Date.now(); for(const a in flash){ if(flash[a].until>now) cols[a-1]=flash[a].c; else delete flash[a]; } }});
+  onSent(l=>{ let m; l=l.trim();
+    if((m=l.match(/^LEAK:(\d+)$/))) flash[+m[1]]={c:"#ff2a2a",until:Date.now()+600};
+    else if((m=l.match(/^FLARE:(\d+)$/))) flash[+m[1]]={c:"#ffffff",until:Date.now()+300};
+    else if(l==="FLARE:ALL") for(let a=1;a<=12;a++) flash[a]={c:"#ffffff",until:Date.now()+300};
+    else if((m=l.match(/^SAY:(.*)$/))&&lcd){ const [a,b=""]=m[1].split("|"); lcd[0]=a; lcd[1]=b; drawLcd(); }
+    else if((m=l.match(/^PRESSURE:(-?\d+)$/))&&lcd){ const p=+m[1]; lcd[1]="FIELD LEVEL "+(p<30?1:p<60?2:p<85?3:4); drawLcd(); } });
+  onHeard(l=>{ let m; l=l.trim();
+    if((m=l.match(/^(?:MODE|FIELD):(\w+)$/)) && KIND_OF_STATE[m[1]]){ setKind(KIND_OF_STATE[m[1]]); if(lcd&&day>=5){ lcd[0]="STATE: "+m[1]; drawLcd(); } }
+    if(/^MODE:/.test(l) && pad){ pad.classList.add("on"); setTimeout(()=>pad.classList.remove("on"),250); } });
+}
+
+// ---- the troubleshooter: what do you see? ----
+S.wires=S.wires||{};
+const WIRE_SETS={
+  strand:{title:"Strand",day:2,rows:[["Strand data → pin 6","data"],["Strand red → 5V","5V"],["Strand white or black → GND","GND"]]},
+  screen:{title:"Screen",day:4,rows:[["Screen SDA → A4","SDA"],["Screen SCL → A5","SCL"],["Screen VCC → 5V","VCC"],["Screen GND → GND","GND"]]},
+  pad:{title:"Touch pad",day:5,rows:[["Pad SIG → pin 2","SIG"],["Pad VCC → 5V","VCC"],["Pad GND → GND","GND"]]}};
+const WIRE_COLOURS=["","red","black","white","yellow","green","blue","orange","brown","purple","grey"];
+function wireRecordHTML(key){ const W=WIRE_SETS[key], r=S.wires[key]||{};
+  return `<div class="learn"><div class="lt">YOUR WIRING RECORD · ${W.title}</div><p style="margin:0">Which colour wire did you use for each? If something breaks later, the lab shows you this.</p>
+    <div class="wrec">${W.rows.map(([label,k])=>`<span>${label}</span><select data-wr="${key}|${k}" aria-label="${esc(label)}">${WIRE_COLOURS.map(c=>`<option ${r[k]===c?"selected":""} value="${c}">${c||"choose…"}</option>`).join("")}</select>`).join("")}</div></div>`; }
+function wireRecordWire(){ document.querySelectorAll("[data-wr]").forEach(s=>s.onchange=()=>{ const [k,w]=s.dataset.wr.split("|"); S.wires[k]=S.wires[k]||{}; S.wires[k][w]=s.value; save(); }); }
+function wireRecordSummary(day){ const out=Object.entries(WIRE_SETS).filter(([k,W])=>W.day<=day && S.wires[k]).map(([k,W])=>`<b>${W.title}:</b> `+W.rows.map(([l,w])=>`${l.split(" → ")[1]} ← ${S.wires[k][w]||"?"} wire`).join(" · "));
+  return out.length?`<div class="fixlist"><b>Your wiring record</b><br>${out.join("<br>")}</div>`:`<p class="dim">Tip: you can note which colour wire went where on the wiring pages. Then it shows up here.</p>`; }
+const SYMPTOMS=[
+  {k:"none",d:2,label:"Nothing lights up",wire:true,fix:["Unplug the USB cable first.","The strand's data wire goes to pin 6, and <code>FIELD_PIN</code> is 6.","The strand has an IN end and an OUT end (look for the arrow on the first pebble). Data must go into the IN end.","5V to 5V and GND to GND. Swapped, nothing lights.","Then plug in and upload again."]},
+  {k:"some",d:2,label:"Only some lights work",wire:true,status:true,fix:["Count your pebbles. <code>ALL_LIGHTS</code> must be that number.","If the dark part starts at the same pebble every time, the joint just before it is loose. Wiggle gently with the USB unplugged, then reconnect."]},
+  {k:"colours",d:2,label:"Colours are wrong (red looks green)",fix:["Some strands want their colours in a different order. In the <code>Adafruit_NeoPixel field(…)</code> line, change <code>NEO_RGB</code> to <code>NEO_GRB</code> and upload again."]},
+  {k:"flicker",d:2,label:"Flickers or random colours",wire:true,status:true,fix:["GND from the strand must go to the Arduino's GND.","Keep <code>MAX_BRIGHT</code> at 30 or lower. USB can't power more.","Try a different USB port or cable."]},
+  {k:"pattern",d:2,label:"Lights work, but the pattern is different",code:true,fix:["Your wires are fine: the lights obey your code. So it's the code.","Did the upload say <b>Done uploading</b>?","Is the new pattern inside <code>loop()</code>, not inside the <code>if (Serial.available() > 0)</code> part?","Compare your code line by line with the lab's (Show me on the code page)."]},
+  {k:"lcdtext",d:4,label:"Screen lights up but shows no text",wire:true,fix:["Turn the small screw on the blue box on the back of the screen, slowly, while it's on. That's the contrast.","Some screens use address <code>0x3F</code> instead of <code>0x27</code>. Change it in the <code>LiquidCrystal_I2C screen(…)</code> line."]},
+  {k:"lcdbox",d:4,label:"Screen shows a row of boxes",fix:["Boxes mean the screen has power but your code never set it up. Check <code>screen.init();</code> and <code>screen.backlight();</code> are in <code>setup()</code>.","Then try the contrast screw."]},
+  {k:"lcddark",d:4,label:"Screen stays completely dark",wire:true,fix:["Screen VCC to 5V, GND to GND.","SDA to A4 and SCL to A5. Swapped, the screen stays blank."]},
+  {k:"pad",d:5,label:"Touching the pad does nothing",wire:true,fix:["Pad SIG goes to pin 2, and <code>TOUCH_PIN</code> is 2.","Pad VCC to 5V, GND to GND. A small light on the pad should glow when you touch it.","If the pad's light works but the lab sees nothing, it's the code: check <code>pinMode(TOUCH_PIN, INPUT);</code> in <code>setup()</code>."]}];
+function troubleshoot(el, day){
+  if(!el) return; day=day||+(CUR||"2")[0];
+  el.innerHTML=`<div class="fixlist"><b>What do you see on your desk?</b><div class="sym">${SYMPTOMS.filter(s=>s.d<=day).map(s=>`<button class="small" data-sym="${s.k}">${s.label}</button>`).join("")}</div><div id="symOut"></div></div>`;
+  el.querySelectorAll("[data-sym]").forEach(b=>b.onclick=async()=>{ const s=SYMPTOMS.find(x=>x.k===b.dataset.sym); const out=$("#symOut");
+    out.innerHTML=`<p class="dim">${s.code?"🧩 This one is the <b>code</b>.":s.wire?"🔌 Your board answered the lab, so the code is running. This is almost always a <b>wire</b>.":"⚙ One line of setup code."}</p><ol>${s.fix.map(f=>`<li>${f}</li>`).join("")}</ol>${s.wire?wireRecordSummary(day):""}<div id="stOut"></div>${bugTip(s.code?4:3)}`;
+    if(s.status && Device.connected){ const r=await Device.ask("STATUS?", l=>/^STATUS:/.test(l), 300, 1500); const so=$("#stOut"); if(!so) return;
+      if(!r) so.innerHTML=`<p class="dim">(The lab asked your board <code>STATUS?</code> and got no answer. That part of your code is from Day 2's "Answer the lab" page.)</p>`;
+      else { const [n,br]=r.slice(7).split(",").map(Number); so.innerHTML=`<div class="status ${br>30?"warn":"good"}">Your board says: ${n} lights, brightness ${br}. ${br>30?"Brightness over 30 can flicker on USB. Set MAX_BRIGHT back to 30.":`Count your pebbles: are there exactly ${n}?`}</div>`; } } });
+}
+
+// ---- "Which one is your desk doing?" (replaces the old yes/no) ----
+const _shuffle=a=>a.map(x=>[Math.random(),x]).sort((p,q)=>p[0]-q[0]).map(p=>p[1]);
+lookAtDesk=function(ctx, question){
+  const kind=LEVEL_KIND[ctx.id]||DAY_KIND[+ctx.id[0]]||"solid"; const opts=_shuffle([kind, DECOY[kind], "dark"]);
+  $("#ck2").innerHTML=`<p class="action">Your board answered. Now look up at your desk. Which one looks most like it?</p>
+    <div class="pick">${opts.map((k,i)=>`<button data-pk="${k}"><div class="pc" id="pk${i}"></div><span>${KIND_WORDS[k]}</span></button>`).join("")}</div>
+    <div class="row"><button class="small" id="pkNone">None of these</button></div><div id="lkM"></div>`;
+  opts.forEach((k,i)=>animCage($("#pk"+i), k));
+  document.querySelectorAll("[data-pk]").forEach(b=>b.onclick=()=>{ const k=b.dataset.pk;
+    if(k===kind){ sfx("ding"); $("#lkM").innerHTML=`<div class="status good">That's the one. Screen and desk agree.</div>`; setTimeout(()=>ctx.pass(),500); return; }
+    if(k==="dark"){ $("#lkM").innerHTML=`<div class="status warn">The board answered, so your code runs. If nothing lights, it's almost always a wire.</div><div id="tsh"></div>`; troubleshoot($("#tsh")); $("#tsh [data-sym=none]")?.click(); return; }
+    $("#lkM").innerHTML=`<div class="status warn">Your lights work, but they're running a different pattern from the lab's.</div><div id="tsh"></div>`; troubleshoot($("#tsh")); $("#tsh [data-sym=pattern]")?.click(); });
+  $("#pkNone").onclick=()=>{ $("#lkM").innerHTML=`<div id="tsh"></div>`; troubleshoot($("#tsh")); };
+};
+
+// ---- mirror + strip on every check page, mirror in every fight ----
+{ const origAsk=askCheck; askCheck=function(ctx,o){ const pg=origAsk(ctx,o); const h=pg.html, w=pg.wire;
+    pg.html=()=>h()+`<div id="ckMirror"></div><details style="margin-top:6px"><summary class="dim" style="cursor:pointer">Something's wrong on my desk</summary><div id="ckTs"></div></details>`;
+    pg.wire=(...a)=>{ w&&w(...a); const day=+ctx.id[0]; if(day>=2) deskMirror("#ckMirror", LEVEL_KIND[ctx.id]||DAY_KIND[day]||"solid"); else startStripOnly("#ckMirror"); troubleshoot($("#ckTs"), day); };
+    return pg; }; }
+function startStripOnly(sel){ const el=$(sel); if(!el) return; el.innerHTML=`<div class="mstrip"></div>`; startStrip(el.firstChild); }
+{ const B=RENDER.boss2, w=B.wire; B.wire=(id,L)=>{ w(id,L);
+    const area=$("#bossArea"); const mo=new MutationObserver(()=>{ const bv=$("#bvis"); if(bv && !$("#bossMirror")){ bv.insertAdjacentHTML("afterend",`<details id="bossMirror" open><summary class="dim" style="cursor:pointer">🪞 Desk mirror</summary><div id="bmIn"></div></details>`); deskMirror("#bmIn", DAY_KIND[+id[0]]||"solid", {after:`<p class="dim" style="font-size:13px;margin:6px 0 0">Your desk should do what this does. If it doesn't, the fight log shows whether your board answered.</p>`}); } });
+    mo.observe(area,{childList:true}); cleanup.push(()=>mo.disconnect()); }; }
+
+// ---- wiring records on the three wiring pages ----
+Object.entries(LEVELS).forEach(([id,L])=>{ if(L.type!=="seq"||!L.pages) return; const orig=L.pages;
+  L.pages=ctx=>orig(ctx).map(p=>{ const key=p.title==="Wire the strand"?"strand":p.title==="Wire the screen"?"screen":p.title==="Wire the touch pad"?"pad":null; if(!key) return p;
+    const h=p.html, w=p.wire; return Object.assign({},p,{html:()=>h()+wireRecordHTML(key), wire:(...a)=>{ w&&w(...a); wireRecordWire(); }}); }); });
+
+// ---- STATUS?: taught on Day 2, answered by the simulator ----
+{ const v=Device.virtualReceive; Device.virtualReceive=function(line){ if(line.trim()==="STATUS?") return setTimeout(()=>this.emit("STATUS:86,30"),20); return v.call(this,line); }; }
+const STATUS_CODE=`else if (msg == "STATUS?") {
+  Serial.println("STATUS:" + String(ALL_LIGHTS) + "," + String(MAX_BRIGHT));
+}`;
+insertPages("2-3", -1, ()=>[{title:"Let the lab check your board", html:()=>`<p>One more command. When something looks wrong on your desk, the lab will ask your board how many lights it thinks it has, and how bright. Add this after the <code>FIELD?</code> part:</p>${codeBlock(STATUS_CODE)}
+  ${learn("Why ask the board?",`<p>If the board's answer is right but the desk looks wrong, the code isn't the problem. It must be a wire. That's how you tell them apart.</p>`)}`}]);
+
+// ---- arc roll-call before The Leak: does arc 1 light when the lab says 1? ----
+LEVELS["3-4"].briefExtra=()=>({html:`<div class="glitchbox" style="background:#0f0628"><span class="gl" style="color:var(--cyan)">ARC ROLL-CALL · OPTIONAL WARM-UP</span>
+  <p style="margin:4px 0">Once your LEAK code is in: the lab calls arcs 1 to 12, one at a time. Watch your desk. The red arc should match the number.</p>
+  <div class="row"><button class="small" id="rcGo">📣 Start roll-call</button></div><div id="rcOut"></div></div>`,
+  wire:()=>{ $("#rcGo").onclick=async()=>{ if(!needDeviceRC()) return; $("#rcGo").disabled=true; const out=$("#rcOut");
+    for(let a=1;a<=12;a++){ if(!$("#rcOut")) return; out.innerHTML=`<div class="rollnum">${a}</div><div id="rcCage" style="max-width:150px;margin:auto"></div>`;
+      const col=Array(12).fill(OFF); col[a-1]="#ff2a2a"; $("#rcCage").innerHTML=cageSVG({colors:col,core:"#50b4ff",labels:true});
+      Device.send("LEAK:"+a); await new Promise(r=>setTimeout(r,900)); }
+    if(!$("#rcOut")) return;
+    out.innerHTML=`<p class="action">Did every red arc match its number?</p><div class="row"><button class="small primary" id="rcY">Yes, all 12</button><button class="small" id="rcS">Each one was one arc off</button><button class="small" id="rcM">Some were in the wrong place</button><button class="small" id="rcN">Nothing lit</button></div><div id="rcM2"></div>`;
+    $("#rcY").onclick=()=>{ $("#rcM2").innerHTML=`<div class="status good">Wiring and arc map agree. Ready for the fight.</div>`; };
+    $("#rcS").onclick=()=>{ $("#rcM2").innerHTML=`<div class="status warn">Every arc shifted by the same amount means the wires are fine and it's the <b>code</b>. Read the fight rules again: the lab counts arcs from 1. What does your code count from?</div>`; };
+    $("#rcM").onclick=()=>{ $("#rcM2").innerHTML=`<div class="status warn">Scrambled arcs mean the code is fine but the strand goes round the cage in a different order from the map. That's <b>wiring</b>. Check where the strand enters each arc against the cage page on Day 2.</div>${wireRecordSummary(3)}`; };
+    $("#rcN").onclick=()=>{ $("#rcM2").innerHTML=`<div id="rcTs"></div>`; troubleshoot($("#rcTs"),3); };
+    $("#rcGo").disabled=false; }; }});
+const needDeviceRC=()=>{ if(Device.connected) return true; $("#rcOut").innerHTML=`<div class="status bad">Connect your Arduino first (on the fight screen, or with 🔌 at the top).</div>`; return false; };
+
+// ---- tap a line of code, see the lights it touches ----
+function pixCageSVG(lit){
+  let out=`<svg viewBox="0 0 240 240" class="cage" role="img" aria-label="Every light in the cage, numbered from 0">`;
+  for(let a=0;a<12;a++){ const outer=a<6, r=outer?100:64, k=outer?a:a-6;
+    for(let j=0;j<4;j++){ const ang=(-90+k*60+8+44*(j+.5)/4)*Math.PI/180, n=a*4+j, on=lit.has(n);
+      out+=`<circle cx="${(120+r*Math.cos(ang)).toFixed(1)}" cy="${(120+r*Math.sin(ang)).toFixed(1)}" r="${on?8:6}" fill="${on?"#ffdc42":"#2a1d5a"}" stroke="#3b2478"><title>light ${n}</title></circle>`; } }
+  const rings=[[0,1],[9,6],[18,12],[27,19]]; let n=48;
+  rings.forEach(([R,c])=>{ for(let i=0;i<c;i++){ const ang=(i/c)*2*Math.PI-Math.PI/2; const on=lit.has(n);
+    out+=`<circle cx="${(120+R*Math.cos(ang)).toFixed(1)}" cy="${(120+R*Math.sin(ang)).toFixed(1)}" r="${on?4:3.2}" fill="${on?"#ffdc42":"#16234a"}"><title>light ${n}</title></circle>`; n++; } });
+  return out+`</svg>`;
+}
+const range=(a,b)=>Array.from({length:b-a},(_,i)=>a+i);
+function codeLightsPage(title, lead, rows){ return {title, html:()=>`<p>${lead}</p><div class="cl"><div id="clCage"></div><div>${rows.map((r,i)=>`<button class="ln" data-cl="${i}">${esc(r[0])}</button>`).join("")}<p class="dim" id="clSay" style="font-size:14px">Tap a line.</p></div></div>`,
+  wire:()=>{ const draw=s=>$("#clCage").innerHTML=pixCageSVG(new Set(s)); draw([]);
+    document.querySelectorAll("[data-cl]").forEach(b=>b.onclick=()=>{ document.querySelectorAll("[data-cl]").forEach(x=>x.classList.toggle("on",x===b)); const r=rows[+b.dataset.cl]; draw(r[1]); $("#clSay").innerHTML=r[2]; }); }}; }
+insertPages("2-2", -1, ()=>[codeLightsPage("Try it: lines and lights", "Every light has a number. Tap a line of code to see which lights it would change.", [
+  ["field.setPixelColor(0, blue);", [0], "Light 0: the first pebble on arc 1."],
+  ["field.setPixelColor(5, blue);", [5], "Light 5: arc 2, second pebble. (Arc 1 is lights 0 to 3.)"],
+  ["for (int k = 0; k < 4; k++)\n  field.setPixelColor(2 * 4 + k, blue);", range(8,12), "Arc 3 is lights 8, 9, 10, 11. The arc rule: <b>arc × 4 + k</b>, counting arcs from 0."],
+  ["for (int i = ARC_LIGHTS; i < ALL_LIGHTS; i++)\n  field.setPixelColor(i, blue);", range(48,86), "48 up to 85: the whole core. Tomorrow's first job."]])]);
+insertPages("6-2", 2, ()=>[codeLightsPage("Try it: what a function touches", "A function hides the loop inside it. Tap a call to see what it really does.", [
+  ["setArc(1, white);", range(0,4), "Arc 1: lights 0 to 3. Inside: (1 − 1) × 4 + k."],
+  ["setArc(7, white);", range(24,28), "Arc 7, the first inner arc: lights 24 to 27."],
+  ["setArc(12, white);", range(44,48), "Arc 12: lights 44 to 47, the last arc light."],
+  ["setCore(white);", range(48,86), "Every core light, 48 to 85, in one short line."]])]);
+
+// =========================================================
+//  FREE LAB: PAINT WITH CODE (after the ending)
+//  The canvas is his sketch. Tapping an arc finds its line and says what to type.
+//  The lab reads his board (FRAMES?, SPEED?, ART:f,a) and draws what it reports.
+// =========================================================
+document.head.insertAdjacentHTML("beforeend", `<style>
+.fl2{display:grid;grid-template-columns:200px minmax(0,1fr);gap:14px;align-items:start}
+@media(max-width:560px){.fl2{grid-template-columns:1fr}}
+.flcode{position:relative;font:13px/1.55 var(--mono);background:#0f0628;border:1px solid var(--line);border-radius:10px;padding:8px 10px;white-space:pre;overflow:auto;max-height:260px;color:#cfe9ff}
+.flcode .hl{background:rgba(255,220,66,.22);outline:1.5px solid var(--yellow);border-radius:3px;display:inline-block;min-width:100%}
+.flcode .no{color:#a99be0;user-select:none}
+.mis{border:1.5px solid var(--yellow);border-radius:12px;padding:12px 14px;background:#1b0b45;margin:10px 0}
+.mis .mh{font:800 13px var(--mono);letter-spacing:.1em;color:var(--yellow)}
+.misdots{display:flex;gap:6px;margin:6px 0}.misdots button{width:30px;height:30px;padding:0;border-radius:50%;font:800 13px var(--mono)}
+.misdots button.ok{border-color:var(--good);color:var(--good)}.misdots button.cur{outline:2px solid var(--yellow)}
+.swatch{width:30px;height:30px;padding:0;border-radius:8px;border:2px solid #555}
+.swatch.on{outline:3px solid var(--yellow)}
+</style>`);
+const FL_NAMED=[["off",0,0,0],["white",255,255,255],["red",255,0,0],["orange",255,100,0],["yellow",255,220,66],["green",0,220,60],["cyan",0,200,255],["blue",40,120,255],["purple",161,60,255],["pink",255,60,180]];
+const rgbHex=c=>"#"+c.map(v=>Math.max(0,Math.min(255,v|0)).toString(16).padStart(2,"0")).join("");
+const shown=c=>(c[0]+c[1]+c[2])===0?"#2a1d5a":rgbHex(c);
+function flStarter(){ const fr=Array.from({length:13},()=>[0,0,0]); fr[0]=[161,60,255]; fr[3]=[255,220,66]; fr[9]=[255,0,0]; return {frames:1, speed:300, art:[fr]}; }
+// The painting sketch, generated from a painting. lineOf["f,a"] = its line number.
+function flSketchText(st){
+  const L=[]; const lineOf={}; const push=s=>L.push(s);
+  push("// CYGNUS LAB · FREE LAB · the painting sketch"); push("#include <Adafruit_NeoPixel.h>"); push("");
+  push("const int FIELD_PIN  = 6;"); push("const int ARC_LIGHTS = 48;"); push("const int ALL_LIGHTS = 86;   // your count"); push("const int MAX_BRIGHT = 30;");
+  push("Adafruit_NeoPixel field(ALL_LIGHTS, FIELD_PIN, NEO_RGB + NEO_KHZ800);"); push("");
+  push("// 1. YOUR PAINTING"); push(`const int FRAMES = ${st.frames};        // how many pictures`); push(`const int SPEED = ${st.speed};       // ms each picture stays`);
+  push("byte art[FRAMES][13][3] = {           // red, green, blue");
+  for(let f=0;f<st.frames;f++){ push(`  { // frame ${f+1}`);
+    for(let a=0;a<13;a++){ const c=st.art[f][a]; lineOf[f+","+a]=L.length+1; push(`    {${c.join(", ")}},`.padEnd(22)+`// ${a?"arc "+a:"core"}`); }
+    push("  },"); }
+  push("};"); push("");
+  push("// 2. HELPERS (from Day 6)");
+  push("void setArc(int arc, uint32_t color) {"); push("  for (int k = 0; k < 4; k++) field.setPixelColor((arc - 1) * 4 + k, color);"); push("}");
+  push("void setCore(uint32_t color) {"); push("  for (int i = ARC_LIGHTS; i < ALL_LIGHTS; i++) field.setPixelColor(i, color);"); push("}"); push("");
+  push("void setup() {"); push("  Serial.begin(115200);"); push("  field.begin();"); push("  field.setBrightness(MAX_BRIGHT);"); push("}"); push("");
+  push("int lastFrame = -1;"); push(""); push("void loop() {");
+  push("  // 3. SHOW: only when the picture changes"); push("  int f = (millis() / SPEED) % FRAMES;"); push("  if (f != lastFrame) {"); push("    lastFrame = f;");
+  push("    setCore(field.Color(art[f][0][0], art[f][0][1], art[f][0][2]));");
+  push("    for (int a = 1; a <= 12; a++) {"); push("      setArc(a, field.Color(art[f][a][0], art[f][a][1], art[f][a][2]));"); push("    }"); push("    field.show();"); push("  }"); push("");
+  push("  // 4. ANSWER: so the lab can read your painting"); push("  if (Serial.available() > 0) {"); push("    String msg = Serial.readStringUntil('\\n');"); push("    msg.trim();");
+  push('    if (msg.startsWith("PING")) Serial.println("PONG" + msg.substring(4));');
+  push('    else if (msg == "FRAMES?") Serial.println("FRAMES:" + String(FRAMES));');
+  push('    else if (msg == "SPEED?") Serial.println("SPEED:" + String(SPEED));');
+  push('    else if (msg.startsWith("ART:")) {        // ART:frame,arc');
+  push("      int comma = msg.indexOf(',');"); push("      int fr = msg.substring(4, comma).toInt();"); push("      int a = msg.substring(comma + 1).toInt();");
+  push("      if (fr < FRAMES && a < 13) {");
+  push('        Serial.println("ART:" + String(fr) + "," + String(a) + "=" + String(art[fr][a][0]) + "," + String(art[fr][a][1]) + "," + String(art[fr][a][2]));');
+  push("      }"); push("    }"); push("  }"); push("}");
+  return {text:L.join("\n"), lines:L, lineOf};
+}
+// Read a pasted sketch: FRAMES, SPEED and the colours in art[].
+function flParse(code){
+  const fr=+(code.match(/FRAMES\s*=\s*(\d+)/)||[])[1], sp=+(code.match(/SPEED\s*=\s*(\d+)/)||[])[1];
+  const i=code.search(/art\s*\[[^\]]*\]\s*\[\s*13\s*\]\s*\[\s*3\s*\]\s*=\s*\{/); if(!fr||!sp||i<0) return null;
+  const body=code.slice(i); const end=body.indexOf("};"); const triples=[...body.slice(0,end).replace(/\/\/[^\n]*/g,"").matchAll(/\{\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*\}/g)].map(m=>[+m[1],+m[2],+m[3]]);
+  if(triples.length<13) return null; const art=[]; for(let f=0;f<fr;f++) art.push(triples.slice(f*13,f*13+13).concat(Array(13).fill([0,0,0])).slice(0,13));
+  return {frames:Math.min(fr,8), speed:sp, art:art.slice(0,8)};
+}
+// The simulator plays the painting sketch while Free Lab is open.
+let FL_ON=false;
+{ const v=Device.virtualReceive; Device.virtualReceive=function(line){ line=line.trim(); if(!FL_ON) return v.call(this,line);
+    const st=this.vArt||(this.vArt=flStarter()); const say=t=>setTimeout(()=>this.emit(t),15); let m;
+    if(/^PING/.test(line)) return say("PONG"+line.slice(4));
+    if(line==="FRAMES?") return say("FRAMES:"+st.frames); if(line==="SPEED?") return say("SPEED:"+st.speed);
+    if((m=line.match(/^ART:(\d+),(\d+)$/))&&+m[1]<st.frames&&+m[2]<13) return say(`ART:${m[1]},${m[2]}=${st.art[+m[1]][+m[2]].join(",")}`); }; }
+async function flReadBoard(prog){
+  const ask=(q,re)=>Device.ask(q,l=>re.test(l),250,1200);
+  const fr=await ask("FRAMES?",/^FRAMES:\d+/); if(!fr) return null; const sp=await ask("SPEED?",/^SPEED:\d+/);
+  const st={frames:Math.min(8,+fr.slice(7)), speed:sp?+sp.slice(6):0, art:[]};
+  for(let f=0;f<st.frames;f++){ const row=[]; for(let a=0;a<13;a++){ const r=await ask(`ART:${f},${a}`, new RegExp(`^ART:${f},${a}=`)); row.push(r?r.split("=")[1].split(",").map(Number):[0,0,0]); prog&&prog(f*13+a+1, st.frames*13); } st.art.push(row); }
+  return st;
+}
+ACH.artist={icon:"🎨", name:"Field Artist", desc:"Finished every Free Lab mission."};
+const FL_MISSIONS=[
+  {t:"Change one number", lead:"Make <b>arc 3</b> blue. Tap arc 3 on the cage to find its line, then type the new numbers in Arduino IDE and upload.", learn:"Every colour is three numbers: red, green, blue. The painting is a list of them.",
+   check:st=>{ const c=st.art[0][3]; return c[2]>=100&&c[2]>c[0]&&c[2]>c[1]; }, bad:"Arc 3 isn't blue yet. Blue means the third number is the biggest.", pretend:st=>{ st.art[0][3]=[40,120,255]; }},
+  {t:"Slow it down", lead:"Make each picture stay twice as long. One number does it. Which one?", learn:"<code>SPEED</code> is a constant: a named number the whole sketch uses.",
+   check:st=>st.speed===600, bad:"Twice as long as 300 ms is 600 ms.", pretend:st=>{ st.speed=600; }},
+  {t:"Add a frame", lead:"Make it move: a second picture. Change <code>FRAMES</code> to 2, then copy the whole <code>{ // frame 1 … },</code> block, paste it after itself, and change some colours in the copy.", learn:"<code>art</code> is a list of pictures, each a list of 13 colours. The size in <code>FRAMES</code> must match the number of blocks, or it won't upload.",
+   check:st=>st.frames>=2&&JSON.stringify(st.art[0])!==JSON.stringify(st.art[1]), bad:"The board needs FRAMES = 2 and a second picture that's different from the first.", pretend:st=>{ st.frames=2; st.art[1]=st.art[0].map(c=>c.slice()); st.art[1][3]=[0,0,0]; st.art[1][9]=[255,220,66]; }},
+  {t:"Stop typing colours", lead:"Make all 12 arcs of frame 1 the same colour without editing 12 lines. Inside <code>setup()</code>, after <code>field.begin()</code>, write a <code>for</code> loop that sets <code>art[0][a][0]</code>, <code>[1]</code> and <code>[2]</code> for arcs 1 to 12. Then paste your sketch below.", learn:"A loop writes the same thing many times. Computers don't get bored; you do.",
+   needPaste:/for\s*\([^)]*\)[\s\S]*?art\s*\[\s*0\s*\]/, check:st=>{ const c=st.art[0][1]; return c.join()!=="0,0,0"&&st.art[0].slice(1).every(x=>x.join()===c.join()); }, bad:"All 12 arcs in frame 1 need the same colour, and the pasted sketch needs your for loop.", pretend:st=>{ for(let a=1;a<=12;a++) st.art[0][a]=[0,200,255]; }},
+  {t:"Make it move by itself", lead:"No frames this time. In <code>loop()</code>, work out <code>int lit = (millis() / SPEED) % 12 + 1;</code>, then light arc <code>lit</code> white and every other arc off. Upload, then tell the lab what your desk does.", learn:"<code>%</code> wraps a number that keeps growing into 0 to 11, forever. Same trick as Day 3's ripple.",
+   needPaste:/%\s*12/, eyes:"walk"},
+  {t:"Your own pattern", lead:"Pick an idea, or invent one. Paste your sketch below to see what your code says the cage should do, then compare with your desk.", learn:"There's no wrong answer here. That's the point.", own:true}];
+const FL_IDEAS=[["🗼 Lighthouse","One white arc moving round the outer dome. 6 frames."],["⭐ Texas flag","Blue, white and red arcs, a white star in the core. Make it wave."],["🐈 Cookie's heartbeat","Core on, off, on, long rest. Slow SPEED."],["❓ Guess it","Make something and see if someone can guess what it is."],["👆 Tap to switch","Use the touch pad from Day 5 to switch between two paintings."]];
+function showFreeLab(){
+  clearView(); FL_ON=true; cleanup.push(()=>{ FL_ON=false; });
+  const P=S.fl2=S.fl2||{done:{}, m:0, paste:""}; let st=P.view||flStarter(); let frame=0, sel=3, colour=FL_NAMED[7];
+  const sk=()=>flSketchText(st);
+  $("#view").innerHTML=`<div class="panel" id="freeLab"><h1 style="margin-top:0">🎨 Free Lab: paint with code</h1>
+    <p>Your painting lives in a sketch. The cage below shows what your board reports. Tap an arc to find its line.</p>
+    ${connectRow()}<div class="row"><button class="small" id="flDl">⬇ Download the painting sketch</button><button class="small" id="flCopy">Copy it</button><button class="small" id="flRead">📡 Read my board</button></div>
+    <p class="dim" style="font-size:14px;margin:4px 0 0">It's a separate sketch: save your lab sketch in the Lab Notebook first, so you can switch back.</p>
+    <div id="flMsg"></div>
+    <div class="mis" id="flMis"></div>
+    <div class="fl2"><div><div id="flCage"></div><div class="row" id="flFr"></div></div>
+      <div><div class="flcode" id="flCode" tabindex="0" aria-label="The painting sketch"></div><div id="flTip"></div></div></div>
+    <details style="margin-top:10px" id="flPasteBox"><summary style="cursor:pointer"><b>Paste your sketch</b> <span class="dim">to see what your code says the cage should do</span></summary>
+      <textarea id="flPaste" rows="6" style="width:100%;margin-top:6px;font:13px var(--mono);background:#0f0628;color:var(--text);border:1px solid var(--line);border-radius:10px;padding:8px" placeholder="Select all in Arduino IDE (${MOD}+A), copy, paste here."></textarea>
+      <div class="row"><button class="small" id="flPv">Preview my code</button></div><div id="flPvOut"></div></details>
+    <div class="row" style="margin-top:12px"><button id="flMap">Back to lab map</button></div></div>`;
+  const msg=(c,t)=>$("#flMsg").innerHTML=t?`<div class="status ${c}">${t}</div>`:"";
+  const drawCage=()=>{ const fr=st.art[frame]||st.art[0]; $("#flCage").innerHTML=cageSVG({id:"flSvg", colors:fr.slice(1).map(shown), core:shown(fr[0]), labels:true});
+    const svg=$("#flSvg"); svg.querySelector("circle").setAttribute("data-arc","0");
+    svg.querySelectorAll("[data-arc]").forEach(p=>{ p.style.cursor="pointer"; p.onclick=()=>{ sel=+p.dataset.arc; drawCode(); }; });
+    $("#flFr").innerHTML=st.frames>1?st.art.map((_,i)=>`<button class="small ${i===frame?"primary":""}" data-fr="${i}">Frame ${i+1}</button>`).join(""):"";
+    document.querySelectorAll("[data-fr]").forEach(b=>b.onclick=()=>{ frame=+b.dataset.fr; drawCage(); drawCode(); }); };
+  const drawCode=()=>{ const s=sk(), hl=s.lineOf[frame+","+sel];
+    $("#flCode").innerHTML=s.lines.map((l,i)=>`<span class="${i+1===hl?"hl":""}"><span class="no">${String(i+1).padStart(3," ")}  </span>${esc(l)}</span>`).join("\n");
+    const el=$("#flCode").querySelector(".hl"); if(el) $("#flCode").scrollTop=el.offsetTop-90;
+    const cur=st.art[frame][sel]; const name=sel?"arc "+sel:"the core";
+    $("#flTip").innerHTML=`<div class="tip" style="background:#1b0b45;border:1.5px solid var(--yellow);border-radius:10px;padding:8px 12px;margin-top:8px;font-size:15px">
+      <b>Frame ${frame+1}, ${name}</b> is line <b>${hl}</b>: <code>{${cur.join(", ")}}</code> is red, green, blue.
+      <div class="row" style="margin:6px 0">${FL_NAMED.map((c,i)=>`<button class="swatch ${c===colour?"on":""}" data-sw="${i}" aria-label="${c[0]}" style="background:${c[0]==="off"?"#000":rgbHex(c.slice(1))}"></button>`).join("")}</div>
+      To make it <b>${colour[0]}</b>, change that line to <code>{${colour.slice(1).join(", ")}},</code> in Arduino IDE. Upload, then 📡 Read my board.</div>`;
+    document.querySelectorAll("[data-sw]").forEach(b=>b.onclick=()=>{ colour=FL_NAMED[+b.dataset.sw]; drawCode(); }); };
+  const drawMission=()=>{ const i=P.m, M=FL_MISSIONS[i]; if(!$("#flMis")) return;
+    $("#flMis").innerHTML=`<div class="mh">MISSION ${i+1} OF ${FL_MISSIONS.length} · ${esc(M.t.toUpperCase())}</div>
+      <div class="misdots">${FL_MISSIONS.map((_,j)=>`<button class="${P.done[j]?"ok":""} ${j===i?"cur":""}" data-mi="${j}" aria-label="Mission ${j+1}">${P.done[j]?"✓":j+1}</button>`).join("")}</div>
+      <p style="margin:4px 0">${M.lead}</p><p class="dim" style="margin:4px 0;font-size:14px">💡 ${M.learn}</p>
+      ${M.own?`<div>${FL_IDEAS.map(([a,b])=>`<div class="bugstep"><b>${a}</b> <span class="dim">${b}</span></div>`).join("")}</div>`:""}
+      <div class="row">${M.own?`<button class="small" id="flOwn">I made something</button>`:M.eyes?`<button class="small" id="flEyes">Check with my desk</button>`:`<button class="small" id="flCk">Check my board</button>`}
+      ${(Device.virtual||S.virtual)&&!M.own?`<button class="small" id="flPre">Preview only: pretend ${PLAYER} did it</button>`:""}</div><div id="flMr"></div>`;
+    document.querySelectorAll("[data-mi]").forEach(b=>b.onclick=()=>{ P.m=+b.dataset.mi; save(); drawMission(); });
+    const win=()=>{ if(!P.done[i]){ P.done[i]=true; addRP(30); } save(); $("#flMr").innerHTML=`<div class="status good">Mission ${i+1} done. +30 RP</div>`; drawMission2(); };
+    const drawMission2=()=>{ if(FL_MISSIONS.every((_,j)=>P.done[j])) award("artist"); $("#flMis").querySelectorAll("[data-mi]").forEach((b,j)=>{ b.className=(P.done[j]?"ok ":"")+(j===i?"cur":""); b.textContent=P.done[j]?"✓":j+1; });
+      if(i<FL_MISSIONS.length-1) $("#flMr").insertAdjacentHTML("beforeend",`<div class="row"><button class="small primary" id="flNext">Next mission →</button></div>`), $("#flNext").onclick=()=>{ P.m=i+1; save(); drawMission(); }; };
+    const pasted=()=>$("#flPaste").value||P.paste||"";
+    const needPaste=()=>{ if(M.needPaste && !M.needPaste.test(pasted())){ $("#flPasteBox").open=true; $("#flMr").innerHTML=`<div class="status warn">Paste your sketch in the box below first, so the lab can see your ${M.eyes?"<code>%</code>":"<code>for</code> loop"}.</div>`; return false; } return true; };
+    if($("#flPre")) $("#flPre").onclick=()=>{ Device.vArt=Device.vArt||flStarter(); M.pretend&&M.pretend(Device.vArt);
+      if(M.needPaste) $("#flPaste").value= M.eyes?"int lit = (millis() / SPEED) % 12 + 1;":"for (int a = 1; a <= 12; a++) { art[0][a][0] = 0; art[0][a][1] = 200; art[0][a][2] = 255; }";
+      $("#flPre").textContent="Pretend change made. Now check."; };
+    if($("#flCk")) $("#flCk").onclick=async()=>{ if(!needPaste()) return; const ns=await read(); if(!ns) return; M.check(ns)?win():$("#flMr").innerHTML=`<div class="status warn">${M.bad}</div>${bugTip(1)}`; };
+    if($("#flEyes")) $("#flEyes").onclick=()=>{ if(!needPaste()) return; const opts=_shuffle(["walk","solid","dark"]);
+      $("#flMr").innerHTML=`<p class="action">Which one is your desk doing?</p><div class="pick">${opts.map((k,j)=>`<button data-ey="${k}"><div class="pc" id="ey${j}"></div><span>${KIND_WORDS[k]||"One white arc walking round"}</span></button>`).join("")}</div><div id="eyM"></div>`;
+      opts.forEach((k,j)=>animCage($("#ey"+j),k)); document.querySelectorAll("[data-ey]").forEach(b=>b.onclick=()=>{ if(b.dataset.ey==="walk") win(); else { $("#eyM").innerHTML=`<div id="eyTs"></div>`; b.dataset.ey==="dark"?(troubleshoot($("#eyTs"),7),$("#eyTs [data-sym=none]")?.click()):(troubleshoot($("#eyTs"),7),$("#eyTs [data-sym=pattern]")?.click()); } }); };
+    if($("#flOwn")) $("#flOwn").onclick=()=>{ win(); $("#flMr").insertAdjacentHTML("beforeend",`<div class="row"><button class="small" id="flShow">🌟 Show it to someone</button></div>`); $("#flShow").onclick=showOff; };
+  };
+  const read=async()=>{ if(!Device.connected){ msg("bad","Connect your Arduino first (🔌 at the top)."); return null; }
+    msg("warn","Reading your board…"); const ns=await flReadBoard((n,t)=>msg("warn",`Reading your board… ${n} of ${t}`));
+    if(!$("#freeLab")) return null;
+    if(!ns){ msg("bad",`Your board didn't answer <code>FRAMES?</code>. Is the painting sketch uploaded? (Your lab sketch doesn't know these words.)`); return null; }
+    st=ns; P.view=ns; save(); frame=Math.min(frame,st.frames-1); drawCage(); drawCode(); msg("good",`Read ${ns.frames} frame${ns.frames>1?"s":""} at ${ns.speed} ms. The cage now shows your board.`); return ns; };
+  $("#flRead").onclick=read;
+  $("#flDl").onclick=()=>{ const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([sk().text],{type:"text/plain"})); a.download="painting.ino"; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),2000); };
+  $("#flCopy").onclick=()=>navigator.clipboard.writeText(sk().text).then(()=>msg("good","Copied. Paste it into a new sketch in Arduino IDE."),()=>msg("bad","Couldn't copy. Use Download instead."));
+  $("#flPaste").value=P.paste||""; $("#flPaste").oninput=e=>{ P.paste=e.target.value; save(); };
+  $("#flPv").onclick=()=>{ const ps=flParse($("#flPaste").value); const out=$("#flPvOut");
+    if(!ps){ out.innerHTML=`<div class="status warn">The lab couldn't find <code>FRAMES</code>, <code>SPEED</code> and the <code>art</code> list in that. It reads those three; anything else your code does, only your desk can show.</div>`; return; }
+    out.innerHTML=`<p>Your code says: ${ps.frames} frame${ps.frames>1?"s":""}, ${ps.speed} ms each.</p><div style="max-width:200px" id="pvCage"></div>`;
+    let f=0; const iv=setInterval(()=>{ const el=$("#pvCage"); if(!el) return clearInterval(iv); const fr=ps.art[f%ps.frames]; el.innerHTML=cageSVG({colors:fr.slice(1).map(shown),core:shown(fr[0]),labels:false}); f++; }, Math.max(80,ps.speed)); cleanup.push(()=>clearInterval(iv)); };
+  $("#flMap").onclick=showMap;
+  drawCage(); drawCode(); drawMission(); window.scrollTo(0,0);
+}
+
+// The mirror and strip on the other kinds of check too (ping, say, touch modes).
+function withMirror(make){ return function(ctx,...a){ const pg=make(ctx,...a); const h=pg.html, w=pg.wire;
+  pg.html=()=>h()+`<div id="ckMirror"></div><details style="margin-top:6px"><summary class="dim" style="cursor:pointer">Something's wrong on my desk</summary><div id="ckTs"></div></details>`;
+  pg.wire=(...b)=>{ w&&w(...b); const day=+ctx.id[0]; deskMirror("#ckMirror", LEVEL_KIND[ctx.id]||DAY_KIND[day]||"solid"); troubleshoot($("#ckTs"), day); }; return pg; }; }
+pingCheck=withMirror(pingCheck); sayCheck=withMirror(sayCheck); modesCheck=withMirror(modesCheck);

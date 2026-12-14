@@ -68,6 +68,9 @@ void loop() {
     else if (msg == "FIELD?") {
       Serial.println("FIELD:" + String(STATES[mode]));
     }
+    else if (msg == "STATUS?") {
+      Serial.println("STATUS:" + String(ALL_LIGHTS) + "," + String(MAX_BRIGHT));
+    }
     else if (msg == "SPEED?") {
       Serial.println("SPEED:" + String(speed));
     }
