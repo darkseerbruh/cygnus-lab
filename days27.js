@@ -166,7 +166,7 @@ Object.assign(ACH, {
 // =========================================================
 document.head.insertAdjacentHTML("beforeend", `<style>.nodots .stepdots{display:none}</style>`);
 RENDER.seq = {
-  html:(id,L)=>`<div id="stp" class="${L.noDots?"nodots":""}"></div>`,
+  html:(id,L)=>`<div id="skipBox"></div><div id="stp" class="${L.noDots?"nodots":""}"></div>`,
   wire:(id,L)=>{
     const ctx={id, L, passed:false,
       pass(msg){ if(ctx.passed) return; ctx.passed=true; document.querySelector("#stp .dock")?.remove(); sfx("win");
@@ -175,8 +175,9 @@ RENDER.seq = {
         if(L.ach) award(L.ach); },
       next(){ completeLevel(id); const {day,next}=nextOf(id); next ? showLevel(next) : showDayComplete(day.id); },
       el:()=>$("#stp")};
-    const pages=L.pages(ctx);
-    stepper($("#stp"), pages, ()=>{ if(L.story) return ctx.next(); ctx.pass(); });
+    const pages=L.pages(ctx); const fin=()=>{ if(L.story) return ctx.next(); ctx.pass(); };
+    stepper($("#stp"), pages, fin);
+    if(L.skip && !S.done[id]) skipBox(ctx, L.skip, ()=>{ $("#skipBox").innerHTML=""; stepper($("#stp"), pages, fin, pages.length-1); window.scrollTo(0,0); });
     if(S.done[id] && !L.story && !L.after) $("#lvDone").innerHTML=`<div class="status good">✓ Already cleared. Replay it, or skip ahead.</div>${continueButtons(id)}`;
   }};
 // A page that only shows a Director message (and optional extras).
@@ -198,7 +199,7 @@ function askCheck(ctx, o){
       if(!$("#ck")) return;
       if(r===o.expect){ status("good", `SENT: ${o.send}\nGOT:  ${r}\n${o.ok||"Correct."}`); o.then ? o.then(ctx) : ctx.pass(); }
       else if(r){ status("warn", `SENT: ${o.send}\nGOT:  ${r}\n${o.close||"Close. The lab wanted "+o.expect+"."}`); openHints(ctx.id); }
-      else { status("bad", `SENT: ${o.send}\nNo answer.\n${o.none||"Did the upload finish? Is your new code inside the if (Serial.available() > 0) part?"}`); openHints(ctx.id); }
+      else { status("bad", `SENT: ${o.send}\nNo answer.\n${o.none||"Did the upload finish? Is your new code inside the if (Serial.available() > 0) part?"}`); openHints(ctx.id); if($("#ck2")) $("#ck2").innerHTML=bugTip(2); }
     }; }};
 }
 // After a check passes: "look at your desk" and a button.
@@ -268,7 +269,7 @@ RENDER.boss2 = {
       const extra=L.briefExtra?L.briefExtra():null;
       area.innerHTML=`${L.pre?L.pre():""}${dir(L.brief,{from:"⚠ ALERT · THE DIRECTOR", loc:L.loc, locHtml:L.locHtml})}
         <h2>How the fight works</h2><div class="howfight">${L.rules.map((r,i)=>`<div><b>${i+1}</b><span>${r}</span></div>`).join("")}</div>
-        ${extra?extra.html:""}
+        ${L.concept?`<details class="learn"><summary class="lt" style="cursor:pointer">💡 NEW IDEA FOR THIS FIGHT · tap to open</summary>${L.concept()}</details>`:""}${extra?extra.html:""}
         <div class="row"><button class="primary danger" id="enter">Enter the fight →</button></div>`;
       extra&&extra.wire&&extra.wire(); $("#enter").onclick=fight; };
     const fight=()=>{
@@ -305,7 +306,7 @@ RENDER.boss2 = {
       if(!Device.connected){ $("#bres").innerHTML=`<div class="status bad">Connect your Arduino first.</div>`; return; }
       if(running) return; running=true; $("#fightBtn").disabled=true; $("#bres").innerHTML=""; $("#blog").innerHTML="";
       const rounds=L.rounds(); const scored=rounds.filter(r=>!r.free).length; const LIVES=L.lives||3;
-      let hits=0, miss=0; const times=[], fails={}; const st={};
+      let hits=0, miss=0; const times=[], fails={}; const st={}; const lastFails=[];
       $("#stormbar i").style.width="100%"; $("#shieldbar i").style.width="100%";
       if($("#bvis")&&L.vis) $("#bvis").innerHTML=L.vis(st);
       for(const R of rounds){
@@ -318,7 +319,7 @@ RENDER.boss2 = {
         const sent=esc(R.send.join(" + "));
         if(r.ok){ hits++; if(!R.none) times.push(r.ms);
           log(`<span class="ok">${sent} → ${R.none?"ignored, no crash":esc((R.expect||[]).join(" + "))} ✓ ${R.none?"":Math.round(r.ms)+" ms"}</span>`); fx("#stormbar", R.none?"✓":`${Math.round(r.ms)} ms ✓`); sfx("hit"); }
-        else { miss++; const key=R.send[0].split(":")[0]; fails[key]=(fails[key]||0)+1;
+        else { miss++; lastFails.push(r.wrong); const key=R.send[0].split(":")[0]; fails[key]=(fails[key]||0)+1;
           log(`<span class="no">${sent} → ${r.wrong?`got ${esc(r.wrong)}, wanted ${esc((R.expect||[]).join(" + ")||"no answer")}`:`no answer for ${esc(r.missing.join(" + "))}`} ✗</span>`);
           fx("#shieldbar","✗ hit","var(--bad)"); flash(); sfx("miss"); }
         L.onRound&&L.onRound(R, r, st, hits, scored); if($("#bvis")&&L.vis) $("#bvis").innerHTML=L.vis(st);
@@ -345,7 +346,9 @@ RENDER.boss2 = {
         $("#bres").scrollIntoView({behavior:"smooth", block:"start"});
       } else {
         const worst=Object.entries(fails).sort((a,b)=>b[1]-a[1])[0];
-        $("#bres").innerHTML=`<div class="status bad">${esc(L.loseWord||"SHIELDS DOWN.")} ${hits} of ${scored} answered right.${worst?`\nMost trouble with: ${worst[0]}. Check that part of your code in the Serial Monitor.`:""}\nNo progress lost. Fix it, upload, reconnect, and fight again.</div>${L.loseLearn||""}`;
+        S.losses=S.losses||{}; S.losses[id]=(S.losses[id]||0)+1; save();
+        const silent=lastFails.every(w=>!w);
+        $("#bres").innerHTML=`<div class="status bad">${esc(L.loseWord||"SHIELDS DOWN.")} ${hits} of ${scored} answered right.${worst?`\nMost trouble with: ${worst[0]}. Check that part of your code in the Serial Monitor.`:""}\nNo progress lost. Fix it, upload, reconnect, and fight again.</div>${bugTip(silent?2:(S.losses[id]%2?1:5))}${typeof L.loseLearn==="function"?L.loseLearn(S.losses[id]):(L.loseLearn||"")}`;
         openHints(id); $("#bres").scrollIntoView({behavior:"smooth", block:"start"});
       }
     };
@@ -371,7 +374,7 @@ const pickQ=keys=>keys.map(k=>BRIEFING_BANK.find(q=>q.q.includes(k))).filter(Boo
 const briefing=(intro, questions)=>({title:"Daily Briefing", type:"quiz", xp:60, rpEach:true, need:5, rpRight:10, rpStreak:5, intro, questions});
 
 // A code page: what to add, the code, and Learn It cards.
-const codePage=(title, html, code, learns=[], extra="")=>({title, html:()=>`${html}${codeBlock(code)}${learns.map(l=>learn(l[0],`<p>${l[1]}</p>`)).join("")}${extra}`});
+const codePage=(title, html, code, learns=[], extra="", fade)=>({title, html:()=>`${html}${fade?fadeCode(code,fade):codeBlock(code)}${learns.map(l=>learn(l[0],`<p>${l[1]}</p>`)).join("")}${extra}`});
 // A checklist page: every box ticked before Next works.
 const checklist=(title, items, lead)=>({title, html:()=>`<p>${lead||"Tick each one. The steps unlock when they're all done."}</p>
   <div class="checks">${items.map((t,i)=>`<label class="chk"><input type="checkbox" data-ck="${i}"> <span>${t}</span></label>`).join("")}</div>`,
@@ -430,6 +433,17 @@ function baseSVG(percy){
     <path d="M250 150 Q270 112 318 120 Q332 136 322 152 Z" fill="#3b6ea8"/><path d="M262 140 Q280 128 300 136" stroke="#2a4f80" stroke-width="3" fill="none"/></svg>`;
 }
 
+const TEMP_CODE=`else if (msg.startsWith("TEMP:")) {
+  // 1. READ: pull the number out of the message
+  int t = msg.substring(5).toInt();
+  // 2. DECIDE: which side of the line is it on?
+  if (t > -200) {
+    // 3. ANSWER: tell the lab
+    Serial.println("THAW");
+  } else {
+    Serial.println("HOLD");
+  }
+}`;
 // =========================================================
 //  DAY 2 · SOLID
 // =========================================================
@@ -510,7 +524,7 @@ Adafruit_NeoPixel field(ALL_LIGHTS, FIELD_PIN, NEO_RGB + NEO_KHZ800);`, [], `<p>
       askCheck(ctx,{send:"FIELD?", match:/^FIELD:/, expect:"FIELD:SOLID", label:"❄ Ask for the field", ok:"Field reading: SOLID.", then:c=>lookAtDesk(c,"Look at your desk.","✨ It's glowing","It's not")})]},
   "2-4": {title:"BOSS: The Thaw", type:"boss2", xp:150, boss:true, hintsAfterFail:true, ach:"thaw", ms:500, lives:3, family:/^(THAW|HOLD)$/,
     enemy:"The Thaw", winWord:"FROZEN SOLID", loseWord:"IT'S MELTING.",
-    brief:"{SPEC} keeps trying to warm up. The lab will read its temperature, over and over. Below −200 °C, answer HOLD. The moment it goes above −200, answer THAW, so the field knows. Miss one and it starts to melt early.",
+    brief:"{SPEC} keeps trying to warm up. The lab will read its temperature, over and over. Below −200 °C, answer HOLD. The moment it goes above −200, answer THAW, so the field knows. Miss one and it starts to melt early.\n\nThe lab thermometer came from the lowest bidder. It will believe anything you tell it. You shouldn't.",
     rules:["The lab sends TEMP: and a number, like <code>TEMP:-231</code>.","Warmer than −200: answer <code>THAW</code>. −200 or colder: answer <code>HOLD</code>.","20 readings. Half a second each.","3 wrong answers and it melts early. No progress lost."],
     briefExtra:()=>({html:`<div class="glitchbox"><span class="gl">LAB THERMOMETER · SELF-TEST</span><div class="row"><span>Try a reading:</span><input id="thIn" style="width:7em" placeholder="−231" autocomplete="off"><span>°C</span><button class="small" id="thGo">Test</button></div><div id="thOut"></div></div>`,
       wire:()=>{ const go=()=>{ const v=parseFloat($("#thIn").value.replace("−","-")); if(isNaN(v)) return;
@@ -521,27 +535,13 @@ Adafruit_NeoPixel field(ALL_LIGHTS, FIELD_PIN, NEO_RGB + NEO_KHZ800);`, [], `<p>
     rounds:()=>[-251,-238,-226,-219,-211,-204,-201,-200,-199,-196,-203,-188,-207,-200,-174,-199,-215,-160,-201,-142].map(t=>({send:["TEMP:"+t], expect:[t>-200?"THAW":"HOLD"], t})),
     onRound:(R,r,st)=>{ st.t=R.t; },
     vis:st=>gauge((st.t||-240)+273, 140, 73, `${st.t||"−240"} °C`),
-    loseLearn:learn("toInt()",`<p>The lab sends words. <code>toInt()</code> turns the number part into a real number your code can compare.</p>${codeBlock(`else if (msg.startsWith("TEMP:")) {
-  int t = msg.substring(5).toInt();
-  if (t > -200) {
-    Serial.println("THAW");
-  } else {
-    Serial.println("HOLD");
-  }
-}`)}`),
+    loseLearn:learn("toInt()",`<p>The lab sends words. <code>toInt()</code> turns the number part into a real number your code can compare.</p>${codeBlock(TEMP_CODE)}`),
     emotes:"Percy does a slow victory lap around the base. Cocoa Bean headbutts the screen. Callie's tail waves from under the blanket. Cookie refuses.",
     hints:[
       "Cookie puts one paw on the ice-cold side of the desk and one on the warm side. (Above the line is THAW, below is HOLD.)",
       "Numbers in a message are still letters until you transform them. The transformation spell is toInt().",
       "SHAW! −199 is warmer than −200! Minus numbers go backwards! Pets!",
-      ["here's the whole thing, it goes with your other else ifs", `else if (msg.startsWith("TEMP:")) {
-  int t = msg.substring(5).toInt();
-  if (t > -200) {
-    Serial.println("THAW");
-  } else {
-    Serial.println("HOLD");
-  }
-}`]]},
+      ["here's the whole thing, it goes with your other else ifs", TEMP_CODE]]},
   "2-S": stretchLevel("Breathing Core", "2-3", "FROM · PERCY · HEAD OF DEFENSE", "A frozen thing should still breathe. Slowly. Like me, when I'm asleep, which is now.",
     "Make the core glow brighter and dimmer, over and over, without delay().", `int glow = (millis() / 20) % 200;          // 0 up to 199, then again
 if (glow > 100) glow = 200 - glow;          // up, then back down
@@ -574,12 +574,15 @@ unsigned long labTalking = 0;           // when the lab last spoke
     lastStep = step;
   }`;
 const LEAK_CODE=`else if (msg.startsWith("LEAK:")) {
-  int n = msg.substring(5).toInt();      // the lab counts arcs from 1
-  int arc = n - 1;                        // your code counts from 0
+  // 1. READ: which arc? The lab counts from 1
+  int n = msg.substring(5).toInt();
+  // 2. DO: light that arc red. Your code counts from 0
+  int arc = n - 1;
   for (int k = 0; k < 4; k++) {
     field.setPixelColor(arc * 4 + k, field.Color(255, 0, 0));
   }
   field.show();
+  // 3. ANSWER: the same number back
   Serial.println("SEALED:" + String(n));
 }`;
 // A little animated preview of the cage (outer ripple, inner counter-spin, crackle…).
@@ -600,13 +603,15 @@ function cagePreview(holder, kind){
 }
 Object.assign(LEVELS, {
   "3-1": {title:"Meltdown", type:"seq", xp:0, story:true, noDots:true, pages:()=>[
-    msgPage("Overnight", `Morning, {NAME}.
+    msgPage("3:40 a.m.", `{NAME}, wake up. Something happened in the night.
 
-{SPEC} melted overnight. On the outside it still looks the same. On the inside, its particles broke loose from the places they were locked into. They slide past each other now. That's what a liquid is.
+{SPEC} melted. On the outside it still looks the same. On the inside, its particles broke loose from the places they were locked into. They slide past each other now. That's what a liquid is.
 
 A still field can't hold something that moves. Today your outer dome comes online, and it ripples, like water does.
 
-Your crew has been... supervising. Cookie hasn't left the core cup since you went to bed.`, `<div class="row">${stateArt("liquid")}</div>`, {key:"3-1", loc:"Location: unkn0wn", next:"Enter the Lab →"})]},
+Keep an eye on the particle counter today. Whatever happens, it should never count less than nothing.
+
+Your crew has been... supervising. Cookie hasn't left the core cup since you went to bed.`, `<div class="row">${stateArt("liquid")}</div>`, {key:"3-1", pre:`<div class="printout" style="animation:none">02:14  CORE −181 °C\n03:40  CORE −12 °C\n03:41  STATE: LIQUID</div>`, loc:"Location: unkn0wn", next:"Enter the Lab →"})]},
   "3-B": briefing("A liquid keeps its volume but not its shape. Today's briefing is about liquids.",
     pickQ(["While ice melts","Why does sweating","church windows","Very pure water","surface of Mars","Which metal is a liquid"])),
   "3-2": {title:"Arc Map", type:"seq", xp:60, doneMsg:"Arc map learned. You know which light is which.",
@@ -692,27 +697,34 @@ const SPIN_CODE=`// add inside the "if (step != lastStep ...)" block, after the 
       }
     }`;
 const SAY_CODE=`else if (msg.startsWith("SAY:")) {
+  // 1. READ: everything after SAY:
   String words = msg.substring(4);
+  // 2. SPLIT: find the |
   int bar = words.indexOf('|');
+  // 3. SHOW: line 1, then line 2
   screen.clear();
   screen.print(words.substring(0, bar));
   screen.setCursor(0, 1);
   screen.print(words.substring(bar + 1));
 }`;
 const PRESSURE_CODE=`else if (msg.startsWith("PRESSURE:")) {
+  // 1. READ: the pressure number
   int p = msg.substring(9).toInt();
+  // 2. DECIDE: smallest limit first
   int level;
   if (p < 30)      level = 1;
   else if (p < 60) level = 2;
   else if (p < 85) level = 3;
   else             level = 4;
+  // 3. SHOW and ANSWER
   screen.setCursor(0, 1);
   screen.print("FIELD LEVEL " + String(level));
   Serial.println("LEVEL:" + String(level));
 }`;
+const blankPressure=PRESSURE_CODE.replace(/  if \(p < 30\)[\s\S]*?level = 4;/, "  // ???  four lines: under 30 → 1, under 60 → 2, under 85 → 3, else 4");
 Object.assign(LEVELS, {
   "4-1": {title:"Pressure", type:"seq", xp:0, story:true, noDots:true, pages:()=>[
-    msgPage("Overnight", `{NAME},
+    msgPage("Don't open the lid", `Don't open the lid yet, {NAME}.
 
 {SPEC} boiled overnight. It's a gas now. Its particles have stopped sliding past each other and started flying apart, fast, in every direction. A gas fills whatever space it's given, and the hotter it gets, the harder it pushes.
 
@@ -722,7 +734,7 @@ You'll also get a screen, so the field can tell you what it's doing.
 
 One more thing. The pressure is going to spike today, and it's going to feel like the field can't take it. It can. Trust me. I've done this before.
 
-...I mean I've seen it done.`, `<div class="row">${stateArt("gas")}</div>`, {key:"4-1", next:"Enter the Lab →"})]},
+...I mean I've seen it done.`, `<div class="row">${stateArt("gas")}</div>`, {key:"4-1", pre:`<div class="printout" style="animation:none">PRESSURE ▲▲▲\nLID SEAL: HOLDING\nSTATE: GAS</div>`, next:"Enter the Lab →"})]},
   "4-B": briefing("A gas has no fixed shape and no fixed size. It pushes on everything. Today's briefing is about gases and pressure.",
     pickQ(["Mount Everest","balloon in the freezer","5 times normal air pressure","squeeze a lot of gas","frost forms","Heat and squeeze carbon dioxide"])),
   "4-2": {title:"Counter-Spin", type:"seq", xp:80, doneMsg:"Two domes, spinning opposite ways. Lab status: Gas contained.",
@@ -730,10 +742,10 @@ One more thing. The pressure is going to spike today, and it's going to feel lik
       "Cookie walks clockwise around the base, then counterclockwise, then lies down.",
       "Same spell, cast backwards. Where the outer dome says step, the inner dome says three minus step.",
       "Inner dome starts at arc 7, which is number 6! Zero! Again! Pets!",
-      ["the inner dome, ok, it goes right after the outer dome's loops, before field.show()", SPIN_CODE]],
+      ["the inner dome, ok, it goes right after the outer dome's loops, before field.show(). I left one bit as ____. it counts 3, 2, 1, 0 while step counts 0, 1, 2, 3. you can do that", SPIN_CODE.replace("3 - step","____")]],
     pages:ctx=>[
       {title:"Spin the inner dome", html:()=>`<p>The inner dome (arcs 7 to 12, lights 24 to 47) runs the same ripple, but backwards: top to bottom while the outer dome goes bottom to top. Violet instead of blue.</p>
-        <div id="sprev" style="max-width:220px;margin:auto"></div>${codeBlock(SPIN_CODE)}
+        <div id="sprev" style="max-width:220px;margin:auto"></div>${fadeCode(SPIN_CODE,{blank:"3 - step", ok:["3 - step"], hint:"It should count 3, 2, 1, 0 while step counts 0, 1, 2, 3."})}
         ${learn("3 − step",`<p>When <code>step</code> counts 0, 1, 2, 3, then <code>3 - step</code> counts 3, 2, 1, 0. Same loop, other direction.</p>`)}${fieldLine("GAS")}`,
         wire:()=>cagePreview("#sprev","spin")},
       askCheck(ctx,{send:"FIELD?", match:/^FIELD:/, expect:"FIELD:GAS", label:"💨 Ask for the field", ok:"Field reading: GAS.", then:c=>lookAtDesk(c,"Look at your desk. Are both domes moving, opposite ways?","🌀 Both domes spinning")})]},
@@ -742,7 +754,7 @@ One more thing. The pressure is going to spike today, and it's going to feel lik
       "Cookie sits in front of the blank screen and blinks very slowly. (Screen lit but no letters? Turn the little screw on the back to change the contrast.)",
       "If nothing shows at all, your screen may answer to a different address. Try 0x3F instead of 0x27.",
       "indexOf finds where the | is! Everything before it is line 1, everything after is line 2! SHAW!",
-      ["the SAY part, it goes with the other else ifs", SAY_CODE]],
+      ["the SAY part, it goes with the other else ifs. the ____ is where the | is. which String thing finds stuff?", SAY_CODE.replace("words.indexOf('|')","____")]],
     pages:ctx=>[
       checklist("Safety first", ["The Arduino is unplugged","I can see the 4 pins on the back of the screen: GND, VCC, SDA, SCL"]),
       {title:"Wire the screen", html:()=>`${wiringSVG([["GND","screen GND"],["5V","screen VCC"],["A4","screen SDA"],["A5","screen SCL"],["6","strand"]], "GND → GND · VCC → 5V · SDA → A4 · SCL → A5")}
@@ -756,7 +768,7 @@ LiquidCrystal_I2C screen(0x27, 16, 2);   // 16 letters, 2 lines`, [], `<p>Inside
   screen.setCursor(0, 1);                // column 0, line 2
   screen.print("FIELD LEVEL 1");`)}`),
       codePage("Let the lab talk", `<p>A new command: <code>SAY:HELLO|MORGAN</code> puts HELLO on line 1 and MORGAN on line 2. Split the message at the <code>|</code> with <code>indexOf()</code>.</p>`, SAY_CODE,
-        [["indexOf()","<code>indexOf('|')</code> tells you where the | is. <code>substring(0, bar)</code> is everything before it, <code>substring(bar + 1)</code> is everything after."]]),
+        [["indexOf()","<code>indexOf('|')</code> tells you where the | is. <code>substring(0, bar)</code> is everything before it, <code>substring(bar + 1)</code> is everything after."]], "", {blank:"words.indexOf('|')", ok:["words.indexOf('|')",'words.indexOf("|")'], hint:"Which String tool finds where the | is? Use it on words."}),
       sayCheck(ctx)]},
   "4-4": {title:"BOSS: Pressure Spike", type:"boss2", xp:150, boss:true, hintsAfterFail:true, ach:"pressure", ms:600, lives:3, family:/^LEVEL:\d+$/,
     enemy:"Pressure", winWord:"PRESSURE STABLE", loseWord:"IT BURST.", winSay:["PRESSURE","STABLE"],
@@ -764,7 +776,9 @@ LiquidCrystal_I2C screen(0x27, 16, 2);   // 16 letters, 2 lines`, [], `<p>Inside
       <p style="margin:4px 0">Percy has been chasing the gas flickers on the inner dome all morning. He pounces. ${esc(SPEC())} hisses. The pressure gauge leaps.</p></div>`; },
     brief:`Percy. Of course it was Percy.
 
-Pressure is climbing. When the lab sends PRESSURE and a number, set the field level, put it on your screen, and answer LEVEL with the number. Under 30 is level 1. Under 60 is level 2. Under 85 is level 3. Anything higher is level 4. Don't let it burst.`,
+Pressure is climbing. When the lab sends PRESSURE and a number, set the field level, put it on your screen, and answer LEVEL with the number. Under 30 is level 1. Under 60 is level 2. Under 85 is level 3. Anything higher is level 4. Don't let it burst.
+
+And don't crank the sensor speed. The monitor panics if you talk to it too fast. Ask me how I know.`,
     rules:["The lab sends <code>PRESSURE:47</code>.","Under 30 → <code>LEVEL:1</code>. Under 60 → <code>LEVEL:2</code>. Under 85 → <code>LEVEL:3</code>. Higher → <code>LEVEL:4</code>.","Show the level on your screen too.","20 readings, 600 ms each. 3 wrong and it bursts."],
     briefExtra:()=>({html:`<div class="glitchbox"><span class="gl">PRESSURE MONITOR · SENSOR SPEED</span><div class="row"><input id="spdIn" style="width:6em" value="10" autocomplete="off"><span>readings a second</span><button class="small" id="spdGo">Set</button></div><div id="spdOut"></div></div>`,
       wire:()=>{ $("#spdGo").onclick=()=>{ const v=+$("#spdIn").value; if(!(v>0)) return; const out=$("#spdOut");
@@ -777,13 +791,13 @@ Pressure is climbing. When the lab sends PRESSURE and a number, set the field le
     rounds:()=>[12,25,31,28,47,59,60,44,72,84,85,63,90,29,86,99,58,30,84,100].map(p=>({send:["PRESSURE:"+p], expect:["LEVEL:"+(p<30?1:p<60?2:p<85?3:4)], p})),
     onRound:(R,r,st)=>{ st.p=R.p; },
     vis:st=>`<div class="scene" style="max-width:420px">${gauge(st.p||10,100,85,"PRESSURE "+(st.p||10))}${callie(4,"left:46%;top:2px;transform:scale(.7)")}</div>`,
-    loseLearn:learn("else if chains",`<p>The Arduino checks from the top and stops at the first one that's true. Put the smallest number first.</p>${codeBlock(PRESSURE_CODE)}`),
+    loseLearn:n=>learn("else if chains",`<p>The Arduino checks from the top and stops at the first one that's true. Put the smallest number first.</p>${n>=3?codeBlock(PRESSURE_CODE):`<pre class="code">${esc(blankPressure)}</pre><p class="dim">The whole thing shows here after 3 losses.</p>`}`),
     emotes:"Percy pretends the pounce was the plan all along. Cocoa Bean flops on the gauge. Callie peeks out, sees Percy, goes back in. Cookie refuses.",
     hints:[
       "Cookie stacks himself on the lowest step of the cat tree and won't go higher. (Check the smallest number first.)",
       "I did NOT start this. Anyway: else if, else if, else. The last else catches everything that's left.",
       "Your screen still says LEVEL 4 when it drops? Print a space after the number to wipe the old one! Pets!",
-      ["the whole thing, it goes with the other else ifs", PRESSURE_CODE]]},
+      ["ok here it is but I hid the important part, you can do the staircase, it's four lines, smallest first", blankPressure]]},
   "4-S": stretchLevel("Lab Clock", "4-3", "FROM · COOKIE · CHIEF SCIENTIST", "Cookie sits in front of the screen and stares at the bottom line for a long time. He wants to know how long the field has been running.",
     "Make the bottom line of your screen count the seconds since the board turned on. Update it only when the number changes.", `unsigned long lastSecond = 0;
 // inside loop():
@@ -833,12 +847,15 @@ bool wasTouched = false;
 const FLARE_CODE=`unsigned long flareUntil[12];     // when each arc's flare ends (at the top)
 
 else if (msg.startsWith("FLARE:")) {
+  // 1. READ: an arc number, or ALL
   String what = msg.substring(6);
+  // 2. DECIDE: start one timer, or all twelve
   if (what == "ALL") {
     for (int a = 0; a < 12; a++) flareUntil[a] = millis() + 300;
   } else {
     flareUntil[what.toInt() - 1] = millis() + 300;
   }
+  // 3. ANSWER
   Serial.println("SHIELD:" + what);
 }
 
@@ -848,6 +865,7 @@ else if (msg.startsWith("FLARE:")) {
       for (int k = 0; k < 4; k++) field.setPixelColor(a * 4 + k, field.Color(255, 255, 255));
     }
   }`;
+const blankFlare=FLARE_CODE.replace("    flareUntil[what.toInt() - 1] = millis() + 300;","    // ???  start the timer for this one arc");
 Object.assign(LEVELS, {
   "5-1": {title:"Fourth State", type:"seq", xp:0, story:true, noDots:true, pages:()=>[
     msgPage("Overnight", `{NAME},
@@ -865,10 +883,10 @@ Small problem. Percy found the warmest spot in the lab, which is your base, and 
       "Cookie bats at one light, which goes out, then another one, which goes out.",
       "...random of forty-eight... zero to forty-seven... never forty-eight... (Percy is asleep. He is still helping.)",
       "Too slow? Make 60 smaller! Too blinky? Make it bigger! Pets either way!",
-      ["the crackle. it goes in loop() instead of the ripple for now. tomorrow you can switch between them", CRACKLE_CODE]],
+      ["the crackle. it goes in loop() instead of the ripple for now. tomorrow you can switch between them. ____ picks a random light. 0 to 47. you know the word", CRACKLE_CODE.replace("random(ARC_LIGHTS)","____")]],
     pages:ctx=>[
       {title:"Crackle", html:()=>`<p>Plasma doesn't ripple. It crackles. Every 60 ms, all 48 arc lights drop to a dim violet, and 6 random ones flash bright pink-white.</p>
-        <div id="cprev" style="max-width:220px;margin:auto"></div>${codeBlock(CRACKLE_CODE)}
+        <div id="cprev" style="max-width:220px;margin:auto"></div>${fadeCode(CRACKLE_CODE,{blank:"random(ARC_LIGHTS)", ok:["random(ARC_LIGHTS)","random(48)"], hint:"Pick a random light from 0 to 47. Which tool picks random numbers?"})}
         ${learn("random()",`<p><code>random(48)</code> picks a whole number from 0 to 47. Every crackle is different, and it never repeats exactly.</p>`)}${fieldLine("PLASMA")}`,
         wire:()=>cagePreview("#cprev","crackle")},
       askCheck(ctx,{send:"FIELD?", match:/^FIELD:/, expect:"FIELD:PLASMA", label:"⚡ Ask for the field", ok:"Field reading: PLASMA.", then:c=>lookAtDesk(c,"Look at your desk. Is it crackling?","⚡ It's crackling")})]},
@@ -877,14 +895,15 @@ Small problem. Percy found the warmest spot in the lab, which is your base, and 
       "Cookie taps the pad once. Just once. Then looks at the screen. (One tap should be one step.)",
       "...wasTouched... remember the last moment... (Percy is still asleep. On the pad.)",
       "Screen shows PLASMAD? Leftover letters! Print spaces after the name! SHAW!",
-      ["the whole switch. and change your FIELD? answer to \"FIELD:\" + String(STATES[mode]) so the lab knows which one", SWITCH_CODE]],
+      ["the whole switch. and change your FIELD? answer to \"FIELD:\" + String(STATES[mode]) so the lab knows which one. ____ is the moment you touch: touched now AND not touched before", SWITCH_CODE.replace("touched && !wasTouched","____")]],
     pages:ctx=>[
       {title:"Wire the touch pad", html:()=>`${wiringSVG([["GND","pad GND"],["5V","pad VCC"],["2","pad SIG"],["A4","screen"],["A5","screen"],["6","strand"]], "VCC → 5V · GND → GND · SIG → pin 2")}
         <p class="action">Touch pad <b>VCC</b> → 5V. <b>GND</b> → GND. <b>SIG</b> → pin 2.</p><p>It fits in the slot on the base, under Percy, who does not move.</p>`},
       codePage("Switch states", `<p>Each tap switches the field to the next state: SOLID → LIQUID → GAS → PLASMA → SOLID. The screen shows the name.</p>`, SWITCH_CODE,
         [["arrays","An array is a numbered list. <code>STATES[0]</code> is SOLID, <code>STATES[3]</code> is PLASMA. Your strand is an array too: one long list of lights."],
          ["The moment of touching","If you only check \"is it touched?\", one tap counts hundreds of times. Check \"touched now, and wasn't a moment ago.\""]],
-        `<p>Then make each state use its own pattern, and make <code>FIELD?</code> tell the truth:</p>${codeBlock(`// inside loop():
+        "", {blank:"touched && !wasTouched", ok:["touched && !wasTouched","!wasTouched && touched"], hint:"Two things must both be true: touched now, AND not touched a moment ago. && means AND, ! means NOT."}),
+      {title:"A pattern for each state", html:()=>`<p>Now make each state use its own pattern, and make <code>FIELD?</code> tell the truth:</p>${codeBlock(`// inside loop():
   if (mode == 1) {
     // your ripple from Day 3
   } else if (mode == 2) {
@@ -896,7 +915,7 @@ Small problem. Percy found the warmest spot in the lab, which is your base, and 
 
 else if (msg == "FIELD?") {
   Serial.println("FIELD:" + String(STATES[mode]));
-}`)}<p class="dim">When you switch, paint the arcs dark once so the old pattern doesn't stick around.</p>`),
+}`)}<p class="dim">When you switch, paint the arcs dark once so the old pattern doesn't stick around.</p>`},
       modesCheck(ctx, ["SOLID","LIQUID","GAS","PLASMA"])]},
   "5-4": {title:"Stress Test", type:"seq", xp:80, doneMsg:"Field limit found: 7.",
     hints:[
@@ -917,6 +936,8 @@ else if (msg == "HEAT?") {
 }`]],
     pages:ctx=>[
       msgPage("Before the flare", `Before the flare hits, we need to know the field's limit. Raise the plasma temperature step by step and find the highest the field can hold. Stop at the red line.
+
+And no, turning the brightness past the top won't make it brighter. Try it if you don't believe me.
 
 Do not set the lab on fire.`, "", {key:"5-4"}),
       codePage("Turn up the heat", `<p>Add a heat setting. Higher heat makes the crackle hotter: violet, then pink, then white.</p>`, `int plasmaHeat = 1;    // at the top
@@ -969,13 +990,13 @@ else if (msg == "HEAT?") {
       return R; },
     onRound:(R,r,st)=>{ st.arcs=R.arcs; },
     vis:st=>`<div style="max-width:280px;margin:auto">${cageSVG({colors:Array.from({length:12},(_,i)=>(st.arcs||[]).includes("ALL")||(st.arcs||[]).includes(i+1)?"#ffffff":"#3a0a5a"), core:"#e9a0ff"})}</div>`,
-    loseLearn:learn("12 timers",`<p>One timer per arc, so each flare fades on its own time. An array holds all twelve. The lab only checks your answers, so a simple version can win too, but this one looks much better.</p>${codeBlock(FLARE_CODE)}`),
+    loseLearn:n=>learn("12 timers",`<p>One timer per arc, so each flare fades on its own time. An array holds all twelve. The lab only checks your answers, so a simple version can win too, but this one looks much better.</p>${n>=3?codeBlock(FLARE_CODE):`<pre class="code">${esc(blankFlare)}</pre><p class="dim">The whole thing shows here after 3 losses.</p>`}`),
     emotes:"Percy goes straight back to sleep on the base. Cocoa Bean does zoomies. Callie: \"amaze, amaze, amaze.\" Cookie refuses.",
     hints:[
       "Cookie watches twelve flares at once without moving his head.",
       "One timer per arc. Twelve arcs, twelve timers. An array holds them all. (Percy is awake now. Annoyed.)",
       "If you use delay(300) you freeze! Remember the storm! SHAW!",
-      ["the whole flare part", FLARE_CODE]]},
+      ["the flare part, with one line missing. it's the one that starts the timer for ONE arc. arcs count from 1, the array from 0", blankFlare]]},
   "5-S": stretchLevel("Lightning", "5-3", "FROM · PERCY · HEAD OF DEFENSE", "Plasma is lightning. Lightning should strike. Every few seconds, at random. Wake me when it does.",
     "Every few seconds, at a random moment, flash every arc white for a blink.", `unsigned long nextStrike = 0;
 // inside loop(), in plasma mode:
@@ -1016,8 +1037,11 @@ int lastStage = -1;                        // at the top, with the other variabl
     field.show();
   }`;
 const GRAVITY_CODE=`else if (msg.startsWith("GRAVITY:")) {
+  // 1. READ: the pull
   int g = msg.substring(8).toInt();
+  // 2. DECIDE: never divide by nothing
   if (g > 0) {
+    // 3. DO and ANSWER
     pulseTime = 900 / g;
     Serial.println("PULL:" + String(g));
   }
@@ -1046,10 +1070,11 @@ Object.assign(LEVELS, {
       "Cookie sits in a box. Then a smaller box. (A function is a box with a name.)",
       "Name the spell once. Cast it forever.",
       "Function names go OUTSIDE loop()! Not inside! SHAW!",
-      ["both functions go above setup(). then in the flare painting, one line: if (millis() < flareUntil[a]) setArc(a + 1, field.Color(255, 255, 255));", FUNC_CODE]],
+      "both functions go above setup(). setArc has a loop of 4 inside, light (arc - 1) * 4 + k. setCore loops from ARC_LIGHTS to the end. then in the flare painting it's one line: if (millis() < flareUntil[a]) setArc(a + 1, field.Color(255, 255, 255)); the page has a Show button if you're stuck stuck"],
     pages:ctx=>[
       codePage("Make functions", `<p>Your sketch has grown long. Before the new pattern, pack the code you keep repeating into two functions. Put them <b>above</b> <code>setup()</code>, outside everything else.</p>`, FUNC_CODE,
-        [["functions","A function is a recipe with a name. Write it once, then say its name whenever you need it. <code>setArc(3, blue)</code> is shorter, and if it's wrong you fix it in one place."]]),
+        [["functions","A function is a recipe with a name. Write it once, then say its name whenever you need it. <code>setArc(3, blue)</code> is shorter, and if it's wrong you fix it in one place."]], "",
+        {words:["Make <code>void setArc(int arc, uint32_t color)</code>. Inside, a loop of 4 that colours light <code>(arc - 1) * 4 + k</code>.","Make <code>void setCore(uint32_t color)</code>. Inside, a loop from <code>ARC_LIGHTS</code> to the last light."]}),
       {title:"Use one", html:()=>`<p>Rewrite the flare painting from yesterday with <code>setArc</code>. Before:</p>${codeBlock(`  for (int a = 0; a < 12; a++) {
     if (millis() < flareUntil[a]) {
       for (int k = 0; k < 4; k++) field.setPixelColor(a * 4 + k, field.Color(255, 255, 255));
@@ -1063,12 +1088,13 @@ Object.assign(LEVELS, {
       "Cookie lies on the outside of the cage, then the inside, then the core. Then again. (Outside, inside, core. A heartbeat.)",
       "Divide the beat in three. Each stage gets one third.",
       "Change FIELD:PLASMA to FIELD:COLLAPSE! Well, add COLLAPSE to your STATES! Five now! SHAW!",
-      ["the whole pulse. and add \"COLLAPSE\" to STATES, and make it % 5 instead of % 4", PULSE_CODE]],
+      "add \"COLLAPSE\" to STATES and make it % 5. then the pulse: stage is millis() divided by a third of pulseTime, % 3. when stage changes, everything off, then light stage 0 = arcs 1 to 6, stage 1 = 7 to 12, stage 2 = the core. the page has a Show button if you're stuck stuck"],
     pages:ctx=>[
       {title:"Pulse inward", html:()=>`<p>The new field: a white pulse that starts on the outer dome, moves to the inner dome, then lands in the core, over and over. Each stage lasts a third of the beat.</p>
+        <p>📡 <i>"Whatever you do, don't let it shrink to nothing. The maths can't survive that."</i> <span class="dim">— The Director</span></p>
         <div class="row" style="align-items:flex-start"><div id="pprev" style="width:200px"></div>
         <div class="glitchbox" style="flex:1;min-width:210px"><span class="gl">SQUEEZE PREVIEW · strength = mass ÷ size</span><div class="row"><span>mass 120 ÷ size</span><input id="szIn" style="width:4em" value="6" autocomplete="off"><button class="small" id="szGo">Go</button></div><div id="szOut" class="status">strength = 20</div><div id="g5b"></div></div></div>
-        ${codeBlock(PULSE_CODE)}
+        ${fadeCode(PULSE_CODE,{words:["Work out <code>stage = (millis() / (pulseTime / 3)) % 3</code>.","Only when <code>stage</code> changes: turn everything off with <code>setArc</code> and <code>setCore</code>.","Stage 0 lights arcs 1–6, stage 1 arcs 7–12, stage 2 the core. Then <code>field.show()</code>."]})}
         <p>Add <code>"COLLAPSE"</code> as a fifth state in <code>STATES</code>, change <code>% 4</code> to <code>% 5</code>, and use the pulse when <code>mode == 4</code>. Start in mode 4.</p>`,
         wire:()=>{ cagePreview("#pprev","pulse"); const go=()=>{ const v=+$("#szIn").value; if(isNaN(v)) return;
           if(v===0 && !(S.glitches&&S.glitches.g5)){ $("#szOut").className="status bad"; $("#szOut").textContent="strength = inf inf inf inf inf inf inf inf inf\ninf inf inf inf inf inf inf inf inf inf inf"; $("#pprev").classList.add("bshake");
@@ -1089,13 +1115,13 @@ Object.assign(LEVELS, {
     vis:st=>{ const g=st.g||1, dark=st.g===9; return `<div style="text-align:center" class="${dark?"bshake":""}"><svg width="140" height="140" viewBox="0 0 140 140" aria-label="The specimen">
       <circle cx="70" cy="70" r="${dark?14:50-g*3}" fill="${dark?"#000":"#e9a0ff"}" opacity="${dark?1:(.25+g*.08).toFixed(2)}" stroke="${dark?"#a13cff":"none"}" stroke-width="2"/></svg>
       <div class="dim" style="font:700 13px var(--mono)">GRAVITY ${st.g==null?"—":st.g} · pulse ${st.g?Math.round(900/st.g)+" ms":"—"}</div></div>`; },
-    loseLearn:learn("Never divide by nothing",`<p><code>pulseTime</code> has to be a variable you can change. And <code>GRAVITY:0</code> must be ignored, or <code>900 / 0</code> breaks everything.</p>${codeBlock(GRAVITY_CODE)}`),
+    loseLearn:n=>learn("Never divide by nothing",`<p><code>pulseTime</code> has to be a variable you can change. And <code>GRAVITY:0</code> must be ignored, or <code>900 / 0</code> breaks everything.</p>${n>=2?codeBlock(GRAVITY_CODE):`<ol><li><b>READ</b> the number after GRAVITY: with toInt().</li><li><b>DECIDE:</b> only if it's bigger than 0…</li><li>…set pulseTime to 900 divided by it, and answer PULL: and the same number.</li><li>If it's 0, do nothing. Don't answer.</li></ol><p class="dim">Lose once more and the lab shows the code.</p>`}`),
     emotes:"Cocoa Bean finally gets her pets. Percy puts out a small fire nobody asked about. Callie: \"amaze, amaze, amaze.\" Cookie flops down next to your keyboard and asks for cuddles. The only time he does.",
     hints:[
       "Cookie watches the pulse get faster and faster, and doesn't blink.",
       "Divide the beat by the pull. Never by nothing.",
       "pulseTime needs to be a variable, not a const! You're changing it! SHAW!",
-      ["the whole gravity part", GRAVITY_CODE]]},
+      "um ok, words first: read the number. if it's bigger than zero, pulseTime is 900 divided by it, and you say PULL and the number. if it's zero you say nothing. if you lose twice the lab shows the code, I checked"]},
   "6-S": stretchLevel("Fading Heartbeat", "6-3", "FROM · COCOA BEAN · LAB MANAGER", "The pulse just snaps from place to place. A real heartbeat fades. Make it fade. Then pets.",
     "Instead of jumping straight to black, let each stage fade out over its third of the beat.", `int part = millis() % (pulseTime / 3);              // how far into this stage
 int glow = 255 - part * 255 / (pulseTime / 3);      // 255 down to 0
@@ -1162,20 +1188,21 @@ You've seen it. Your specimen collapsed until it was so dense that nothing, not 
 
 The edge, the point where light can't escape any more, is called the event horizon. Anything inside it is gone. Your field has to hold everything outside that line.
 
-It's tiny. Tiny black holes are strange: they give off a faint glow and slowly shrink away. Yours will fade on its own. You just have to keep it contained until it does.
+It's tiny. Tiny black holes are strange: they glow, and slowly shrink away. Yours will fade on its own. You just have to keep it contained until it does.
 
-Big ones are different. The first one anyone ever confirmed is called Cygnus X-1. It's about 21 times heavier than the Sun, about 7,200 light-years away, in the constellation of the Swan. Look it up tonight. You'll know why I named the lab after it.`,
-      `<div class="row">${stateArt("horizon")}</div>`, {key:"7-1", locHtml:tsLoc(), next:"Enter the Lab →"})]},
+Check your clocks today. Out here, they lie.`, "", {key:"7-1", locHtml:tsLoc()}),
+    msgPage("Cygnus X-1", `Big ones are different. The first one anyone ever confirmed is called Cygnus X-1. It's about 21 times heavier than the Sun, about 7,200 light-years away, in the constellation of the Swan. Look it up tonight. You'll know why I named the lab after it.`,
+      `<div class="row">${stateArt("horizon")}</div>`, {key:"7-1b", locHtml:tsLoc(), next:"Enter the Lab →"})]},
   "7-B": briefing("Black holes. The last briefing. These are the questions the Director still asks.", BH_BANK.slice(3)),
   "7-2": {title:"The Horizon", type:"seq", xp:120, doneMsg:"A ring of light around the dark. Lab status: holding the horizon.",
     hints:[
       "Cookie walks in a slow circle around the dark core and lies down where he started.",
       "Around and around, and never in.",
       "Tail at minus one?! It crashes! Use plus eleven! SHAW!",
-      ["the whole orbit. add \"HORIZON\" to STATES, make it % 6, and use this when mode == 5", ORBIT_CODE]],
+      "add \"HORIZON\" to STATES, make it % 6. the orbit is a list of arcs to visit, 1, 7, 2, 8 and so on. every 100 ms go to the next one, light it white, and the one before it dim purple. the page has a Show button if you're stuck stuck"],
     pages:ctx=>[
       {title:"The ring", html:()=>`<p>The last pattern: the core goes completely dark. A single bright ring of white light orbits around it, one arc at a time, alternating outer and inner dome, with a fading tail behind it.</p>
-        <div class="scene" style="max-width:240px;margin:auto"><div id="hprev"></div>${callie(7,"left:43%;top:42%;transform:scale(.7)")}</div>${codeBlock(ORBIT_CODE)}
+        <div class="scene" style="max-width:240px;margin:auto"><div id="hprev"></div>${callie(7,"left:43%;top:42%;transform:scale(.7)")}</div>${fadeCode(ORBIT_CODE,{words:["Make <code>ORBIT[]</code>: the order to visit the arcs, 1, 7, 2, 8 … 6, 12.","<code>pos = (millis() / 100) % 12</code>. Only redraw when <code>pos</code> changes.","Everything black. <code>ORBIT[pos]</code> white. The arc one step back, <code>ORBIT[(pos + 11) % 12]</code>, dim purple."]})}
         ${learn("% again",`<p><code>(pos + 11) % 12</code> is "one step back, wrapping round". 0 minus one step lands on 11, not −1. Same trick as a clock.</p>`)}
         <p>Add <code>"HORIZON"</code> as the sixth state, change <code>% 5</code> to <code>% 6</code>, and start in mode 5.</p>`,
         wire:()=>cagePreview("#hprev","horizon")},
@@ -1223,7 +1250,12 @@ RENDER.finale={
   html:()=>`<div id="fin" aria-live="polite"></div>`,
   wire:(id)=>{
     const panel=$("#fin").closest(".panel"); panel.classList.add("finale"); panel.querySelector("h1").hidden=true;
-    const timers=[]; const at=(ms,fn)=>timers.push(setTimeout(()=>{ if($("#fin")) fn(); },ms)); cleanup.push(()=>timers.forEach(clearTimeout));
+    // Every step is scheduled from t0. A tap jumps ahead: all paragraphs show at once, the signature still animates.
+    const t0=Date.now(), jobs=[]; const run=j=>{ j.done=true; if($("#fin")) j.fn(); };
+    const at=(ms,fn)=>{ const j={ms,fn}; j.t=setTimeout(()=>run(j),ms); jobs.push(j); };
+    cleanup.push(()=>jobs.forEach(j=>clearTimeout(j.t)));
+    let sped=false; const speedUp=()=>{ if(sped) return; const el=Date.now()-t0, shift=Math.max(0,tSig-el-800); if(shift<=0) return; sped=true;
+      jobs.filter(j=>!j.done).sort((a,b)=>a.ms-b.ms).forEach(j=>{ clearTimeout(j.t); const w=j.ms-el-shift; if(w<=0) run(j); else j.t=setTimeout(()=>run(j),w); }); };
     const fin=$("#fin"); const paras=T(FINAL_MSG).split("\n\n");
     logMsg("7-4","TRANSMISSION FROM RESEARCH STATION CYGNUS",T(FINAL_MSG));
     fin.innerHTML=`<div style="min-height:40vh"></div>`;
@@ -1240,6 +1272,7 @@ RENDER.finale={
     const tEnd=tType+newSig.length*110+1200;
     at(tEnd,()=>{ $("#fcal").innerHTML=`<div style="text-align:center;margin-top:24px;animation:fadein 1.5s">${catSVG("callie",76)}<p class="dim">Callie comes out from hiding for the first time all week, and sits in front of the device to watch the ring.</p></div>`; });
     at(tEnd+2200,()=>{ $("#fnext").innerHTML=`<div class="row" style="justify-content:center"><button class="primary" id="finNext">Final report →</button></div>`; $("#finNext").onclick=()=>showDayComplete(7); });
+    fin.addEventListener("click",speedUp); fin.insertAdjacentHTML("afterend",`<p class="dim" id="finTap" style="text-align:center;font-size:13px">Reading faster than the message? Tap it.</p>`); at(tSig,()=>{ const t=$("#finTap"); if(t) t.remove(); });
     if(S.done[id]) fin.insertAdjacentHTML("afterend",`<div class="row"><button class="small" id="finSkip">Skip to the final report</button></div>`), $("#finSkip").onclick=()=>showDayComplete(7);
   }};
 document.head.insertAdjacentHTML("beforeend", `<style>@keyframes fadein{from{opacity:0}to{opacity:1}}</style>`);
@@ -1274,6 +1307,8 @@ Rest. Tomorrow will be strange. If anything goes wrong, check your kit. You'll k
 
 It's gone dark. Not because it's off. Because light can't get out anymore.
 
+By every equation I know, something this small should be blinding, and gone in a second. Your field is holding that in too. I don't fully understand how. Yet.
+
 You know what that means. Tomorrow I'll tell you everything. Including where I've been this whole time.`, loc:"Location: unkn0wn", next:["horizon","DAY 7 · FINAL","???","Light can't get out. Hold the line."]},
 };
 const GLITCH_NUDGE={
@@ -1284,9 +1319,20 @@ const GLITCH_NUDGE={
   g5:["cookie","Cookie sits in the specimen size box in Inward Pulse. Size: zero cats."],
   g6:["cocoa","Cocoa Bean taps on the times at the top of today's messages. Tap. Tap."],
 };
+// A P.S. built from what he actually did today. Rotates so the same kind doesn't come every night.
+function dayPS(dayId){
+  const boss=DAYS[dayId-1].levels.slice(-1)[0], gid=Object.keys(GLITCHES).find(k=>GLITCHES[k].day===dayId);
+  const c=[];
+  if(dayId===5 && S.ach.arson) c.push("P.S. Cookie has asked me to tell you he is not angry about the fire. Only disappointed.");
+  if(gid && (S.glitches||{})[gid]) c.push(`P.S. I read your patch log. "${GLITCHES[gid].name}." That one has been in the lab since the day I built it. Nobody else ever noticed.`);
+  if((S.medals||{})[boss]==="gold") c.push(`P.S. Gold on ${LEVELS[boss].title.replace(/^(FINAL )?BOSS: /,"")}. I watched the readings come in. Not one slipped.`);
+  if((S.callie||{})[dayId]) c.push(["P.S. Callie says you found her today. She says it doesn't count because she sneezed. It counts.","P.S. Callie wants it on the record that she was hiding somewhere much harder before you came in.","P.S. I don't know how Callie keeps getting into the lab. I've stopped asking."][dayId%3]);
+  return c.length ? "\n\n"+c[dayId % c.length] : "";
+}
 function bench(){ return `<div class="bench" aria-label="The crew on the bench">${HINT_ORDER.map(k=>catSVG(k,64)).join("")}</div>`; }
 function showDayEnd(dayId){
   if(dayId===6 && !S.seenCliff){ S.seenCliff=true; save();
+    if(matchMedia("(prefers-reduced-motion: reduce)").matches){ if(Device.connected) Device.send("SAY:EVENT HORIZON|DETECTED"); return showDayEnd(6); }
     const o=document.createElement("div"); o.style.cssText="position:fixed;inset:0;background:#000;z-index:99"; document.body.appendChild(o);
     if(Device.connected) setTimeout(()=>Device.send("SAY:EVENT HORIZON|DETECTED"), 3000);
     setTimeout(()=>{ o.innerHTML=`<div style="position:absolute;inset:0;display:grid;place-items:center;font:800 22px var(--mono);color:#a13cff;text-align:center">EVENT HORIZON<br>DETECTED</div>`; }, 3000);
@@ -1298,7 +1344,7 @@ function showDayEnd(dayId){
     <div class="dim" style="font-family:var(--mono);font-size:13px;letter-spacing:.1em">DAY ${dayId} COMPLETE</div>
     <h1 class="bigalert" style="margin-top:10px">Lab status: <span class="statusword">${STATUS[dayId]}</span></h1>
     <div class="daystats"><div><b>${S.xp}</b><span>Research Points</span></div><div><b>${Object.keys(S.ach).length}</b><span>achievements</span></div><div><b>${glitchCount()} of 6</b><span>glitches found</span></div><div><b>${(S.medals||{})[DAYS[dayId-1].levels.slice(-1)[0]]?MEDAL_ICON[(S.medals||{})[DAYS[dayId-1].levels.slice(-1)[0]]]:"—"}</b><span>boss medal</span></div></div>
-    ${dir(DAY_END[dayId].text,{loc:E.loc})}
+    ${dir(DAY_END[dayId].text+dayPS(dayId),{loc:E.loc})}
     ${bench()}<p style="text-align:center;margin:6px 0 0"><b>The crew settles on the bench.</b> <span class="dim">Progress saved.</span></p>
     ${missed?`<div class="hint">${catSVG(GLITCH_NUDGE[gid][0],52)}<div><b>${CREW[GLITCH_NUDGE[gid][0]].name}</b>${esc(GLITCH_NUDGE[gid][1])} <span class="dim">(There's a glitch hiding in today's levels.)</span></div></div>`:""}
     <div class="row"><button class="primary" id="dcShow">🌟 Show the lab to someone</button><span class="dim" style="font-size:14px">15 seconds, full screen. Call someone over first.</span></div>
@@ -1348,6 +1394,8 @@ function afterMap(){
   gb.querySelector("b").textContent=`${glitchCount()} of 6`;
   gb.querySelector(".dim").textContent="This lab was built in a hurry. Some things in it shouldn't be possible. Find them, break them, patch them.";
   gb.insertAdjacentHTML("beforeend",`<button class="small" id="plMap">🐛 Patch log</button>`); $("#plMap").onclick=()=>openPatchLog(false);
+  { const cur=DAYS.findIndex((d,i)=>i>=1 && !dayDone(d)); const gid=cur>=1 && Object.keys(GLITCHES).find(k=>GLITCHES[k].day===cur+1);
+    if(gid) gb.insertAdjacentHTML("beforeend",`<span id="anomToday" style="font:700 13px var(--mono);color:${(S.glitches||{})[gid]?"var(--good)":"#ff8a8a"}">Anomalies detected today: 1${(S.glitches||{})[gid]?" · patched":""}</span>`); }
   if(dayDone(DAYS[5]) && !S.done["7-4"]) gb.insertAdjacentHTML("afterend",`<p class="dim" style="font:700 13px var(--mono);color:#ff8a8a">⚠ Station clock drift detected. Cause unknown.</p>`);
 }
 
@@ -1378,3 +1426,413 @@ function afterMap(){
     }
   });
 }
+
+// =========================================================
+//  TEACHING LAYER (best-practice fixes, Dec 14)
+//  Concept cards · new words in the Glossary · Predict · "Already know this?" · fading help · Bug Checklist
+// =========================================================
+document.head.insertAdjacentHTML("beforeend", `<style>
+.concept{background:linear-gradient(180deg,#1a0f3e,#10082a);border:1.5px solid var(--violet);border-radius:14px;padding:12px 16px;margin:12px 0}
+.concept .ct{font:800 12px var(--mono);letter-spacing:.12em;color:var(--pink);margin-bottom:4px}
+.concept h3{margin:0 0 6px;font-size:19px}.concept p{margin:.35em 0}
+.concept .rw{background:#0b0620;border-left:3px solid var(--lime);border-radius:8px;padding:6px 10px;margin:8px 0;font-size:15px}
+.concept .rw b{color:var(--lime)}
+.concept svg{display:block;max-width:100%;margin:6px auto;max-height:150px}
+.words{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.wchip{font-size:13px;background:#0f0628;border:1px solid var(--line);border-radius:99px;padding:3px 10px}.wchip b{font-family:var(--mono);color:var(--cyan);margin-right:5px}
+.skipbox{border:1.5px dashed var(--cyan);border-radius:12px;padding:8px 12px;margin:0 0 10px}
+.fadebox{background:#0b0620;border:1px dashed var(--line);border-radius:12px;padding:10px 12px;margin:8px 0}
+.fadebox ol{margin:4px 0;padding-left:22px}
+.bugstep{background:#12070c;border:1px solid #6a2b3a;border-radius:10px;padding:8px 12px;margin:8px 0}
+@media (max-width:900px){pre.code{white-space:pre-wrap;overflow-wrap:anywhere}}
+</style>`);
+
+// ---------- concept cards: the new idea, a real-world example, a picture, the new words ----------
+S.words=S.words||{};
+function addWords(words){ S.words=S.words||{}; let n=0; for(const [t,d] of words) if(!S.words[t]){ S.words[t]=d; n++; } if(n) save(); }
+function concept(c){
+  addWords(c.words||[]);
+  return `<div class="concept"><div class="ct">NEW IDEA</div><h3>${c.t}</h3>${c.b.split("\n\n").map(p=>`<p>${p}</p>`).join("")}${c.pic||""}
+    ${c.rw?`<div class="rw"><b>Real world:</b> ${c.rw}</div>`:""}
+    ${c.words&&c.words.length?`<div class="words">${c.words.map(([t,d])=>`<span class="wchip"><b>${esc(t)}</b>${esc(d)}</span>`).join("")}</div>`:""}</div>`;
+}
+const PIC={
+  circuit:`<svg viewBox="0 0 300 120" aria-label="A circuit: power goes out on 5V, through the lights, and back on GND. Messages travel on the data wire."><rect x="10" y="35" width="70" height="50" rx="6" fill="#0f6e93"/><text x="45" y="64" text-anchor="middle" font-size="11" fill="#fff" font-weight="800">UNO</text>
+    ${[0,1,2,3].map(i=>`<circle cx="${140+i*40}" cy="60" r="11" fill="#5ef1ff" opacity="${1-i*.15}"/>`).join("")}
+    <path d="M80 42 H280 V22 H120" stroke="#ff5f5f" stroke-width="3" fill="none"/><text x="200" y="16" font-size="10" fill="#ff8a8a" text-anchor="middle">5V: the push</text>
+    <path d="M80 78 H280 V98 H120" stroke="#9aa0c8" stroke-width="3" fill="none"/><text x="200" y="114" font-size="10" fill="#c9cde8" text-anchor="middle">GND: the way home</text>
+    <path d="M80 60 H129 M151 60 H169 M191 60 H209 M231 60 H249" stroke="#ff5fd2" stroke-width="2" stroke-dasharray="4 3"/><text x="104" y="55" font-size="9" fill="#ff9be3" text-anchor="middle">data</text></svg>`,
+  rgb:`<svg viewBox="0 0 300 90" aria-label="Red 80, green 180 and blue 255 mix into icy blue"><circle cx="50" cy="45" r="26" fill="rgb(80,0,0)"/><circle cx="120" cy="45" r="26" fill="rgb(0,180,0)"/><circle cx="190" cy="45" r="26" fill="rgb(0,0,255)"/><circle cx="262" cy="45" r="28" fill="rgb(80,180,255)"/>
+    <text x="50" y="88" font-size="10" fill="#fff" text-anchor="middle">R 80</text><text x="120" y="88" font-size="10" fill="#fff" text-anchor="middle">G 180</text><text x="190" y="88" font-size="10" fill="#fff" text-anchor="middle">B 255</text><text x="226" y="50" font-size="16" fill="#fff">=</text></svg>`,
+  power:`<svg viewBox="0 0 300 96" aria-label="Power budget: USB gives 500 milliamps. All lights full white would need 5000. At brightness 30 it's about 600, and patterns never light everything at once.">
+    <text x="4" y="20" font-size="10" fill="#fff">USB gives</text><rect x="90" y="10" width="30" height="14" fill="#b2f16a"/><text x="126" y="21" font-size="10" fill="#b2f16a">500 mA</text>
+    <text x="4" y="48" font-size="10" fill="#fff">All white</text><rect x="90" y="38" width="200" height="14" fill="#ff5f5f"/><text x="240" y="49" font-size="10" fill="#fff">5,000 mA</text>
+    <text x="4" y="76" font-size="10" fill="#fff">MAX_BRIGHT 30</text><rect x="90" y="66" width="36" height="14" fill="#ffdc42"/><text x="132" y="77" font-size="10" fill="#ffdc42">~600 mA, less in practice</text></svg>`,
+  clock:`<svg viewBox="0 0 300 100" aria-label="A clock: 13 o'clock is 1 o'clock because 13 % 12 is 1"><circle cx="55" cy="50" r="40" fill="#0f0628" stroke="#5ef1ff" stroke-width="2"/>${Array.from({length:12},(_,i)=>{const a=(i*30-60)*Math.PI/180;return `<text x="${(55+30*Math.cos(a)).toFixed(0)}" y="${(54+30*Math.sin(a)).toFixed(0)}" font-size="9" fill="#fff" text-anchor="middle">${i+1}</text>`}).join("")}<path d="M55 50 L70 26" stroke="#ff5fd2" stroke-width="3"/>
+    <text x="120" y="40" font-size="13" fill="#fff" font-weight="800">13 % 12 = 1</text><text x="120" y="62" font-size="13" fill="#fff" font-weight="800">millis()/150 % 4</text><text x="120" y="82" font-size="11" fill="#d9c6ff">0, 1, 2, 3, 0, 1, 2, 3…</text></svg>`,
+  numline:`<svg viewBox="0 0 300 70" aria-label="Number line: −231 and −200 are HOLD, −199 and above are THAW"><path d="M10 35 H290" stroke="#fff" stroke-width="2"/><rect x="10" y="22" width="170" height="26" fill="#5ef1ff" opacity=".18"/><rect x="180" y="22" width="110" height="26" fill="#ff5f5f" opacity=".2"/>
+    <line x1="180" y1="14" x2="180" y2="56" stroke="#ffdc42" stroke-width="3"/><text x="180" y="11" font-size="10" fill="#ffdc42" text-anchor="middle">−200</text>
+    <circle cx="70" cy="35" r="5" fill="#5ef1ff"/><text x="70" y="64" font-size="10" fill="#fff" text-anchor="middle">−231 HOLD</text><circle cx="186" cy="35" r="5" fill="#ff8a8a"/><text x="222" y="64" font-size="10" fill="#fff" text-anchor="middle">−199 THAW</text><text x="20" y="64" font-size="9" fill="#d9c6ff">colder</text><text x="268" y="64" font-size="9" fill="#d9c6ff">warmer</text></svg>`,
+  mail:`<svg viewBox="0 0 300 90" aria-label="I2C: one road with numbered mailboxes. The screen lives at 0x27."><rect x="6" y="30" width="50" height="34" rx="5" fill="#0f6e93"/><text x="31" y="51" font-size="10" fill="#fff" text-anchor="middle" font-weight="800">UNO</text>
+    <path d="M56 40 H290 M56 54 H290" stroke="#5ef1ff" stroke-width="2"/><text x="80" y="36" font-size="8" fill="#5ef1ff">SDA</text><text x="80" y="66" font-size="8" fill="#b2f16a">SCL</text>
+    ${[["0x27","screen",150],["0x3F","?",215],["0x68","?",270]].map(([a,n,x])=>`<rect x="${x-22}" y="4" width="44" height="22" rx="3" fill="${n==="screen"?"#ff5fd2":"#2a1d5a"}"/><text x="${x}" y="19" font-size="10" fill="#fff" text-anchor="middle">${a}</text><line x1="${x}" y1="26" x2="${x}" y2="40" stroke="#fff"/><text x="${x}" y="84" font-size="9" fill="#d9c6ff" text-anchor="middle">${n}</text>`).join("")}</svg>`,
+  grid:`<svg viewBox="0 0 300 70" aria-label="The screen is 16 columns by 2 rows. setCursor(0, 1) is the start of row 2.">${Array.from({length:32},(_,i)=>`<rect x="${10+(i%16)*17.5}" y="${10+Math.floor(i/16)*26}" width="15" height="22" rx="2" fill="${i===16?"#ff5fd2":"#1a3a1a"}"/>`).join("")}<text x="18" y="68" font-size="9" fill="#ff9be3">setCursor(0, 1)</text></svg>`,
+  stairs:`<svg viewBox="0 0 300 90" aria-label="else if staircase: under 30 is level 1, under 60 level 2, under 85 level 3, else level 4">${[["< 30","1"],["< 60","2"],["< 85","3"],["else","4"]].map(([c,l],i)=>`<rect x="${10+i*72}" y="${66-i*18}" width="70" height="${18+i*18}" fill="#2a1d5a" stroke="#a13cff"/><text x="${45+i*72}" y="${80-i*18}" font-size="11" fill="#fff" text-anchor="middle">${c} → ${l}</text>`).join("")}</svg>`,
+  edge:`<svg viewBox="0 0 300 80" aria-label="Touch signal: low, then high while held. Only the rising edge counts as a tap."><path d="M10 60 H90 V20 H220 V60 H290" stroke="#5ef1ff" stroke-width="3" fill="none"/><circle cx="90" cy="40" r="7" fill="#ff5fd2"/><text x="100" y="14" font-size="10" fill="#ff9be3">the edge: count once here</text><text x="150" y="76" font-size="10" fill="#d9c6ff" text-anchor="middle">held: loop() runs thousands of times, but nothing new happens</text></svg>`,
+  odo:`<svg viewBox="0 0 300 60" aria-label="A byte rolls over: 254, 255, then 0, 1">${["254","255","0","1"].map((n,i)=>`<rect x="${14+i*70}" y="10" width="58" height="34" rx="5" fill="${i===2?"#ff5f5f":"#0f0628"}" stroke="#fff"/><text x="${43+i*70}" y="33" font-size="15" font-weight="800" fill="#fff" text-anchor="middle">${n}</text>`).join("")}</svg>`,
+  recipe:`<svg viewBox="0 0 300 80" aria-label="A function: setArc takes an arc and a colour, runs its recipe, and lights come out"><rect x="10" y="22" width="70" height="36" rx="6" fill="#2a1d5a"/><text x="45" y="38" font-size="10" fill="#fff" text-anchor="middle">arc = 3</text><text x="45" y="51" font-size="10" fill="#fff" text-anchor="middle">color = red</text>
+    <path d="M80 40 H110" stroke="#fff" stroke-width="2"/><rect x="110" y="14" width="90" height="52" rx="8" fill="#a13cff"/><text x="155" y="38" font-size="12" font-weight="800" fill="#fff" text-anchor="middle">setArc()</text><text x="155" y="54" font-size="9" fill="#fff" text-anchor="middle">the recipe</text>
+    <path d="M200 40 H230" stroke="#fff" stroke-width="2"/>${[0,1,2,3].map(i=>`<circle cx="${242+i*15}" cy="40" r="6" fill="#ff3b3b"/>`).join("")}</svg>`,
+};
+const CONCEPTS={
+  circuit:{t:"A circuit is a loop", b:"Electricity only flows if it has a complete path: out from the board, through the lights, and back again. <b>5V</b> is the push. <b>GND</b> (ground) is the way home. The <b>data</b> wire doesn't power anything. It only carries messages.", pic:PIC.circuit,
+    rw:"Water in a garden hose. The tap is 5V, the hose is the wire, and the water has to drain somewhere (GND). Kink the hose anywhere and nothing comes out. That's why one loose GND wire makes the whole strand go dark.",
+    words:[["circuit","a complete loop electricity can flow around"],["5V","5 volts, the push from the board"],["GND","ground, the path back"],["data wire","carries messages, not power"]]},
+  address:{t:"Every light has an address", b:"Each pebble has a tiny chip inside. The Arduino sends one long message down the data wire. The first light keeps the first colour and passes the rest along, the second keeps the next, and so on. That's how 86 lights get 86 colours from one wire.",
+    rw:"Passing a stack of notes down a row of desks: each person takes the top note and passes the stack on. It's also why one broken pebble darkens every light after it: the notes stop there.",
+    words:[["NeoPixel","a light with a tiny chip that can be told its own colour"],["addressable","each light can be set on its own"],["strand","lights joined in a chain"]]},
+  vars:{t:"Libraries, variables and constants", b:"<code>#include</code> loads a library: code someone else wrote. A <b>variable</b> is a labelled box that holds a value. A <b>const</b> is a box that's taped shut. <code>int</code> says the box holds whole numbers, like 48 or −200.\n\nIf you write <code>FIELD_PIN = 7</code> by accident, the upload fails and tells you why. A constant protects you from your own typos.",
+    rw:"A scoreboard. The score changes all game: that's a variable. The team names painted on top don't: those are constants.",
+    words:[["#include","load a library"],["variable","a named box holding a value"],["const","a box that can't change"],["int","a whole number"]]},
+  rgb:{t:"Colours are three numbers", b:"Every colour is a mix of red, green and blue light, each from 0 (off) to 255 (full). <code>field.Color(80, 180, 255)</code> is a little red, lots of green and full blue: icy blue.", pic:PIC.rgb,
+    rw:"Look at a phone screen through a drop of water. Every pixel is three tiny lights: red, green and blue.",
+    words:[["RGB","red, green, blue"],["0–255","the range of each colour number"]]},
+  forloop:{t:"for loops, and the power budget", b:"<code>for (int i = 48; i &lt; 86; i++)</code> reads: start at 48. While i is less than 86, do this, then add 1. One line colours 38 lights.\n\nA pebble at full white uses about 60 mA. A laptop's USB port gives about 500 mA. All 86 at full white would need about 5,000: ten times too much. That's why MAX_BRIGHT is 30.", pic:PIC.power,
+    rw:"Handing out cards at a party: start with seat 1, give a card, move to the next seat, stop when you run out of seats. And a space heater, a kettle and a hair dryer on one socket trip the breaker. USB has its own tiny breaker.",
+    words:[["for loop","repeat while counting"],["i++","add 1 to i"],["current (mA)","how much electricity is flowing, in milliamps"],["setBrightness()","one dial for the whole strand"]]},
+  ifelse:{t:"if / else, and minus numbers", b:"<code>if / else</code> picks one of two paths. Minus numbers are the tricky part: −199 is <b>bigger</b> (warmer) than −200. <code>toInt()</code> turns the text \"−231\" into a number you can compare.", pic:PIC.numline,
+    rw:"A thermostat: if the room is colder than 20 °C, heat on, else heat off.",
+    words:[["if / else","do this, or that"],["toInt()","text → number"],["absolute zero","−273.15 °C, the coldest anything can be"]]},
+  zero:{t:"Computers count from zero", b:"The lab calls the arcs 1–12. Your code calls them 0–11. Each arc has 4 lights, so <b>light = arc index × 4 + position</b>. Arc 4 is index 3.",
+    rw:"In the UK the ground floor is floor 0, and the next one up is floor 1. Same building, two ways to count.",
+    words:[["index","a position counted from 0"],["off by one","the bug of counting from 1 when the computer counts from 0"]]},
+  modulo:{t:"Animation is a flipbook, and % loops it", b:"A cartoon is lots of still pictures shown quickly. Your ripple is 4 pictures (frames) shown one after another, forever. <code>millis()</code> says what time it is, and <code>%</code> turns a number that keeps growing into one that loops: anything % 4 is 0, 1, 2 or 3.\n\nA <b>nested loop</b> is a loop inside a loop: the outside one picks the arc, the inside one picks each light on it.", pic:PIC.clock,
+    rw:"A clock: 13:00 is 1 o'clock because 13 % 12 = 1. A movie shows 24 frames a second, Minecraft about 60. Your ripple shows about 7.",
+    words:[["frame","one still picture in an animation"],["% (modulo)","the remainder after dividing"],["nested loop","a loop inside a loop"],["redraw","sending a new picture to the lights"],["buffer","the board's tiny inbox for letters that arrive while it's busy"]]},
+  string:{t:"Numbers and text are different", b:"To the Arduino, 4 (a number) and \"4\" (a letter) are different things. <code>String(n)</code> turns a number into text so it can be glued onto a message: <code>\"SEALED:\" + String(4)</code> → <code>SEALED:4</code>. <code>toInt()</code> does the opposite.",
+    rw:"A jersey number is printed text. You can't add two jerseys to get a score, but you can read one to find the player.",
+    words:[["String()","number → text"]]},
+  countdown:{t:"Counting backwards: 3 − step", b:"When <code>step</code> counts 0, 1, 2, 3, then <code>3 - step</code> counts 3, 2, 1, 0. Same loop, other direction.",
+    rw:"A rocket countdown is the same count read backwards: T-minus is the total minus the time so far.", words:[]},
+  i2c:{t:"I2C: two wires, many devices", b:"The screen talks over <b>I2C</b> (say \"I-squared-C\"): two wires shared by many devices. <b>SDA</b> carries the data, <b>SCL</b> is a clock that keeps both sides in step. Every device has an <b>address</b>. Your screen's is probably 0x27.", pic:PIC.mail,
+    rw:"Mailboxes on one street. The mail carrier (the Arduino) walks one road and delivers by house number. If the screen doesn't answer at 0x27, it may live at 0x3F: the wrong house number.",
+    words:[["I2C","a two-wire way for chips to talk"],["SDA / SCL","data / clock"],["address","a device's number on the wires"],["0x","a number written in hex (counting in 16s)"],["LCD","liquid crystal display"]]},
+  grid:{t:"The screen is a grid, and indexOf() splits a message", b:"16 columns, 2 rows, both counted from 0. <code>setCursor(0, 1)</code> moves to the start of row 2. Old letters stay until something writes over them.\n\n<code>indexOf('|')</code> finds where the | is. Everything before it is line 1, everything after it is line 2.", pic:PIC.grid,
+    rw:"\"Stoneson, Morgan\" on a class list: find the comma, and the surname is before it, the first name after. Spreadsheet files (CSV) work exactly like this.",
+    words:[["setCursor()","move the pen: column, row"],["indexOf()","where something first appears"],["substring(a, b)","the letters from a up to (not including) b"]]},
+  elseif:{t:"else if: a staircase of checks", b:"The Arduino checks each condition from the top and stops at the first one that's true. Order matters: put the smallest limit first.", pic:PIC.stairs,
+    rw:"Hurricane categories: Category 1 if winds are under 96 mph, else Category 2 if under 111, and so on.", words:[["else if","otherwise, check this"]]},
+  random:{t:"random() isn't really random", b:"<code>random(48)</code> picks a whole number from 0 to 47. Computers can't roll dice, so they use a formula that only looks random. Restart the board and the crackle repeats exactly.",
+    rw:"A company called Cloudflare films a wall of about 100 lava lamps and uses the blobs to help make truly random numbers. Speedrunners \"manipulate RNG\" because game randomness is a formula.",
+    words:[["random()","a pseudo-random whole number"],["pseudo-random","looks random, comes from a formula"],["RNG","random number generator"]]},
+  input:{t:"Inputs: the board can feel", b:"Until now the board only did things. A <b>digital input</b> lets it sense. <code>digitalRead(2)</code> is HIGH (touched) or LOW (not). <code>pinMode(2, INPUT)</code> tells pin 2 to listen.\n\n<code>loop()</code> runs thousands of times a second, so \"is it touched?\" counts one tap hundreds of times. Ask \"touched now, and not a moment ago?\" That instant is the <b>edge</b>.", pic:PIC.edge,
+    rw:"A doorbell rings once per press however long you hold it. Holding jump doesn't make Mario jump 500 times.",
+    words:[["input / output","sensing vs doing"],["digitalRead()","is this pin HIGH or LOW?"],["HIGH / LOW","on (5V) / off (0V)"],["pinMode()","set a pin to listen or talk"],["bool","a box that holds true or false"],["edge","the moment a signal changes"],["&&","and: both must be true"],["!","not"]]},
+  array:{t:"Arrays: numbered lists", b:"An <b>array</b> is one name for a row of boxes. <code>STATES[0]</code> is the first box, <code>STATES[3]</code> the fourth. Your strand is an array too: lights numbered from 0.",
+    rw:"A row of school lockers: one hallway, numbered doors. A playlist: track 0, track 1, track 2.", words:[["array","a numbered list of boxes"],["[ ]","which box"]]},
+  timers:{t:"Many timers at once", b:"Each flare needs its own \"turn off at\" time. An array of 12 times, checked every loop, lets 12 flares fade on their own schedules without anything freezing.",
+    rw:"A cook with 12 pots and 12 kitchen timers doesn't stare at one pot (that's delay()). They glance at all the timers and deal with whichever went off.",
+    words:[["unsigned long","a box for very big positive numbers, like millis() times"]]},
+  func:{t:"Functions: recipes with names", b:"A <b>function</b> is a chunk of code with a name. Write it once, use it by name. Its <b>parameters</b> are the blanks you fill in each time: <code>setArc(3, red)</code>.", pic:PIC.recipe,
+    rw:"Ordering \"a burger, no pickles\". The kitchen already has the recipe; you only give the details.",
+    words:[["function","named, reusable code"],["parameter","a blank you fill in when you use it"],["void","this function doesn't hand anything back"],["uint32_t","a box big enough for a whole colour"]]},
+  intdiv:{t:"Whole-number division", b:"Whole numbers divide into whole numbers: <code>900 / 7</code> is 128, not 128.57. The leftover is thrown away (and <code>%</code> is what's left over).",
+    rw:"9 slices of pizza shared by 4 people: everyone gets 2 (9 / 4 = 2) and 1 slice is left (9 % 4 = 1).", words:[["integer division","whole-number dividing; the remainder is dropped"]]},
+  changing:{t:"Variables that change while running", b:"In this fight <code>pulseTime</code> changes every time the lab sends GRAVITY. That's why it can't be a const. The code reads the box fresh every loop, so the heartbeat speeds up straight away.",
+    rw:"A treadmill's speed setting: you change it while running, and the belt follows at once.", words:[]},
+  lookup:{t:"A lookup table, and stepping back round", b:"<code>ORBIT[]</code> stores the <b>order</b> to visit the arcs in. The loop counts 0–11, and the array turns each count into the right arc.\n\nOne step back from position 0 should be 11, not −1. <code>(pos + 11) % 12</code> steps back without going below zero.",
+    rw:"A seating chart turns \"seat 0, seat 1\" into names. And what time was it 2 hours before 1 o'clock? Not −1 o'clock: 11.", words:[["lookup table","an array that turns one number into another"]]},
+  byte:{t:"A byte rolls over at 255", b:"Brightness lives in one <b>byte</b>: 8 on/off switches (<b>bits</b>) that count from 0 to 255. Ask for 256 and it rolls back to 0.", pic:PIC.odo,
+    rw:"Pac-Man's level counter was one byte, so level 256 breaks the game. In 1996 the Ariane 5 rocket blew up 37 seconds after launch because a number was too big for its box.",
+    words:[["bit","one on/off switch"],["byte","8 bits, 0 to 255"],["overflow","a number too big for its box wraps round"],["constrain()","keeps a number between a minimum and a maximum"]]},
+};
+const conceptPage=(keys, title)=>({title:title||"New idea", html:()=>keys.map(k=>concept(CONCEPTS[k])).join("")});
+function insertPages(id, at, make){ const L=LEVELS[id], orig=L.pages; L.pages=ctx=>{ const p=orig(ctx); const add=make(ctx); p.splice(at<0?p.length+at:at,0,...add); return p; }; }
+
+// ---------- Predict: read the code, guess what the desk will do (+10 RP either way) ----------
+S.pred=S.pred||{};
+function predictPage(id, P){
+  return {title:"Predict", nextLabel:"Next →", html:()=>`<p>Read this before you type it. <b>What will happen?</b> Any answer earns +10 RP. Guessing is the point.</p>
+    <pre class="code">${esc(P.code)}</pre><p class="action">${P.q}</p>
+    <div class="choices">${shuffle(P.a.map((a,k)=>[a,k])).map(([a,k])=>`<button data-pr="${k}">${esc(a)}</button>`).join("")}</div><div id="prEx"></div>`,
+    wire:upd=>document.querySelectorAll("[data-pr]").forEach(b=>b.onclick=()=>{
+      const k=+b.dataset.pr; document.querySelectorAll("[data-pr]").forEach(x=>{ x.disabled=true; if(x.dataset.pr==="0") x.classList.add("right"); }); if(k) b.classList.add("wrong");
+      S.pred=S.pred||{}; if(!S.pred[id]){ S.pred[id]=k===0?"right":"wrong"; save(); addRP(10); }
+      $("#prEx").innerHTML=`<div class="explain"><b style="color:${k?"var(--warn)":"var(--good)"}">${k?"Good guess. Here's what really happens:":"Exactly right."}</b> ${esc(P.why)}<br><span class="dim">Now type it in, upload, and see if your desk agrees.</span></div>`;
+      sfx("ding"); upd(); }),
+    ready:()=>!!document.querySelector("[data-pr].right")};
+}
+// ---------- "Already know this?": one hard tracing question. Right → skip to the check (+20 RP) ----------
+function skipBox(ctx, Q, jump){
+  const box=$("#skipBox"); if(!box) return;
+  box.innerHTML=`<div class="skipbox"><button class="small" id="skBtn">⚡ Already know this? Prove it and skip ahead</button><div id="skQ"></div></div>`;
+  $("#skBtn").onclick=()=>{ $("#skBtn").remove();
+    $("#skQ").innerHTML=`<p style="margin:.3em 0"><b>${esc(Q.q)}</b></p><div class="choices">${shuffle(Q.a.map((a,k)=>[a,k])).map(([a,k])=>`<button data-sk="${k}">${esc(a)}</button>`).join("")}</div><div id="skM"></div>`;
+    document.querySelectorAll("[data-sk]").forEach(b=>b.onclick=()=>{ document.querySelectorAll("[data-sk]").forEach(x=>x.disabled=true);
+      if(b.dataset.sk==="0"){ b.classList.add("right"); if(!(S.skipped||{})[ctx.id]){ S.skipped=S.skipped||{}; S.skipped[ctx.id]=1; save(); addRP(20); }
+        $("#skM").innerHTML=`<div class="status good">Correct. ${esc(Q.why)}\nSkipping to the check. The code is still there if you need it: press Back.</div>`; sfx("win"); setTimeout(jump, 900); }
+      else { b.classList.add("wrong"); $("#skM").innerHTML=`<div class="status warn">Not quite. ${esc(Q.why)}\nDo the level. It'll make sense by the end.</div>`; } }); };
+}
+
+// ---------- fading help: Days 4–5 fill in a blank, Days 6–7 try it from words first ----------
+function fadeCode(code, o){
+  const id="fd"+Math.random().toString(36).slice(2,7);
+  setTimeout(()=>{ const el=document.getElementById(id); if(!el) return;
+    const reveal=()=>{ el.outerHTML=codeBlock(code); };
+    if(o.blank){ const go=()=>{ const v=el.querySelector("input").value.replace(/\s/g,""); if(o.ok.some(a=>a.replace(/\s/g,"")===v)){ sfx("ding"); reveal(); } else el.querySelector(".fm").innerHTML=`<div class="status warn">Not that. ${esc(o.hint)}</div>`; };
+      el.querySelector(".fgo").onclick=go; el.querySelector("input").onkeydown=e=>{ if(e.key==="Enter") go(); }; }
+    el.querySelector(".fshow").onclick=reveal; });
+  if(o.blank) return `<div class="fadebox" id="${id}"><b>Fill in the blank.</b> <span class="dim">The full code (with Copy) appears when you get it.</span><pre class="code">${esc(code.replace(o.blank,"____"))}</pre>
+    <div class="row"><code>____</code> = <input style="width:12em" autocomplete="off" aria-label="The missing part"><button class="small primary fgo">Check</button><button class="small fshow">Show me</button></div><div class="fm"></div></div>`;
+  return `<div class="fadebox" id="${id}"><b>Try writing it yourself first.</b><ol>${o.words.map(w=>`<li>${w}</li>`).join("")}</ol><div class="row"><button class="small fshow">Show the lab's code</button></div></div>`;
+}
+
+// ---------- Bug Checklist (the card in the kit) ----------
+const BUGS=[["Say what you expected, and what actually happened.","Half of all bugs are found here."],
+  ["Check the Serial Monitor.","Is the board saying anything at all? If it's silent, the problem is the upload or the cable, not your idea. (Disconnect here first.)"],
+  ["Check the wires.","Unplug first. Data on the right pin? 5V and GND the right way round?"],
+  ["Change one thing at a time.","Then upload and look again."],
+  ["Explain it to a cat.","Read your code out loud, line by line, to a cat (or anyone). Programmers do this with a rubber duck. Saying it slowly makes you notice what the code really says."]];
+function openBugs(){ modal(`<h2>🐞 The Lab's Bug Checklist</h2><p class="dim" style="margin-top:0">Same as the card in your kit. Every bug in this lab has been found with it.</p>${BUGS.map(([a,b],i)=>`<div class="bugstep"><b>${i+1}. ${a}</b><br><span class="dim">${b}</span></div>`).join("")}`); }
+const bugTip=(n)=>`<div class="bugstep"><b>Bug Checklist, step ${n}: ${BUGS[n-1][0]}</b><br><span class="dim">${BUGS[n-1][1]}</span><div class="row" style="margin-top:6px"><button class="small" onclick="openBugs()">🐞 Open the whole checklist</button></div></div>`;
+// The Glossary now holds every word taught so far, and the Bug Checklist.
+$("#glossBtn").onclick=()=>modal(`<h2>📖 Lab Glossary</h2><div class="row" style="margin-top:0"><button class="small" id="gBugs">🐞 Bug Checklist</button></div><p class="dim">Every word the lab has taught you so far.</p>
+  <dl class="gloss">${[...GLOSSARY, ...Object.entries(S.words||{})].map(([t,d])=>`<dt>${esc(t)}</dt><dd>${esc(d)}</dd>`).join("")}</dl>`, ()=>{ $("#gBugs").onclick=openBugs; });
+
+// ---------- where each piece goes ----------
+const TEACH={
+  "2-2":{concepts:[[-1,["circuit","address"],"How the strand works"]]},
+  "2-3":{concepts:[[1,["forloop"],"New ideas: loops and power"],[1,["vars","rgb"],"New ideas: the field"]],
+    predict:{code:`for (int i = ARC_LIGHTS; i < ALL_LIGHTS; i++) {\n  field.setPixelColor(i, field.Color(80, 180, 255));\n}\nfield.show();`, q:"With this code, what will your desk do?",
+      a:["Only the core glows icy blue. The arcs stay dark.","Every light glows icy blue.","The arcs glow blue and the core stays dark.","Nothing, until the lab sends a command."], why:"The loop starts at ARC_LIGHTS (48), the first core light. Lights 0 to 47 are the arcs, and nothing tells them to turn on."},
+    skip:{q:"for (int i = 48; i < 86; i++) — how many lights does this loop colour?", a:["38","86","48","37"], why:"From 48 up to 85: 86 − 48 = 38."}},
+  "3-2":{concepts:[[0,["zero"]]]},
+  "3-3":{concepts:[[0,["modulo"]]],
+    predict:{code:`int step = (millis() / 150) % 4;\n...\nif (k == step) /* bright */ else /* dim */`, q:"What will your outer dome do?",
+      a:["One bright light runs up every outer arc together, over and over","The arcs light one at a time around the dome","Everything blinks on and off together","The whole dome slowly fades in"], why:"step counts 0, 1, 2, 3 and loops. On every arc, the light at position step is bright, so all six arcs climb together."},
+    skip:{q:"millis() is 1000. What is (1000 / 150) % 4?", a:["2","6","0","1"], why:"1000 / 150 = 6 whole frames, and 6 % 4 = 2."}},
+  "4-2":{concepts:[[0,["countdown"]]],
+    predict:{code:`if (k == 3 - step) /* bright */`, q:"While the outer dome climbs, what does the inner dome do?",
+      a:["Runs the same ripple top to bottom","Climbs bottom to top with the outer dome","Stays dark","Spins around the core"], why:"3 − step counts 3, 2, 1, 0 while step counts up, so the bright light moves down."},
+    skip:{q:"step is 1. Which position is bright on the inner dome, if k == 3 - step?", a:["2","1","3","0"], why:"3 − 1 = 2."}},
+  "4-3":{concepts:[[1,["i2c"]],[4,["grid"]]],
+    predict:{code:`String words = msg.substring(4);\nint bar = words.indexOf('|');\n...\nscreen.print(words.substring(bar + 1));`, q:"The lab sends SAY:HI|NOVA. What's on line 2?",
+      a:["NOVA","HI","HI|NOVA","|NOVA"], why:"substring(bar + 1) starts one past the |, so line 2 gets everything after it."},
+    skip:{q:"words is \"GAS|LEVEL 2\". What is words.indexOf('|')?", a:["3","4","2","-1"], why:"G is 0, A is 1, S is 2, | is 3."}},
+  "5-2":{concepts:[[0,["random"]]],
+    predict:{code:`for (int n = 0; n < 6; n++) {\n  int i = random(ARC_LIGHTS);\n  field.setPixelColor(i, /* bright */);\n}`, q:"What will your arcs do?",
+      a:["Dim violet, with 6 random lights flashing bright, changing every 60 ms","The same 6 lights flash every time","Every light flashes white at once","The lights go out one by one"], why:"Every 60 ms everything goes dim, then 6 random lights get bright. A new random 6 each time."},
+    skip:{q:"random(ARC_LIGHTS) — what's the biggest number it can give?", a:["47","48","255","86"], why:"random(48) gives 0 up to 47. Never 48."}},
+  "5-3":{concepts:[[1,["input","array"]]],
+    predict:{code:`bool touched = digitalRead(TOUCH_PIN) == HIGH;\nif (touched && !wasTouched) {\n  mode = (mode + 1) % 4;\n}\nwasTouched = touched;`, q:"You press and hold the pad for 2 seconds. How many times does the state change?",
+      a:["Once","About 2,000 times","Twice","Never, until you let go"], why:"Only the moment it goes from not-touched to touched counts. Holding it changes nothing."},
+    skip:{q:"mode is 3 (PLASMA) and he taps. What is (mode + 1) % 4?", a:["0","4","3","1"], why:"(3 + 1) % 4 = 0: back to SOLID."}},
+  "6-2":{concepts:[[0,["func"]]],
+    predict:{code:`void setArc(int arc, uint32_t color) {\n  for (int k = 0; k < 4; k++) {\n    field.setPixelColor((arc - 1) * 4 + k, color);\n  }\n}\n\nsetArc(3, field.Color(255, 0, 0));`, q:"Which lights turn red?",
+      a:["8, 9, 10, 11","3, 4, 5, 6","12, 13, 14, 15","0, 1, 2, 3"], why:"(3 − 1) × 4 = 8, then 8 + 0 up to 8 + 3."},
+    skip:{q:"setArc(12, c) — which light does it start at?", a:["44","48","12","40"], why:"(12 − 1) × 4 = 44. Arc 12 is lights 44 to 47."}},
+  "6-3":{concepts:[[0,["intdiv"]]],
+    predict:{code:`int stage = (millis() / (pulseTime / 3)) % 3;`, q:"pulseTime is 900. How long does each stage last?",
+      a:["300 ms","900 ms","3 ms","100 ms"], why:"900 / 3 = 300. Three stages of 300 ms make one 900 ms heartbeat."},
+    skip:{q:"pulseTime is 900 and millis() is 1000. What is (1000 / 300) % 3?", a:["0","1","2","3"], why:"1000 / 300 = 3 (whole numbers), and 3 % 3 = 0: the outer dome."}},
+  "7-2":{concepts:[[0,["lookup"]]],
+    predict:{code:`const int ORBIT[] = {1, 7, 2, 8, 3, 9, 4, 10, 5, 11, 6, 12};\nint pos = 0;\nsetArc(ORBIT[(pos + 11) % 12], tail);`, q:"pos is 0. Which arc gets the tail?",
+      a:["Arc 12","Arc 1","Arc 11","None: it crashes"], why:"(0 + 11) % 12 = 11, and ORBIT[11] is 12."},
+    skip:{q:"pos is 5. Which arc is bright, if it's ORBIT[pos]?", a:["9","5","6","3"], why:"ORBIT[5] is the sixth box: 1, 7, 2, 8, 3, 9."}},
+};
+for(const [id,c] of Object.entries(TEACH)){
+  // Insert from the back so earlier positions stay right.
+  [...(c.concepts||[])].sort((a,b)=>(b[0]<0?99:b[0])-(a[0]<0?99:a[0])).forEach(([at,keys,title])=>insertPages(id, at, ()=>keys.map(k=>conceptPage([k],title))));
+  if(c.predict){ const L=LEVELS[id], orig=L.pages; L.pages=ctx=>{ const p=orig(ctx); const i=p.findIndex(x=>x.title==="New idea"||/^New ideas/.test(x.title)); const last=[...p.keys()].filter(k=>/^New idea/.test(p[k].title)).pop(); p.splice((last!=null?last:i)+1,0,predictPage(id,c.predict)); return p; }; }
+  if(c.skip) LEVELS[id].skip=c.skip;
+}
+// Concepts for the bosses go in their briefings.
+Object.assign(LEVELS["2-4"],{concept:()=>concept(CONCEPTS.ifelse)});
+Object.assign(LEVELS["3-4"],{concept:()=>concept(CONCEPTS.string)});
+Object.assign(LEVELS["4-4"],{concept:()=>concept(CONCEPTS.elseif)});
+Object.assign(LEVELS["5-5"],{concept:()=>concept(CONCEPTS.timers)});
+Object.assign(LEVELS["6-4"],{concept:()=>concept(CONCEPTS.changing)});
+
+// =========================================================
+//  STOPPING POINTS: shift changes, welcome back, snack time
+// =========================================================
+const SHIFT_BEFORE=new Set(["1-3","1-5","2-3","2-4","3-4","4-3","4-4","5-3","5-5","6-2","6-4","7-3"]);
+{ const orig=continueButtons;
+  continueButtons=function(id){ const html=orig(id); const {next}=nextOf(id);
+    if(next && SHIFT_BEFORE.has(next) && !S.done[next]) setTimeout(()=>{ const c=$("#contBtn"); if(c) c.onclick=()=>showShift(next); });
+    return html; }; }
+function showShift(next){
+  clearView(); const L=LEVELS[next];
+  $("#view").innerHTML=`<div class="panel daydone" id="shiftPanel">
+    ${dir(`Good place for a shift change. The lab will hold.\n\nNext up: ${L.title}.`)}
+    <div class="row" style="justify-content:center"><button id="shEnd">End shift</button><button class="primary" id="shGo">Keep going →</button></div></div>`;
+  $("#shGo").onclick=()=>showLevel(next);
+  $("#shEnd").onclick=()=>{ clearView(); $("#view").innerHTML=`<div class="panel daydone">
+    <h1 class="bigalert">Shift over</h1>${bench()}
+    <p style="text-align:center">The crew settles on the bench. Progress saved. Next shift starts at <b>${esc(L.title)}</b>.</p>
+    <p class="dim" style="text-align:center">Saving today's sketch in the Lab Notebook means it'll be waiting next time, on any computer.</p>
+    <div class="row" style="justify-content:center"><button class="primary" id="shNb">📓 Lab Notebook</button><button id="shMap">Back to lab map</button></div></div>`;
+    $("#shNb").onclick=()=>openNotebook(next); $("#shMap").onclick=showMap; window.scrollTo(0,0); };
+  window.scrollTo(0,0);
+}
+{ const orig=completeLevel;
+  completeLevel=function(id){ const r=orig(id); S.last={id, t:Date.now()}; save(); return r; }; }
+let welcomed=false;
+function welcomeBack(){
+  if(welcomed) return; welcomed=true;
+  if(!S.last || !LEVELS[S.last.id] || Date.now()-S.last.t < 20*60*1000) return;
+  $("#view").insertAdjacentHTML("afterbegin",`<div class="panel" id="wBack" style="border-color:var(--warn);padding:12px 16px">
+    <b>Welcome back, ${esc(PLAYER)}.</b> Last shift: Day ${S.last.id.split("-")[0]}, ${esc(LEVELS[S.last.id].title)}.
+    <div class="row" style="margin-top:6px"><button class="small" id="wbNb">📓 Open the Lab Notebook</button><button class="small" id="wbX">Got it</button></div></div>`);
+  $("#wbNb").onclick=()=>openNotebook(S.last.id); $("#wbX").onclick=()=>$("#wBack").remove();
+}
+setTimeout(()=>{ if(!document.hidden) toast("🐈 COOKIE","Cookie thinks it's snack time. A break counts as lab work."); }, 45*60*1000);
+
+// =========================================================
+//  FREE LAB (after the ending): paint the cage, play it on the real lab
+// =========================================================
+const FL_COLORS=["#000000","#ffffff","#ff2a2a","#ff8a00","#ffdc42","#35e06a","#28b8ff","#2a4dff","#a13cff","#ff5fd2"];
+const FL_PROMPTS=[
+  ["🗼 Lighthouse","One bright white arc, moving round the outer dome. Six frames, everything else dark."],
+  ["⭐ Texas flag","Blue on the left, white and red on the right, a white star in the core. Then make it wave."],
+  ["🐈 Cookie's heartbeat","Core on, core off, core on, then a long rest. Slow speed. It's how he sounds asleep."],
+  ["❓ Guess the pattern","Make something without saying what it is. Play it on the real lab and see if someone can guess."],
+  ["👆 Tap to switch","Hard one: change your sketch so the touch pad switches between your painting and your field."]];
+function flState(){ if(!S.freelab) S.freelab={frames:[Array(13).fill("#000000")], speed:300}; return S.freelab; }
+const hex2rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+const PAINT_CODE=`byte art[8][13][3];      // 8 frames · core + 12 arcs · red, green, blue
+int artFrames = 1;
+int artSpeed = 300;
+int lastFrame = -1;
+bool painting = false;
+
+// with the other commands:
+else if (msg.startsWith("PAINT:")) {      // PAINT:frame,arc,r,g,b  (arc 0 = core)
+  int v[5];
+  int from = 6;
+  for (int k = 0; k < 5; k++) {
+    int comma = msg.indexOf(',', from);
+    if (comma < 0) comma = msg.length();
+    v[k] = msg.substring(from, comma).toInt();
+    from = comma + 1;
+  }
+  if (v[0] < 8 && v[1] < 13) {           // never write outside the box
+    for (int c = 0; c < 3; c++) art[v[0]][v[1]][c] = v[2 + c];
+  }
+}
+else if (msg.startsWith("SHOW:")) {       // SHOW:frames,speed
+  int comma = msg.indexOf(',');
+  artFrames = msg.substring(5, comma).toInt();
+  artSpeed = msg.substring(comma + 1).toInt();
+  painting = true;
+  lastFrame = -1;
+  Serial.println("SHOWING");
+}
+else if (msg == "STOP") {
+  painting = false;
+  Serial.println("STOPPED");
+}
+
+// inside loop(): put your field patterns inside the else
+  if (painting) {
+    int f = (millis() / artSpeed) % artFrames;
+    if (f != lastFrame) {
+      lastFrame = f;
+      setCore(field.Color(art[f][0][0], art[f][0][1], art[f][0][2]));
+      for (int a = 1; a <= 12; a++) {
+        setArc(a, field.Color(art[f][a][0], art[f][a][1], art[f][a][2]));
+      }
+      field.show();
+    }
+  } else {
+    // your field patterns, as before
+  }`;
+function flSketch(st){
+  const rows=st.frames.map(fr=>"  {"+fr.map(h=>"{"+hex2rgb(h).join(",")+"}").join(",")+"}").join(",\n");
+  return `// My painting from the Cygnus Lab Free Lab. Upload this on its own.
+#include <Adafruit_NeoPixel.h>
+const int FIELD_PIN  = 6;
+const int ARC_LIGHTS = 48;
+const int ALL_LIGHTS = 86;   // change this if your strand is different
+const int MAX_BRIGHT = 30;
+Adafruit_NeoPixel field(ALL_LIGHTS, FIELD_PIN, NEO_RGB + NEO_KHZ800);
+
+const int FRAMES = ${st.frames.length};
+const int SPEED = ${st.speed};   // ms per frame
+const byte art[FRAMES][13][3] = {   // core, then arcs 1 to 12
+${rows}
+};
+
+void setArc(int arc, uint32_t color) {
+  for (int k = 0; k < 4; k++) field.setPixelColor((arc - 1) * 4 + k, color);
+}
+void setCore(uint32_t color) {
+  for (int i = ARC_LIGHTS; i < ALL_LIGHTS; i++) field.setPixelColor(i, color);
+}
+
+void setup() {
+  field.begin();
+  field.setBrightness(MAX_BRIGHT);
+}
+
+void loop() {
+  int f = (millis() / SPEED) % FRAMES;
+  setCore(field.Color(art[f][0][0], art[f][0][1], art[f][0][2]));
+  for (int a = 1; a <= 12; a++) setArc(a, field.Color(art[f][a][0], art[f][a][1], art[f][a][2]));
+  field.show();
+  delay(20);
+}
+`;
+}
+function showFreeLab(){
+  clearView(); const st=flState(); let cur=0, color="#ff2a2a", playT=null, playF=0;
+  $("#view").innerHTML=`<div class="panel" id="freeLab">
+    <h1 style="margin-top:0">🎨 Free Lab</h1>
+    <p>No commands, no bosses. The cage is yours. Tap an arc or the core to paint it. Add frames to make it move.</p>
+    <div class="row" style="align-items:flex-start;gap:16px">
+      <div style="width:240px;max-width:100%"><div id="flCage"></div></div>
+      <div style="flex:1;min-width:220px">
+        <div class="row" id="flPal" aria-label="Colours">${FL_COLORS.map(c=>`<button class="small flc" data-c="${c}" aria-label="colour ${c}" style="width:32px;height:32px;padding:0;background:${c};border:2px solid #555"></button>`).join("")}<input type="color" id="flPick" value="${color}" aria-label="Any colour" style="width:40px;height:32px"></div>
+        <div class="row" style="margin-top:8px"><span class="dim">Frames:</span><span id="flFrames"></span></div>
+        <div class="row"><button class="small" id="flAdd">+ Copy this frame</button><button class="small" id="flDel">Delete frame</button><button class="small" id="flFill">Fill all</button></div>
+        <div class="row"><label for="flSpd">Speed</label><input type="range" id="flSpd" min="80" max="1200" step="20" value="${st.speed}"><span id="flSpdV" class="dim"></span></div>
+        <div class="row"><button class="primary" id="flPlay">▶ Preview</button><button id="flReal">Play on the real lab</button><button id="flStop" class="small">Stop the real lab</button></div>
+        <div id="flMsg"></div>
+      </div>
+    </div>
+    ${learn("Teach the lab to play paintings",`<p>The lab sends each painted arc as <code>PAINT:frame,arc,r,g,b</code> (arc 0 is the core), then <code>SHOW:frames,speed</code>. Your sketch needs to learn those words. It uses the setArc and setCore functions from Day 6.</p>${codeBlock(PAINT_CODE)}`)}
+    <div class="row"><button class="small" id="flIno">⬇ Download as its own sketch (.ino)</button><span class="dim" style="font-size:14px">Plays your painting forever, no lab needed.</span></div>
+    <h2>Ideas</h2><div>${FL_PROMPTS.map(([t,d])=>`<div class="bugstep"><b>${t}</b><br><span class="dim">${d}</span></div>`).join("")}</div>
+    <div class="row"><button id="flMap">Back to lab map</button></div></div>`;
+  const draw=(f=cur)=>{ const fr=st.frames[f];
+    $("#flCage").innerHTML=cageSVG({id:"flSvg", colors:fr.slice(1).map(c=>c==="#000000"?"#2a1d5a":c), core:fr[0]==="#000000"?"#16234a":fr[0], labels:false});
+    const svg=$("#flSvg"); svg.querySelector("circle").setAttribute("data-arc","0");
+    svg.querySelectorAll("[data-arc]").forEach(p=>{ p.style.cursor="pointer"; p.onclick=()=>{ stop(); st.frames[cur][+p.dataset.arc]=color; save(); draw(); }; });
+    $("#flFrames").innerHTML=st.frames.map((_,i)=>`<button class="small ${i===cur?"primary":""}" data-fr="${i}">${i+1}</button>`).join("");
+    document.querySelectorAll("[data-fr]").forEach(b=>b.onclick=()=>{ stop(); cur=+b.dataset.fr; draw(); });
+    $("#flSpdV").textContent=st.speed+" ms a frame"; };
+  const stop=()=>{ if(playT){ clearInterval(playT); playT=null; $("#flPlay").textContent="▶ Preview"; draw(); } };
+  cleanup.push(()=>clearInterval(playT));
+  const msg=(cls,t)=>{ $("#flMsg").innerHTML=`<div class="status ${cls}">${t}</div>`; };
+  document.querySelectorAll(".flc").forEach(b=>b.onclick=()=>{ color=b.dataset.c; $("#flPick").value=color; });
+  $("#flPick").oninput=e=>{ color=e.target.value; };
+  $("#flAdd").onclick=()=>{ stop(); if(st.frames.length>=8) return msg("warn","8 frames is the most the Arduino has room for."); st.frames.splice(cur+1,0,[...st.frames[cur]]); cur++; save(); draw(); };
+  $("#flDel").onclick=()=>{ stop(); if(st.frames.length<2) return; st.frames.splice(cur,1); cur=Math.max(0,cur-1); save(); draw(); };
+  $("#flFill").onclick=()=>{ stop(); st.frames[cur]=Array(13).fill(color); save(); draw(); };
+  $("#flSpd").oninput=e=>{ st.speed=+e.target.value; save(); $("#flSpdV").textContent=st.speed+" ms a frame"; if(playT){ clearInterval(playT); playT=null; $("#flPlay").click(); } };
+  $("#flPlay").onclick=()=>{ if(playT) return stop(); playF=cur; $("#flPlay").textContent="■ Stop preview";
+    playT=setInterval(()=>{ playF=(playF+1)%st.frames.length; draw(playF); }, st.speed); };
+  $("#flReal").onclick=async()=>{
+    if(!Device.connected) return msg("bad","Connect your Arduino first.");
+    if(Device.virtual) return msg("warn","The simulator can't show paintings. This one needs the real lab.");
+    msg("warn","Sending…");
+    for(let f=0;f<st.frames.length;f++) for(let a=0;a<13;a++){ await Device.send(`PAINT:${f},${a},${hex2rgb(st.frames[f][a]).join(",")}`); await new Promise(r=>setTimeout(r,15)); }
+    const r=await Device.ask(`SHOW:${st.frames.length},${st.speed}`, l=>l==="SHOWING", 400, 2000);
+    r ? msg("good","It's playing on the real lab.") : msg("bad",`No answer. Has your sketch learned PAINT and SHOW yet? Open "Teach the lab to play paintings" below.${bugTip(2)}`); };
+  $("#flStop").onclick=()=>{ if(Device.connected && !Device.virtual) Device.send("STOP"); };
+  $("#flIno").onclick=()=>{ const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([flSketch(st)],{type:"text/plain"})); a.download="my_painting.ino"; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),2000); };
+  $("#flMap").onclick=showMap;
+  draw(); window.scrollTo(0,0);
+}
+{ const prev=afterMap;
+  afterMap=function(){ prev(); welcomeBack();
+    if(S.done["7-4"] && !$("#flBtn")) { const gb=document.querySelector(".glitchbar"); if(gb) gb.insertAdjacentHTML("afterend",`<div class="panel" style="border-color:#ffdc42;padding:12px 16px"><b style="color:#ffdc42">🎨 Free Lab is open</b> <span class="dim">Paint the cage, make it move, play it on the real lab.</span><div class="row"><button class="primary" id="flBtn">Open Free Lab</button></div></div>`), $("#flBtn").onclick=showFreeLab; } }; }
