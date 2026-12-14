@@ -170,10 +170,11 @@ Object.assign(ACH, {
 // =========================================================
 document.head.insertAdjacentHTML("beforeend", `<style>.nodots .stepdots{display:none}</style>`);
 RENDER.seq = {
-  html:(id,L)=>`<div id="skipBox"></div><div id="stp" class="${L.noDots?"nodots":""}"></div>`,
+  html:(id,L)=>`<div id="stp" class="${L.noDots?"nodots":""}"></div><div id="skipBox"></div>`,
   wire:(id,L)=>{
     const ctx={id, L, passed:false,
       pass(msg){ if(ctx.passed) return; ctx.passed=true; document.querySelector("#stp .dock")?.remove(); sfx("win");
+        document.querySelectorAll("#stp button.primary").forEach(b=>b.classList.remove("primary")); document.querySelectorAll("#stp [data-main]").forEach(b=>b.removeAttribute("data-main"));
         if(L.after){ completeLevel(id); $("#lvDone").innerHTML=`<div class="status good">✓ ${esc(msg||L.doneMsg||"Stretch complete.")}</div><div class="row"><button class="primary" id="snBack">Back to lab map</button></div>`; $("#snBack").onclick=showMap; }
         else markDone(id, msg||L.doneMsg);
         if(L.ach) award(L.ach); },
@@ -182,9 +183,9 @@ RENDER.seq = {
     const pages=L.pages(ctx); const fin=()=>{ if(L.story) return ctx.next(); ctx.pass(); };
     // Resume at the step he was on if the tab closed mid-level (W3).
     const at=S.done[id]?0:((S.stepAt||{})[id]||0);
-    stepper($("#stp"), pages, fin, at, i=>{ if(S.done[id]) return; S.stepAt=S.stepAt||{}; if(S.stepAt[id]!==i){ S.stepAt[id]=i; save(); } });
+    stepper($("#stp"), pages, fin, at, i=>{ const sb=$("#skipBox"); if(sb) sb.hidden=i>0; if(S.done[id]) return; S.stepAt=S.stepAt||{}; if(S.stepAt[id]!==i){ S.stepAt[id]=i; save(); } });
     if(L.skip && !S.done[id]) skipBox(ctx, L.skip, ()=>{ $("#skipBox").innerHTML=""; stepper($("#stp"), pages, fin, pages.length-1); window.scrollTo(0,0); });
-    if(S.done[id] && !L.story && !L.after) $("#lvDone").innerHTML=`<div class="status good">✓ Already cleared. Replay it, or skip ahead.</div>${continueButtons(id)}`;
+    if(S.done[id] && !L.story && !L.after) { $("#lvDone").innerHTML=`<div class="status good">✓ Already cleared. Replay it, or skip ahead.</div>${continueButtons(id)}`; $("#contBtn")?.classList.remove("primary"); }
   }};
 // A page that only shows a Director message (and optional extras).
 const msgPage=(title, text, extra="", opt={})=>({title, nextLabel:opt.next||"Continue →",
@@ -195,29 +196,32 @@ const status=(cls,txt)=>{ const s=$("#ck"); if(s){ s.className="status "+cls; s.
 const needDevice=()=>{ if(Device.connected) return true; status("bad","Connect your Arduino first."); return false; };
 // Ask the board one thing and expect one exact answer. o.then(ctx) runs after a right answer (default: level clear).
 function askCheck(ctx, o){
-  return {title:o.title||"Check it", nextLabel:"Waiting…", ready:()=>false,
-    html:()=>`${o.intro||""}${connectRow()}<div class="row"><button class="primary" id="ckBtn">${o.label}</button></div>
-      <div class="status" id="ck">${esc(o.wait||"Upload your code, connect, then press the button.")}</div><div id="ck2"></div>`,
+  return {title:o.title||"Check it", ready:()=>false,
+    html:()=>`${o.intro||""}${acts([["Upload your code, then connect",connectRow()],
+      [o.act2||"Ask your board",`<div class="row"><button id="ckBtn" data-main>${o.label}</button></div><div class="status" id="ck"></div><div id="ckTip"></div>`],
+      [o.then?"Look at your desk":"Compare with your desk",`<div id="ckMirror"></div><div id="ck2"></div>`]],{conn:1})}`,
     wire:()=>{ $("#ckBtn").onclick=async()=>{
       if(!needDevice()) return;
       status("", `SENT: ${o.send}\nWaiting for an answer...`);
       const r=await Device.ask(o.send, l=>o.match.test(l), 300, 1600);
       if(!$("#ck")) return;
-      if(r===o.expect){ status("good", `SENT: ${o.send}\nGOT:  ${r}\n${o.ok||"Correct."}`); o.then ? o.then(ctx) : ctx.pass(); }
+      if(r===o.expect){ status("good", `SENT: ${o.send}\nGOT:  ${r}\n${o.ok||"Correct."}`); if($("#ckTip")) $("#ckTip").innerHTML=""; actAt(3); o.then ? o.then(ctx) : ctx.pass(); }
       else if(r){ status("warn", `SENT: ${o.send}\nGOT:  ${r}\n${o.close||"Close. The lab wanted "+o.expect+"."}`); openHints(ctx.id); }
-      else { status("bad", `SENT: ${o.send}\nNo answer.\n${o.none||"Did the upload finish? Is your new code inside the if (Serial.available() > 0) part?"}`); openHints(ctx.id); if($("#ck2")) $("#ck2").innerHTML=bugTip(2); }
+      else { status("bad", `SENT: ${o.send}\nNo answer.\n${o.none||"Did the upload finish? Is your new code inside the if (Serial.available() > 0) part?"}`); openHints(ctx.id); if($("#ckTip")) $("#ckTip").innerHTML=bugTip(2); }
     }; }};
 }
 // After a check passes: "look at your desk" and a button.
 function lookAtDesk(ctx, question, yes, no){
-  $("#ck2").innerHTML=`<p class="action">${question}</p><div class="row"><button class="primary" id="lkY">${yes}</button><button id="lkN">${no||"Not yet"}</button></div><div id="lkM"></div>`;
+  $("#ck2").innerHTML=`<p class="action">${question}</p><div class="row"><button class="primary" id="lkY" data-main>${yes}</button><button id="lkN">${no||"Not yet"}</button></div><div id="lkM"></div>`;
   $("#lkY").onclick=()=>ctx.pass();
   $("#lkN").onclick=()=>{ $("#lkM").innerHTML=`<div class="status warn">The board answered, so the code is running. Look at the crew's hints for the lights: the first cat knows the usual problem.</div>`; openHints(ctx.id); };
 }
 // 10 pings while the field animates: every answer under 250 ms.
 function pingCheck(ctx, o={}){
-  return {title:o.title||"Check it", nextLabel:"Waiting…", ready:()=>false,
-    html:()=>`${o.intro||""}${connectRow()}<div class="row"><button class="primary" id="ckBtn">📡 Send 10 pings</button></div><div class="status" id="ck">The field keeps moving while the lab pings it.</div>`,
+  return {title:o.title||"Check it", ready:()=>false,
+    html:()=>`${o.intro||""}${acts([["Upload your code, then connect",connectRow()],
+      ["Ping your board while the field moves",`<div class="row"><button id="ckBtn" data-main>📡 Send 10 pings</button></div><div class="status" id="ck"></div>`],
+      ["Watch your desk",`<div id="ckMirror"></div>`]],{conn:1})}`,
     wire:()=>{ $("#ckBtn").onclick=async()=>{
       if(!needDevice()) return; $("#ckBtn").disabled=true; const times=[]; let lost=0;
       for(let i=0;i<10;i++){ const n=String(1000+Math.floor(Math.random()*9000)); const t=performance.now();
@@ -225,18 +229,19 @@ function pingCheck(ctx, o={}){
         const ms=Math.round(performance.now()-t); if(!r||ms>250) lost++; else times.push(ms);
         status("", `Ping ${i+1} of 10 · ${r?ms+" ms":"no answer"}`); await new Promise(r=>setTimeout(r,120)); }
       $("#ckBtn").disabled=false;
-      if(!lost){ status("good", `10 of 10 answered. Average ${Math.round(times.reduce((a,b)=>a+b,0)/times.length)} ms.\nThe field moves and the lab still gets through.`); ctx.pass(); }
+      if(!lost){ actAt(3); status("good", `10 of 10 answered. Average ${Math.round(times.reduce((a,b)=>a+b,0)/times.length)} ms.\nThe field moves and the lab still gets through.`); ctx.pass(); }
       else { status("bad", `${lost} of 10 were slow or lost.\nSomething in your loop is making the board wait, or it redraws too often. Only call show() when the picture changes.`); openHints(ctx.id); }
     }; }};
 }
 // The board writes on its screen; he types what it says.
 function sayCheck(ctx){
   const word=(S.station||PLAYER).toUpperCase().replace(/[^A-Z0-9 ]/g,"").slice(0,16)||"MORGAN";
-  return {title:"Check it", nextLabel:"Waiting…", ready:()=>false,
-    html:()=>`${connectRow()}<div class="row"><button class="primary" id="ckBtn">📟 Send a message to your screen</button></div><div class="status" id="ck">Upload, connect, then press the button.</div>
-      <div id="ck2" hidden><p class="action">What does your screen say?</p><div class="row"><input type="text" id="sayIn" placeholder="type both lines" autocomplete="off" style="max-width:320px"><button id="sayGo">Check</button></div></div>`,
+  return {title:"Check it", ready:()=>false,
+    html:()=>acts([["Upload your code, then connect",connectRow()],
+      ["Send a message",`<div class="row"><button id="ckBtn" data-main>📟 Send a message to your screen</button></div>`],
+      ["Type what your screen says",`<div class="row"><input type="text" id="sayIn" placeholder="type both lines" autocomplete="off" style="max-width:320px"><button id="sayGo" data-main>Check</button></div><div class="status" id="ck"></div><div id="ckMirror"></div>`]],{conn:1}),
     wire:()=>{
-      $("#ckBtn").onclick=async()=>{ if(!needDevice()) return; await Device.send(`SAY:HELLO|${word}`); status("", `SENT: SAY:HELLO|${word}\nLook at the screen on your base.`); $("#ck2").hidden=false; $("#sayIn").focus(); };
+      $("#ckBtn").onclick=async()=>{ if(!needDevice()) return; await Device.send(`SAY:HELLO|${word}`); actAt(3); $("#sayIn").focus(); };
       const go=()=>{ const got=$("#sayIn").value.toUpperCase().replace(/[^A-Z0-9]/g,""); const want=("HELLO"+word).replace(/[^A-Z0-9]/g,"");
         if(got===want){ status("good", `Your screen says HELLO / ${word}.\nThe lab can talk to you now.`); ctx.pass(); }
         else { status("warn", `Not quite what the lab sent. Lit but no letters? Turn the little screw on the back. Only one line? Check setCursor(0, 1).`); openHints(ctx.id); } };
@@ -245,16 +250,17 @@ function sayCheck(ctx){
 }
 // Tap the real pad through every state.
 function modesCheck(ctx, states){
-  return {title:"Check it", nextLabel:"Waiting…", ready:()=>false,
-    html:()=>`${connectRow()}<p class="action">Tap the pad. Watch the screen. Go all the way round.</p>
+  return {title:"Check it", ready:()=>false,
+    html:()=>acts([["Upload your code, then connect",connectRow()],
+      ["Tap the pad all the way round",`<p style="margin:0">Watch the screen on your base after each tap.</p>
       <div class="row" id="mchips">${states.map(s=>`<span class="pill" data-m="${s}">${s}</span>`).join("")}</div>
-      <div class="status" id="ck">Waiting for a tap…</div>${Device.virtual||S.virtual?`<div class="row"><button class="small" id="vTap">Preview only: tap the pad</button></div>`:""}`,
+      <div class="status" id="ck"></div>${Device.virtual||S.virtual?`<div class="row"><button class="small" id="vTap">Preview only: tap the pad</button></div>`:""}<div id="ckMirror"></div>`]],{conn:1}),
     wire:()=>{
       const seen=new Set();
       const off=Device.onLine(l=>{ const m=l.trim().match(/^MODE:(\w+)/); if(!m||!$("#ck")) return;
         seen.add(m[1]); document.querySelectorAll("[data-m]").forEach(c=>c.classList.toggle("on", seen.has(c.dataset.m)));
         status("", `GOT: MODE:${m[1]}  (${seen.size} of ${states.length} states)`);
-        if(states.every(s=>seen.has(s))){ status("good", "Every state, one tap at a time."); off(); ctx.pass(); } });
+        if(states.every(s=>seen.has(s))){ status("good", "Every state, one tap at a time."); off(); actAt(3); ctx.pass(); } });
       cleanup.push(off);
       const vt=$("#vTap"); if(vt) vt.onclick=()=>{ if(!Device.connected) return status("bad","Connect first."); Device.send("TAP"); };
     }};
@@ -275,17 +281,17 @@ RENDER.boss2 = {
       const extra=L.briefExtra?L.briefExtra():null;
       area.innerHTML=`${L.pre?L.pre():""}${dir(L.brief,{from:"⚠ ALERT · THE DIRECTOR", loc:L.loc, locHtml:L.locHtml})}
         <h2>How the fight works</h2><div class="howfight">${L.rules.map((r,i)=>`<div><b>${i+1}</b><span>${r}</span></div>`).join("")}</div>
-        ${L.concept?`<details class="learn"><summary class="lt" style="cursor:pointer">💡 NEW IDEA FOR THIS FIGHT · tap to open</summary>${L.concept()}</details>`:""}${extra?extra.html:""}
-        <div class="row"><button class="primary danger" id="enter">Enter the fight →</button></div>`;
+        ${L.concept?`<details class="learn"><summary class="lt" style="cursor:pointer">💡 NEW IDEA FOR THIS FIGHT · tap to open</summary>${L.concept()}</details>`:""}
+        <div class="row"><button class="primary danger" id="enter">Enter the fight →</button></div>${extra?extra.html:""}`;
       extra&&extra.wire&&extra.wire(); $("#enter").onclick=fight; };
     const fight=()=>{
-      area.innerHTML=`<h2>${esc(L.fightTitle||L.title.replace(/^(FINAL )?BOSS: /,""))}</h2>${connectRow()}
+      area.innerHTML=`${L.fightTitle?`<h2>${esc(L.fightTitle)}</h2>`:""}${acts([["Upload your code, then connect",connectRow()],[S.done[id]?"Rematch":"Start the fight",`
         <div class="meters"><div class="meter"><label>${esc(L.enemy||"Specimen")}</label><div class="bar" id="stormbar"><i style="width:100%"></i></div></div>
         <div class="meter"><label>Lab Shields</label><div class="bar" id="shieldbar"><i style="width:100%"></i></div></div></div>
         ${L.waves?`<div class="waves" id="waves">${Array.from({length:L.waves},()=>"<i></i>").join("")}</div>`:""}
         <div id="bvis">${L.vis?L.vis({}):""}</div>
-        <div class="row"><button class="primary danger" id="fightBtn">${S.done[id]?"⚔ Rematch":"⚔ Start the fight"}</button><button id="rebrief">Read the briefing again</button>${soundButton()}</div>
-        <div class="log" id="blog" aria-live="polite"><span class="dim">The fight log will appear here.</span></div><div id="bres"></div>`;
+        <div class="row"><button class="danger" id="fightBtn" data-main>${S.done[id]?"⚔ Rematch":"⚔ Start the fight"}</button><button id="rebrief">Read the briefing again</button>${soundButton()}</div>
+        <div class="log" id="blog" aria-live="polite"><span class="dim">The fight log will appear here.</span></div><div id="bres"></div>`]],{conn:1})}`;
       $("#rebrief").onclick=brief; $("#fightBtn").onclick=run; window.scrollTo(0,0); };
     const log=h=>{ const b=$("#blog"); if(!b) return; b.insertAdjacentHTML("beforeend",h+"<br>"); b.scrollTop=b.scrollHeight; };
     const fx=(sel,txt,color)=>{ const m=$(sel)?.closest(".meter"); if(!m) return; m.classList.remove("shake"); void m.offsetWidth; m.classList.add("shake");
@@ -347,7 +353,7 @@ RENDER.boss2 = {
           ${L.emotes?`<p class="dim" style="text-align:center">${esc(L.emotes)}</p>`:""}
           <div class="medal"><div class="mi">${MEDAL_ICON[medal]}</div><div><b>${medal[0].toUpperCase()+medal.slice(1)} · ${avg} ms average</b><small>${next}${better?" New best!":best!==medal?` Your best: ${MEDAL_ICON[best]}`:""}</small></div></div>
           <div class="row"><button class="primary" id="toNext">Continue →</button>${medal!=="gold"?`<span class="dim" style="font-size:14px">Or improve your code and press Rematch.</span>`:""}</div>`;
-        $("#fightBtn").textContent="⚔ Rematch";
+        $("#fightBtn").textContent="⚔ Rematch"; $("#fightBtn").removeAttribute("data-main"); actAt(3);
         $("#toNext").onclick=()=>{ const {day:d,next:n}=nextOf(id); n ? showLevel(n) : showDayComplete(d.id); };
         $("#bres").scrollIntoView({behavior:"smooth", block:"start"});
       } else {
@@ -403,10 +409,11 @@ document.head.insertAdjacentHTML("beforeend", `<style>
 // A small set of multiple-choice questions inside a page. Ready once all are right.
 function miniQuiz(qs, onWrong){
   const done=new Set();
-  return {html:()=>qs.map((q,i)=>`<div class="mq" id="mq${i}"><b>${q.q}</b><div class="choices">${shuffle(q.a.map((a,k)=>[a,k])).map(([a,k])=>`<button data-q="${i}" data-k="${k}">${esc(a)}</button>`).join("")}</div><div class="mqe"></div></div>`).join(""),
+  const stage=()=>{ let k=0; while(done.has(k)) k++; return k+1; };
+  return {html:()=>acts(qs.map((q,i)=>[q.q,`<div class="mq" id="mq${i}"><div class="choices">${shuffle(q.a.map((a,k)=>[a,k])).map(([a,k])=>`<button data-q="${i}" data-k="${k}">${esc(a)}</button>`).join("")}</div><div class="mqe"></div></div>`])),
     wire:upd=>document.querySelectorAll("[data-q]").forEach(b=>b.onclick=()=>{
       const i=+b.dataset.q, k=+b.dataset.k, box=$("#mq"+i);
-      if(k===0){ done.add(i); box.querySelectorAll("button").forEach(x=>x.disabled=true); b.classList.add("right"); box.querySelector(".mqe").innerHTML=`<div class="explain"><b style="color:var(--good)">Yes.</b> ${esc(qs[i].why)}</div>`; sfx("ding"); upd(); }
+      if(k===0){ done.add(i); box.querySelectorAll("button").forEach(x=>x.disabled=true); b.classList.add("right"); box.querySelector(".mqe").innerHTML=`<div class="explain"><b style="color:var(--good)">Yes.</b> ${esc(qs[i].why)}</div>`; sfx("ding"); actAt(stage(),box.closest(".acts")); upd(); }
       else { b.classList.add("wrong"); b.disabled=true; box.querySelector(".mqe").innerHTML=`<div class="explain"><b style="color:var(--bad)">Not that one.</b> Try again.</div>`; onWrong&&onWrong(); }
     }), ready:()=>done.size===qs.length};
 }
@@ -496,7 +503,7 @@ Read the manifest. Then put the specimen on the pedestal, flat side down.`, "", 
       return [
         checklist("Safety first", ["The Arduino is unplugged","Nothing metal is under the base","Your hands are dry","A grown-up is nearby for the first plug-in"], "This is the first wiring day. Tick each one before you start."),
         ...steps.map(([t,b,n],i)=>({title:`${i+1}. ${t}`, html:()=>`${art(n)}<p class="action">${b}</p>`})),
-        {title:"Wire the strand", nextLabel:"The cage is built ✓", html:()=>`${wiringSVG([["GND","white or black"],["5V","red"],["6","data"]], "Data → pin 6 · red → 5V · white or black → GND")}
+        {title:"Wire the strand", nextLabel:"The cage is built ✓", html:()=>`${wiringSVG([["GND","white or black"],["5V","red"],["6","data"]])}
           <p class="action">Strand data wire → pin <b>6</b>. Red → <b>5V</b>. White or black → <b>GND</b>.</p><p class="dim">Nothing lights up yet. You haven't told it to.</p>`}];
     }},
   "2-3": {title:"First Light", type:"seq", xp:80, doneMsg:"First light. Lab status: Solid contained.",
@@ -763,7 +770,7 @@ One more thing. The pressure is going to spike today, and it's going to feel lik
       ["the SAY part, it goes with the other else ifs. the ____ is where the | is. which String thing finds stuff?", SAY_CODE.replace("words.indexOf('|')","____")]],
     pages:ctx=>[
       checklist("Safety first", ["The Arduino is unplugged","I can see the 4 pins on the back of the screen: GND, VCC, SDA, SCL"]),
-      {title:"Wire the screen", html:()=>`${wiringSVG([["GND","screen GND"],["5V","screen VCC"],["A4","screen SDA"],["A5","screen SCL"],["6","strand"]], "GND → GND · VCC → 5V · SDA → A4 · SCL → A5")}
+      {title:"Wire the screen", html:()=>`${wiringSVG([["GND","screen GND"],["5V","screen VCC"],["A4","screen SDA"],["A5","screen SCL"],["6","strand"]])}
         <p class="action">Screen <b>GND</b> → GND. <b>VCC</b> → 5V. <b>SDA</b> → A4. <b>SCL</b> → A5.</p><p>Slide the screen into the window on the base.</p>`},
       libPage("LiquidCrystal I2C", "Frank de Brabander"),
       codePage("Say something", `<p>At the top of your sketch:</p>`, `#include <Wire.h>
@@ -903,7 +910,7 @@ Small problem. Percy found the warmest spot in the lab, which is your base, and 
       "Screen shows PLASMAD? Leftover letters! Print spaces after the name! SHAW!",
       ["the whole switch. and change your FIELD? answer to \"FIELD:\" + String(STATES[mode]) so the lab knows which one. ____ is the moment you touch: touched now AND not touched before", SWITCH_CODE.replace("touched && !wasTouched","____")]],
     pages:ctx=>[
-      {title:"Wire the touch pad", html:()=>`${wiringSVG([["GND","pad GND"],["5V","pad VCC"],["2","pad SIG"],["A4","screen"],["A5","screen"],["6","strand"]], "VCC → 5V · GND → GND · SIG → pin 2")}
+      {title:"Wire the touch pad", html:()=>`${wiringSVG([["GND","pad GND"],["5V","pad VCC"],["2","pad SIG"],["A4","screen"],["A5","screen"],["6","strand"]])}
         <p class="action"><b>Unplug the USB cable first.</b> Then: touch pad <b>VCC</b> → 5V. <b>GND</b> → GND. <b>SIG</b> → pin 2.</p><p>It fits in the slot on the base, under Percy, who does not move.</p>`},
       codePage("Switch states", `<p>Each tap switches the field to the next state: SOLID → LIQUID → GAS → PLASMA → SOLID. The screen shows the name.</p>`, SWITCH_CODE,
         [["arrays","An array is a numbered list. <code>STATES[0]</code> is SOLID, <code>STATES[3]</code> is PLASMA. Your strand is an array too: one long list of lights."],
@@ -958,10 +965,10 @@ Do not set the lab on fire.`, "", {key:"5-4"}),
 else if (msg == "HEAT?") {
   Serial.println("HEAT:" + String(plasmaHeat));
 }`),
-      {title:"Find the limit", nextLabel:"Waiting…", ready:()=>false, html:()=>`<p class="action">Raise <code>plasmaHeat</code>, upload, connect, and read the gauge. Find the highest the field can hold. Stop at the red line.</p>
-        ${connectRow()}<div id="hg">${gauge(0,10,7,"HEAT ?")}</div>
-        <div class="row"><button class="primary" id="hBtn">🌡 Read the heat</button>${Device.virtual||S.virtual?`<button class="small" id="vh">Preview only: heat +1</button><button class="small" id="vhm">−1</button>`:""}</div>
-        <div class="status" id="ck">Waiting for a reading.</div><div id="ck2"></div>
+      {title:"Find the limit", ready:()=>false, html:()=>`<p>Find the highest <code>plasmaHeat</code> the field can hold. Stop at the red line.</p>
+        ${acts([["Raise plasmaHeat, upload, then connect",connectRow()],["Read the heat",`<div id="hg">${gauge(0,10,7,"HEAT ?")}</div>
+        <div class="row"><button id="hBtn" data-main>🌡 Read the heat</button>${Device.virtual||S.virtual?`<button class="small" id="vh">Preview only: heat +1</button><button class="small" id="vhm">−1</button>`:""}</div>
+        <div class="status" id="ck"></div><div id="ck2"></div>`]],{conn:1})}
         <div class="glitchbox"><span class="gl">FIELD PREVIEW · BRIGHTNESS</span><div class="row"><input id="brIn" style="width:5em" value="30" autocomplete="off"><button class="small" id="brGo">Set</button>
         <svg width="46" height="46" aria-label="preview light"><circle id="brDot" cx="23" cy="23" r="18" fill="#ffd6ff" opacity=".12"/></svg><span id="brTxt" class="dim">30</span></div><div id="brOut"></div></div>`,
         wire:()=>{
@@ -1056,7 +1063,7 @@ Object.assign(LEVELS, {
   "6-1": {title:"Containment Failure", type:"seq", xp:0, story:true, pages:()=>[
     {title:"⚠ ALARM", nextLabel:"I opened it →", html:()=>{ setTimeout(()=>sfx("miss"),200);
       return `<div class="printout">STATE: UNKNOWN\nMODEL: ERROR\nMASS: INCREASING\nSIZE: DECREASING</div>
-      <div id="f6" style="max-width:200px;margin:10px auto" class="glitchfound"></div>
+      <div id="f6" style="max-width:200px;margin:10px auto"></div>
       ${(logMsg("6-1","INCOMING · THE DIRECTOR",T(D6_MSG)),dir(D6_MSG,{loc:"Location: unkn0wn"}))}`; },
       wire:()=>{ cagePreview("#f6","crackle"); }},
     {title:"Cocoa Bean", nextLabel:"Continue →", html:()=>`<div class="scene" style="text-align:center;max-width:360px">
@@ -1699,7 +1706,7 @@ setTimeout(()=>{ if(!document.hidden) toast("🐈 COOKIE","Cookie thinks it's sn
 // Small caps labels were 12px. The checklist floor is 13px (the 7-1 timestamps are a clue, so they must be readable).
 document.head.insertAdjacentHTML("beforeend", `<style>:is(#view,#modalRoot,body) :is(.ct,.loc,.lt,.gl,.ts,kbd){font-size:13px}
 /* white on the red fight button was 3.4:1; dark text passes */
-button.danger{color:#1b0306;font-weight:800}</style>`);
+button.primary.danger{color:#1b0306;font-weight:800}</style>`);
 
 // =========================================================
 //  SCREEN ↔ DESK: the desk mirror, the message strip, "which one is your desk?",
@@ -1808,9 +1815,9 @@ const WIRE_SETS={
   screen:{title:"Screen",day:4,rows:[["Screen SDA → A4","SDA"],["Screen SCL → A5","SCL"],["Screen VCC → 5V","VCC"],["Screen GND → GND","GND"]]},
   pad:{title:"Touch pad",day:5,rows:[["Pad SIG → pin 2","SIG"],["Pad VCC → 5V","VCC"],["Pad GND → GND","GND"]]}};
 const WIRE_COLOURS=["","red","black","white","yellow","green","blue","orange","brown","purple","grey"];
-function wireRecordHTML(key){ const W=WIRE_SETS[key], r=S.wires[key]||{};
-  return `<div class="learn"><div class="lt">YOUR WIRING RECORD · ${W.title}</div><p style="margin:0">Which colour wire did you use for each? If something breaks later, the lab shows you this.</p>
-    <div class="wrec">${W.rows.map(([label,k])=>`<span>${label}</span><select data-wr="${key}|${k}" aria-label="${esc(label)}">${WIRE_COLOURS.map(c=>`<option ${r[k]===c?"selected":""} value="${c}">${c||"choose…"}</option>`).join("")}</select>`).join("")}</div></div>`; }
+function wireRecordHTML(key, bare){ const W=WIRE_SETS[key], r=S.wires[key]||{};
+  return `${bare?`<p class="dim" style="margin:0">If something breaks later, the lab shows you this.</p>`:`<div class="learn"><div class="lt">YOUR WIRING RECORD · ${W.title}</div><p style="margin:0">Which colour wire did you use for each? If something breaks later, the lab shows you this.</p>`}
+    <div class="wrec">${W.rows.map(([label,k])=>`<span>${label}</span><select data-wr="${key}|${k}" aria-label="${esc(label)}">${WIRE_COLOURS.map(c=>`<option ${r[k]===c?"selected":""} value="${c}">${c||"choose…"}</option>`).join("")}</select>`).join("")}</div>${bare?"":"</div>"}`; }
 function wireRecordWire(){ document.querySelectorAll("[data-wr]").forEach(s=>s.onchange=()=>{ const [k,w]=s.dataset.wr.split("|"); S.wires[k]=S.wires[k]||{}; S.wires[k][w]=s.value; save(); }); }
 function wireRecordSummary(day){ const out=Object.entries(WIRE_SETS).filter(([k,W])=>W.day<=day && S.wires[k]).map(([k,W])=>`<b>${W.title}:</b> `+W.rows.map(([l,w])=>`${l.split(" → ")[1]} ← ${S.wires[k][w]||"?"} wire`).join(" · "));
   return out.length?`<div class="fixlist"><b>Your wiring record</b><br>${out.join("<br>")}</div>`:`<p class="dim">Tip: you can note which colour wire went where on the wiring pages. Then it shows up here.</p>`; }
@@ -1851,7 +1858,7 @@ lookAtDesk=function(ctx, question){
 
 // ---- mirror + strip on every check page, mirror in every fight ----
 { const origAsk=askCheck; askCheck=function(ctx,o){ const pg=origAsk(ctx,o); const h=pg.html, w=pg.wire;
-    pg.html=()=>h()+`<div id="ckMirror"></div><details style="margin-top:6px"><summary class="dim" style="cursor:pointer">Something's wrong on my desk</summary><div id="ckTs"></div></details>`;
+    pg.html=()=>{ const x=h(); return x+(x.includes('id="ckMirror"')?"":`<div id="ckMirror"></div>`)+`<details style="margin-top:6px"><summary class="dim" style="cursor:pointer">Something's wrong on my desk</summary><div id="ckTs"></div></details>`; };
     pg.wire=(...a)=>{ w&&w(...a); const day=+ctx.id[0]; if(day>=2) deskMirror("#ckMirror", LEVEL_KIND[ctx.id]||DAY_KIND[day]||"solid"); else startStripOnly("#ckMirror"); troubleshoot($("#ckTs"), day); };
     return pg; }; }
 function startStripOnly(sel){ const el=$(sel); if(!el) return; el.innerHTML=`<div class="mstrip"></div>`; startStrip(el.firstChild); }
@@ -1862,7 +1869,13 @@ function startStripOnly(sel){ const el=$(sel); if(!el) return; el.innerHTML=`<di
 // ---- wiring records on the three wiring pages ----
 Object.entries(LEVELS).forEach(([id,L])=>{ if(L.type!=="seq"||!L.pages) return; const orig=L.pages;
   L.pages=ctx=>orig(ctx).map(p=>{ const key=p.title==="Wire the strand"?"strand":p.title==="Wire the screen"?"screen":p.title==="Wire the touch pad"?"pad":null; if(!key) return p;
-    const h=p.html, w=p.wire; return Object.assign({},p,{html:()=>h()+wireRecordHTML(key), wire:(...a)=>{ w&&w(...a); wireRecordWire(); }}); }); });
+    // R3: ① wire it (one button to say so) ② note the colours. Next appears once ① is done.
+    const h=p.html, w=p.wire; let wired=false;
+    return Object.assign({},p,{ready:()=>wired,
+      html:()=>acts([["Wire it", h()+`<div class="row"><button id="wiredBtn" data-main>✓ It's wired</button></div>`],
+        [`Write down your wire colours <span class="dim" style="font-weight:400">(optional)</span>`, wireRecordHTML(key,true)]]),
+      wire:upd=>{ w&&w(upd); wireRecordWire(); const go=()=>{ $("#wiredBtn")?.remove(); actAt(2); upd(); };
+        if(wired) go(); else { actAt(1); $("#wiredBtn").onclick=()=>{ wired=true; go(); }; } }}); }); });
 
 // ---- STATUS?: taught on Day 2, answered by the simulator ----
 { const v=Device.virtualReceive; Device.virtualReceive=function(line){ if(line.trim()==="STATUS?") return setTimeout(()=>this.emit("STATUS:86,30"),20); return v.call(this,line); }; }
@@ -2076,6 +2089,6 @@ function showFreeLab(){
 
 // The mirror and strip on the other kinds of check too (ping, say, touch modes).
 function withMirror(make){ return function(ctx,...a){ const pg=make(ctx,...a); const h=pg.html, w=pg.wire;
-  pg.html=()=>h()+`<div id="ckMirror"></div><details style="margin-top:6px"><summary class="dim" style="cursor:pointer">Something's wrong on my desk</summary><div id="ckTs"></div></details>`;
+  pg.html=()=>{ const x=h(); return x+(x.includes('id="ckMirror"')?"":`<div id="ckMirror"></div>`)+`<details style="margin-top:6px"><summary class="dim" style="cursor:pointer">Something's wrong on my desk</summary><div id="ckTs"></div></details>`; };
   pg.wire=(...b)=>{ w&&w(...b); const day=+ctx.id[0]; deskMirror("#ckMirror", LEVEL_KIND[ctx.id]||DAY_KIND[day]||"solid"); troubleshoot($("#ckTs"), day); }; return pg; }; }
 pingCheck=withMirror(pingCheck); sayCheck=withMirror(sayCheck); modesCheck=withMirror(modesCheck);

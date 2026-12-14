@@ -129,8 +129,8 @@ function updPill(n){ const p=document.getElementById("tstQ"); if(p){ p.hidden=!n
 function where(){
   const v=document.getElementById("view"); if(!v) return {key:"?"};
   if(v.querySelector("#backBtn") && CUR && LEVELS[CUR]){
-    const sd=v.querySelector(".stepdots span"); const h=sd? sd.parentElement.parentElement.querySelector(":scope > h2"):null;
-    const step=sd?sd.textContent.trim():""; const page=h?h.textContent.trim():"";
+    const sd=v.querySelector(".stepdots"); const h=v.querySelector("#stp > h2");
+    const step=sd&&sd.dataset.step?`Step ${sd.dataset.step} of ${sd.dataset.of}`:""; const page=h?h.textContent.trim():"";
     return {key:CUR+"|"+step+"|"+page, level:CUR, title:LEVELS[CUR].title, step, page, label:`Level ${CUR} · ${LEVELS[CUR].title}${step?` · ${step}`:""}${page?`: ${page}`:""}`};
   }
   const h=v.querySelector("h1,h2"); const t=h?h.textContent.trim():"(no heading)";
@@ -138,20 +138,16 @@ function where(){
 }
 const checksHere=w=>CHECKS.filter(c=> (c.at && w.level===c.at && (!c.pg || (c.pg instanceof RegExp ? c.pg.test(w.page||"") : (w.page||"").startsWith(c.pg)))) || (c.scr && w.screen && c.scr.test(w.screen)) );
 
-// ---------- in-context icons ----------
-// The page looks exactly like Morgan's. Small icons sit next to the thing to check; click one to open it.
+// ---------- one icon per step (best-practices R8) ----------
+// The page looks exactly like Morgan's. One small icon sits after the step's heading; it opens every check for that step.
 let lastKey="", openPop=null;
-function targetFor(c, v){
-  if(c.el){ for(const sel of c.el.split(",")){ const t=v.querySelector(sel.trim()); if(t && t.getBoundingClientRect().width) return t; } }
-  return v.querySelector("#stp > h2") || v.querySelector(".panel > h1") || v.querySelector("h1,h2");
-}
-function badgeFor(c, tk){
-  const st=tk[c.id]; const b=document.createElement("button");
-  b.className="tstbadge "+(st==="ok"?"ok":st==="bad"?"bad":c.top?"top":"");
-  b.textContent= st==="ok"?"✓":st==="bad"?"✗":c.top?"!":"?";
-  b.title=(c.top?"Check carefully: ":"Check: ")+c.t; b.setAttribute("aria-label",b.title);
-  b.onclick=e=>{ e.stopPropagation(); pop(b, c); };
-  return b;
+const headingOf=v=>v.querySelector("#stp > h2") || v.querySelector("#bossArea h2") || v.querySelector(".panel > h1") || v.querySelector("h1,h2");
+function badgeState(cs, tk){
+  const open=cs.filter(c=>!tk[c.id]);
+  if(cs.some(c=>tk[c.id]==="bad")) return ["bad","✗"];
+  if(!open.length) return ["ok","✓"];
+  if(open.some(c=>c.top)) return ["top","!"];
+  return ["", String(open.length)];
 }
 function place(){
   const layer=document.getElementById("tstLayer"); if(!layer) return;
@@ -159,11 +155,8 @@ function place(){
     const t=b._t; if(!t || !t.isConnected){ b.style.display="none"; return; }
     const r=t.getBoundingClientRect(); if(!r.width){ b.style.display="none"; return; }
     b.style.display="";
-    if(/^H[12]$/.test(t.tagName)){ // sit right after the heading's text (and its 🎓), not at the far edge
-      let end=r.left; const ls=t.querySelector(".tstlesson");
-      if(ls) end=ls.getBoundingClientRect().right; else { const rg=document.createRange(); rg.selectNodeContents(t); const rr=[...rg.getClientRects()].pop(); if(rr) end=rr.right; }
-      b.style.left=(end+scrollX+10+b._i*34)+"px"; b.style.top=(r.top+scrollY+r.height/2-14)+"px";
-    } else { b.style.left=(r.right+scrollX-16-b._i*34)+"px"; b.style.top=(r.top+scrollY-12)+"px"; }
+    const rg=document.createRange(); rg.selectNodeContents(t); const rr=[...rg.getClientRects()].pop(); const end=rr?rr.right:r.left;
+    b.style.left=(Math.min(end+10, innerWidth-40)+scrollX)+"px"; b.style.top=(r.top+scrollY+r.height/2-14)+"px";
   });
 }
 function refresh(force){
@@ -171,15 +164,16 @@ function refresh(force){
   const w=where(); const v=document.getElementById("view"); if(!v) return;
   let layer=document.getElementById("tstLayer");
   if(!layer){ layer=document.createElement("div"); layer.id="tstLayer"; document.body.appendChild(layer); }
-  const stale=[...layer.children].some(b=>!b._t||!b._t.isConnected) || (w.level && lessonFor(w.level) && v.querySelector(".panel > h1") && !v.querySelector(".tstlesson"));
+  const stale=[...layer.children].some(b=>!b._t||!b._t.isConnected);
   if(!force && w.key===lastKey && !stale){ place(); return; }
   lastKey=w.key; layer.innerHTML=""; closePop();
-  const tk=ticks(); const cs=checksHere(w); const per=new Map();
-  cs.forEach(c=>{ const t=targetFor(c,v); if(!t) return; const i=per.get(t)||0; per.set(t,i+1);
-    const b=badgeFor(c,tk); b._t=t; b._i=i; layer.appendChild(b); });
-  // Lesson icon beside the level title
-  const h1=v.querySelector(".panel > h1"); const lesson=w.level?lessonFor(w.level):"";
-  if(h1 && lesson && !h1.querySelector(".tstlesson")){ const l=document.createElement("button"); l.className="tstlesson"; l.textContent="🎓"; l.title="What this level should teach"; l.onclick=e=>{ e.stopPropagation(); popLesson(l, lesson); }; h1.appendChild(l); }
+  const tk=ticks(); const cs=checksHere(w); const t=headingOf(v);
+  if(cs.length && t){
+    const [cls,txt]=badgeState(cs,tk); const b=document.createElement("button");
+    b.className="tstbadge "+cls; b.textContent=txt;
+    b.title=`${cs.length} thing${cs.length>1?"s":""} to check on this step`; b.setAttribute("aria-label",b.title);
+    b.onclick=e=>{ e.stopPropagation(); pop(b, cs); }; b._t=t; layer.appendChild(b);
+  }
   place();
   const sim=document.getElementById("tstSim"); if(sim) sim.hidden=!S.virtual;
 }
@@ -187,22 +181,21 @@ function closePop(){ if(openPop){ openPop.remove(); openPop=null; } }
 function popAt(anchor, html){
   closePop(); const p=document.createElement("div"); p.className="tstpop"; p.innerHTML=html+`<button class="tstx" aria-label="Close">×</button>`;
   document.body.appendChild(p); openPop=p; p.onclick=e=>e.stopPropagation(); p.querySelector(".tstx").onclick=closePop;
-  const r=anchor.getBoundingClientRect(); const wdt=Math.min(340, innerWidth-24);
-  p.style.width=wdt+"px"; p.style.left=Math.max(12, Math.min(r.right+scrollX-wdt, scrollX+innerWidth-wdt-12))+"px"; p.style.top=(r.bottom+scrollY+8)+"px";
+  const r=anchor.getBoundingClientRect(); const wdt=Math.min(360, innerWidth-24);
+  p.style.width=wdt+"px"; p.style.left=Math.max(12, Math.min(r.left+scrollX-wdt/2, scrollX+innerWidth-wdt-12))+"px"; p.style.top=(r.bottom+scrollY+8)+"px";
   return p;
 }
-function pop(b, c){
-  const w=where(); const st=ticks()[c.id];
-  const p=popAt(b, `<div class="tstk">${c.top?"⚠ CHECK CAREFULLY":"CHECK"}${st?` · ${st==="ok"?"✓ works":"✗ problem noted"}`:""}</div><b>${esc(c.t)}</b><p>${esc(c.d)}</p>
-    <div class="row" style="margin-top:8px"><button class="small" data-ok>✓ Works</button><button class="small" data-bad>✗ Problem…</button><button class="small" data-n>📝 Note</button></div>`);
-  p.querySelector("[data-ok]").onclick=async()=>{ closePop(); await fbAdd({kind:"tick",check:c.id,state:"ok",where:w}); };
-  p.querySelector("[data-bad]").onclick=()=>{ closePop(); noteForm({check:c}); };
-  p.querySelector("[data-n]").onclick=()=>{ closePop(); noteForm({about:c}); };
-}
-function popLesson(anchor, lesson){
-  const p=popAt(anchor, `<div class="tstk">🎓 THIS LEVEL SHOULD TEACH</div><b>${esc(lesson)}</b><p>When you finish the level, could you explain it in one sentence?</p>
-    <div class="row" style="margin-top:8px"><button class="small" data-l>Tell me if it landed…</button></div>`);
-  p.querySelector("[data-l]").onclick=()=>{ closePop(); noteForm({lesson:true}); };
+function pop(b, cs){
+  const w=where(); const tk=ticks(); const lesson=w.level?lessonFor(w.level):"";
+  const p=popAt(b, `<div class="tstk">CHECK ON THIS STEP</div>
+    ${cs.map((c,i)=>`<div class="tstitem"><b>${tk[c.id]==="ok"?"✓ ":tk[c.id]==="bad"?"✗ ":c.top?"⚠ ":""}${esc(c.t)}</b><p>${esc(c.d)}</p>
+      <div class="row" style="margin-top:4px"><button class="small" data-ok="${i}">✓ Works</button><button class="small" data-bad="${i}">✗ Problem…</button></div></div>`).join("")}
+    ${lesson?`<div class="tstitem"><div class="tstk">🎓 THIS LEVEL SHOULD TEACH</div><b>${esc(lesson)}</b> <a href="#" data-l style="color:var(--cyan);font-size:14px">Did it land?</a></div>`:""}
+    <p style="margin:8px 0 0"><a href="#" data-n style="color:var(--cyan);font-size:14px">📝 Other note on this step</a></p>`);
+  p.querySelectorAll("[data-ok]").forEach(x=>x.onclick=async()=>{ closePop(); await fbAdd({kind:"tick",check:cs[+x.dataset.ok].id,state:"ok",where:w}); });
+  p.querySelectorAll("[data-bad]").forEach(x=>x.onclick=()=>{ closePop(); noteForm({check:cs[+x.dataset.bad]}); });
+  const l=p.querySelector("[data-l]"); if(l) l.onclick=e=>{ e.preventDefault(); closePop(); noteForm({lesson:true}); };
+  p.querySelector("[data-n]").onclick=e=>{ e.preventDefault(); closePop(); noteForm({}); };
 }
 document.addEventListener("click",()=>closePop());
 addEventListener("resize",()=>place());
@@ -222,7 +215,7 @@ function noteForm(o){
       <div class="tstlbl">What kind</div><div class="tstchips" id="tKinds">${KINDS.map(k=>`<button class="small chip ${kinds.has(k)?"on":""}" data-v="${esc(k)}">${esc(k)}</button>`).join("")}</div>`}
     <textarea id="tTxt" maxlength="4000" placeholder="${o.lesson?"In one sentence, what did this level teach?":"What happened? What did you expect?"}" style="width:100%;box-sizing:border-box;min-height:120px;margin-top:10px;background:#0b0a18;color:#fff;border:1px solid var(--line);border-radius:10px;padding:10px;font:15px/1.4 Inter,sans-serif"></textarea>
     <div class="row"><button class="primary" id="tSend">Save note</button><span class="dim" id="tMsg" style="font-size:13px"></span></div>
-    <p class="dim" style="font-size:13px;margin-bottom:0"><a href="#" id="tAll" style="color:var(--cyan)">See all my notes and checks</a></p>
+    <p class="dim" style="font-size:13px;margin-bottom:0">${lesson&&!o.lesson?`<a href="#" id="tLes" style="color:var(--cyan)">🎓 Did this level's lesson land?</a> · `:""}<a href="#" id="tAll" style="color:var(--cyan)">See all my notes and checks</a></p>
     ${mine.length?`<h3 style="margin-top:18px">Your notes on this page</h3>${mine.map(it=>noteRow(it)).join("")}`:""}`, close=>{
     const tog=(sel,set,one)=>document.querySelectorAll(sel+" .chip").forEach(b=>b.onclick=()=>{ const v=b.dataset.v;
       if(one){ set.clear(); document.querySelectorAll(sel+" .chip").forEach(x=>x.classList.remove("on")); }
@@ -230,6 +223,7 @@ function noteForm(o){
     const land=new Set(); tog("#tParts",parts); tog("#tKinds",kinds); tog("#tLand",land,true);
     wireDel(document.getElementById("modalRoot"));
     document.getElementById("tAll").onclick=e=>{ e.preventDefault(); close(); plan(); };
+    const tl=document.getElementById("tLes"); if(tl) tl.onclick=e=>{ e.preventDefault(); close(); noteForm({lesson:true}); };
     document.getElementById("tTxt").focus();
     document.getElementById("tSend").onclick=async()=>{
       const txt=document.getElementById("tTxt").value.trim();
@@ -282,12 +276,10 @@ function plan(){
 // ---------- switch on ----------
 const css=`
 .tstbadge{position:absolute;z-index:45;width:28px;height:28px;padding:0;border-radius:50%;border:2px solid #0a0320;background:var(--cyan);color:#0a0320;font:900 15px/1 Inter,sans-serif;cursor:pointer;box-shadow:0 0 0 2px var(--cyan),0 4px 12px rgba(0,0,0,.5)}
-.tstbadge.top{background:var(--yellow);box-shadow:0 0 0 2px var(--yellow),0 0 14px rgba(255,220,66,.7);animation:tstp 1.6s ease-in-out infinite}
+.tstbadge.top{background:var(--yellow);box-shadow:0 0 0 2px var(--yellow)}
+.tstpop .tstitem{border-top:1px solid var(--line);padding-top:8px;margin-top:8px}.tstpop .tstitem p{margin:4px 0}
 .tstbadge.ok{background:var(--lime);box-shadow:0 0 0 2px var(--lime);animation:none}
 .tstbadge.bad{background:var(--bad);box-shadow:0 0 0 2px var(--bad);animation:none}
-@keyframes tstp{50%{box-shadow:0 0 0 2px var(--yellow),0 0 22px rgba(255,220,66,1)}}
-@media (prefers-reduced-motion:reduce){.tstbadge.top{animation:none}}
-.tstlesson{margin-left:10px;vertical-align:middle;font-size:18px;line-height:1;padding:4px 8px;border-radius:999px;border:1.5px dashed var(--yellow);background:transparent}
 .tstpop{position:absolute;z-index:60;background:#140a35;border:2px solid var(--yellow);border-radius:14px;padding:14px 16px;box-shadow:0 12px 40px rgba(0,0,0,.6);font-size:14px;color:#fff}
 .tstpop p{color:var(--dim);margin:6px 0 0}.tstpop .tstk{font:800 12px var(--mono);letter-spacing:.12em;color:var(--yellow);margin-bottom:4px}
 .tstpop .tstx{position:absolute;top:6px;right:6px;background:transparent;border:0;color:var(--dim);font-size:20px;padding:2px 8px}

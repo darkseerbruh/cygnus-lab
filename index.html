@@ -112,7 +112,8 @@ kbd{font-family:var(--mono);font-size:12px;background:#0b0a18;border:1px solid v
 .bigalert{font-size:clamp(32px,6vw,52px);line-height:1.05;margin:.3em 0 .2em}
 .contain{font-size:clamp(22px,4vw,30px);font-weight:900;letter-spacing:.06em;color:#ff5f5f;margin:.2em 0 .6em;text-shadow:0 0 18px rgba(255,80,80,.6)}
 .ominous{font-size:20px;font-style:italic;color:#c9b6ff}
-button.danger{background:linear-gradient(90deg,#ff3b3b,#ff7a3b)}
+button.primary.danger{background:linear-gradient(90deg,#ff3b3b,#ff7a3b)}
+button.danger:not(.primary){border-color:#ff6b6b;color:#ff9a9a}
 .statetrack{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:18px 0}
 .stnode{display:grid;justify-items:center;gap:2px;background:#0f0628;border:1px solid var(--line);border-radius:14px;padding:10px 8px;width:112px}
 .stnode small{color:var(--dim);font-size:13px}
@@ -255,6 +256,28 @@ header{position:sticky;top:6px;z-index:30}
 .showoff .what{font:900 clamp(24px,6vw,48px) Inter;text-transform:uppercase;color:var(--cyan)}
 /* Home screen (before the station code): pitch, code box, the five steps. No header yet. */
 body.signedout #app>header{display:none}
+/* ORDER & HIERARCHY (best-practices list 9) */
+body.inlevel header .xpwrap{display:none}
+.status:empty{display:none}
+.stepdots .ph{display:inline-flex;gap:3px}
+.stepdots.phased{gap:10px}
+.stepdots.phased i{width:16px}
+.stepdots .ph:not(.cur) i:not(.d){opacity:.55}
+.stepdots span b{color:var(--ink,#fff);letter-spacing:.08em}
+ol.acts{list-style:none;padding:0;margin:12px 0 0;display:grid;gap:10px}
+.act{border:1px solid var(--line);border-radius:12px;padding:10px 14px;background:#0f0628}
+.act .ah{display:flex;gap:10px;align-items:center}
+.act .an{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font:800 14px var(--mono);border:1.5px solid var(--dim);color:var(--dim)}
+.act .at{font-size:17px}
+.act .ab{margin-top:6px}
+.act .ab>.row:first-child{margin-top:4px}
+.act.cur{border-color:var(--good)}
+.act.cur .an{background:var(--good);border-color:var(--good);color:#0a0320}
+.act.done .an{border-color:var(--good);color:var(--good)}
+.act.done .at{color:var(--dim);font-weight:600}
+.act.later{opacity:.5}
+.acts .mirror .mt{display:none}
+.acts .mq{border:0;background:none;padding:0;margin:0}
 .home{padding:28px 4px 20px;width:min(1180px,calc(100vw - 60px));margin-left:calc(50% - min(590px,50vw - 30px))}
 .home .tag{font:800 13px var(--mono);letter-spacing:.22em;color:var(--cyan)}
 .home h1.hello{font:900 clamp(34px,6.4vw,64px)/1.02 Inter,sans-serif;text-transform:none;letter-spacing:-.01em;margin:10px 0 0;color:#fff}
@@ -866,7 +889,19 @@ function syncConnect(b){
   b.disabled=Device.connected; d.disabled=!Device.connected;
   b.classList.toggle("primary", !Device.connected);
   b.textContent = Device.connected ? (Device.virtual ? "✓ Simulator connected" : "✓ Connected") : "🔌 Connect Arduino";
+  const scope=b.closest(".stepbody,#bossArea");
+  if(scope && !b.closest(".acts")) scope.querySelectorAll("button.primary,button[data-acn]").forEach(x=>{ if(x===b||x.hasAttribute("data-cn")||x.closest(".dock,#lvDone")) return;
+    if(!Device.connected && x.classList.contains("primary")){ x.classList.remove("primary"); x.dataset.acn=1; }
+    else if(Device.connected && x.dataset.acn){ x.classList.add("primary"); delete x.dataset.acn; } });
+  actSync();
 }
+// ---- numbered actions inside one step (R3): ① ② ③, only the current one is lit ----
+function acts(items, o={}){ return `<ol class="acts" data-stage="1"${o.conn?" data-conn":""}>${items.map(([t,h],i)=>`<li class="act ${i?"later":"cur"}" data-act="${i+1}"><div class="ah"><span class="an">${i+1}</span><b class="at">${t}</b></div><div class="ab">${h}</div></li>`).join("")}</ol>`; }
+function actAt(n, root){ root=root||document.querySelector("#view .acts"); if(!root) return; root.dataset.stage=n;
+  root.querySelectorAll(":scope > .act").forEach(li=>{ const k=+li.dataset.act; li.className="act "+(k<n?"done":k===n?"cur":"later"); const an=li.querySelector(".an"); if(an) an.textContent=k<n?"✓":k;
+    li.querySelectorAll("[data-main]").forEach(x=>x.classList.toggle("primary", k===n)); }); }
+function actSync(){ document.querySelectorAll("#view .acts[data-conn]").forEach(r=>{ const s=+r.dataset.stage;
+  if(Device.connected && s===1) actAt(2,r); else if(!Device.connected && s===2) actAt(1,r); }); }
 function connectRow(){
   const id="cn"+Math.random().toString(36).slice(2,7);
   setTimeout(()=>{
@@ -886,7 +921,7 @@ function connectRow(){
 //  VIEWS
 // =========================================================
 let cleanup = [];
-function clearView(){ cleanup.forEach(f=>f()); cleanup=[]; }
+function clearView(){ cleanup.forEach(f=>f()); cleanup=[]; document.body.classList.remove("inlevel"); }
 function rpTag(L){ return L.rpEach ? `up to +${L.xp} RP` : L.xp ? `+${L.xp} RP` : "story"; }
 
 function showMap(){
@@ -977,26 +1012,39 @@ function markDone(id, msg){
 
 let CUR=null;
 function showLevel(id){
-  clearView(); CUR=id;
+  clearView(); CUR=id; document.body.classList.add("inlevel");
   const L=LEVELS[id]; const v=$("#view");
   const R = RENDER[L.type];
   v.innerHTML = levelShell(id, R.html(id,L));
   wireCommon(id);
   R.wire && R.wire(id,L);
-  if(S.done[id] && !["quiz","boss","boss2","seq","steps","print"].includes(L.type)) $("#lvDone").innerHTML=`<div class="status good">✓ Already cleared. You can replay it anytime.</div>${continueButtons(id)}`;
+  if(S.done[id] && !["quiz","boss","boss2","seq","steps","print"].includes(L.type)) { $("#lvDone").innerHTML=`<div class="status good">✓ Already cleared. You can replay it anytime.</div>${continueButtons(id)}`; $("#contBtn")?.classList.remove("primary"); }
   window.scrollTo(0,0);
 }
 
 // ---------- step-by-step pages inside a level ----------
+// Long levels group their steps into phases (R2): "BUILD · 4 of 11".
+const PHASES=[["Build",/^(\d+\. |The box|What's inside|Name the specimen)/],["Set up",/^(Wire |Install the library)/],
+  ["Learn",/^(New idea|How the|Predict|Try it|Which light|Quick check|The quiet rule|A pattern)/],["Check",/^(Check it|Prove it|Find the limit)/]];
+function phaseOf(pages,k){ const t=String(pages[k].title||""); if(t==="Safety first"&&k+1<pages.length) return phaseOf(pages,k+1); const f=PHASES.find(([,re])=>re.test(t)); return f?f[0]:"Code"; }
+function stepDots(pages,i){
+  const n=pages.length, dot=k=>`<i class="${k<i?"d":k===i?"c":""}"></i>`;
+  if(n<=5) return `<div class="stepdots" data-step="${i+1}" data-of="${n}" aria-label="Step ${i+1} of ${n}">${pages.map((_,k)=>dot(k)).join("")}<span>Step ${i+1} of ${n}</span></div>`;
+  const ch=[]; pages.forEach((_,k)=>{ const p=phaseOf(pages,k); if(!ch.length||ch[ch.length-1].name!==p) ch.push({name:p,from:k,n:0}); ch[ch.length-1].n++; });
+  const c=ch.find(c=>i>=c.from&&i<c.from+c.n);
+  return `<div class="stepdots phased" data-step="${i+1}" data-of="${n}" aria-label="Step ${i+1} of ${n}: ${c.name}, ${i-c.from+1} of ${c.n}">${ch.map(x=>`<em class="ph ${x===c?"cur":""}">${Array.from({length:x.n},(_,j)=>dot(x.from+j)).join("")}</em>`).join("")}<span><b>${c.name.toUpperCase()}</b>${c.n>1?` · ${i-c.from+1} of ${c.n}`:""}</span></div>`;
+}
 function stepper(el, pages, finish, startAt=0, onPage){
   let i=Math.min(startAt,pages.length-1);
   const render=()=>{
     const p=pages[i]; onPage && onPage(i);
-    el.innerHTML=`<div class="stepdots" aria-label="Step ${i+1} of ${pages.length}">${pages.map((_,k)=>`<i class="${k<i?"d":k===i?"c":""}"></i>`).join("")}<span>Step ${i+1} of ${pages.length}</span></div>
+    el.innerHTML=`${stepDots(pages,i)}
       <h2>${p.title}</h2><div class="stepbody">${p.html()}</div>
-      <div class="row dock"><button id="stBack" ${i?"":"hidden"}>← Back</button><button class="primary" id="stNext">${p.nextLabel||"Next →"}</button></div>`;
-    const nx=el.querySelector("#stNext");
-    const upd=()=>{ nx.disabled = p.ready ? !p.ready() : false; };
+      <div class="row dock"><button id="stBack" ${i?"":"hidden"}>← Back</button><button class="primary" id="stNext" hidden>${p.nextLabel||"Next →"}</button></div>`;
+    const nx=el.querySelector("#stNext"), body=el.querySelector(".stepbody");
+    // R4: Next appears only when it works. R1: once it does, it is the one lime button.
+    const upd=()=>{ const ok = p.ready ? !!p.ready() : true; nx.disabled=!ok; nx.hidden=!ok;
+      body.querySelectorAll(ok?"button.primary":"button[data-nx]").forEach(b=>{ if(ok){ b.classList.remove("primary"); b.dataset.nx=1; } else { b.classList.add("primary"); delete b.dataset.nx; } }); };
     p.wire && p.wire(upd); upd();
     el.querySelector("#stBack").onclick=()=>{ i--; render(); window.scrollTo(0,0); };
     nx.onclick=()=>{ p.onNext && p.onNext(); if(i<pages.length-1){ i++; render(); window.scrollTo(0,0); } else finish(); };
@@ -1254,10 +1302,9 @@ const RENDER = {
         {title:"Where your code goes",
           html:()=>`${learn("Adding to your sketch",`<p>Don't start a new sketch. Add your new code to the First Contact sketch, inside <code>loop()</code>: after the hello lines, before loop's closing <code>}</code>. Then your board keeps saying hello and also listens.</p>`)}
             <p class="action">Write it, then click <b>Disconnect</b> on the next screen before you upload. Connect again after.</p>`},
-        {title:"Test it", nextLabel:"Waiting for PONG…", ready:()=>false,
-          html:()=>`${connectRow()}
-            <div class="row"><button class="primary" id="pingBtn">📡 Send a ping</button></div>
-            <div class="status" id="es">Waiting for you to send a ping.</div>`,
+        {title:"Test it", ready:()=>false,
+          html:()=>acts([["Upload your code, then connect",connectRow()],["Send a ping",`<div class="row"><button id="pingBtn" data-main>📡 Send a ping</button></div>
+            <div class="status" id="es"></div>`]],{conn:1}),
           wire:()=>{ $("#pingBtn").onclick=sendPing; }},
       ];
       let wait=null;
@@ -1265,7 +1312,7 @@ const RENDER = {
         if(!wait || !$("#es")) return;
         const t=line.trim();
         if(t===`PONG ${wait.n}`){ clearTimeout(wait.to); const ms=Math.round(performance.now()-wait.t); wait=null;
-          $("#es").className="status good"; $("#es").textContent=`SENT: PING ${t.slice(5)}\nGOT:  ${t}   (${ms} ms)\nTwo-way link confirmed.`; $("#stp .dock")?.remove(); markDone(id,"Echo protocol online."); award("echo"); sfx("win"); }
+          $("#es").className="status good"; $("#es").textContent=`SENT: PING ${t.slice(5)}\nGOT:  ${t}   (${ms} ms)\nTwo-way link confirmed.`; $("#stp .dock")?.remove(); document.querySelectorAll("#stp [data-main]").forEach(b=>{ b.removeAttribute("data-main"); b.classList.remove("primary"); }); actAt(3); markDone(id,"Echo protocol online."); award("echo"); sfx("win"); }
         else if(t.startsWith("PONG")){ $("#es").className="status warn"; $("#es").textContent=`SENT: PING ${wait.n}\nGOT:  ${t}\nAlmost! The number has to match exactly, with one space after PONG.`; }
       });
       cleanup.push(off, ()=>wait&&clearTimeout(wait.to));
@@ -1374,9 +1421,8 @@ You'll need that tomorrow.`; logMsg(id+"-debrief","INCOMING · THE DIRECTOR",T);
       <div class="transmission"><div class="from">FROM · COCOA BEAN · LAB MANAGER</div>Every instrument in this lab has a name tag. Yours doesn't. Frankly it's embarrassing for all of us.</div>
       <p class="action">Teach your board a new word. When the lab sends <code>NAME?</code>, your board answers <code>NAME:</code> and then a name, like <code>NAME:${esc(S.station||"Nova")}</code>.</p>
       <p class="dim">You already know everything you need from Echo Protocol. Keep PING working too.</p>
-      ${connectRow()}
-      <div class="row"><button class="primary" id="nameBtn">🏷️ Ask for its name</button></div>
-      <div class="status" id="ns">Waiting.</div>`,
+      ${acts([["Upload your code, then connect",connectRow()],["Ask for its name",`<div class="row"><button id="nameBtn" data-main>🏷️ Ask for its name</button></div>
+      <div class="status" id="ns"></div>`]],{conn:1})}`,
     wire:(id,L)=>{
       logMsg(id,"FROM · COCOA BEAN · LAB MANAGER","Every instrument in this lab has a name tag. Yours doesn't. Frankly it's embarrassing for all of us.");
       $("#nameBtn").onclick=async()=>{
@@ -1390,6 +1436,7 @@ You'll need that tomorrow.`; logMsg(id+"-debrief","INCOMING · THE DIRECTOR",T);
         if(!r.startsWith("NAME:") || !name){ ns.className="status warn"; ns.textContent=`GOT: ${r}\nAlmost. It needs NAME: with a colon, then a name.`; return; }
         const same = S.station && name.toLowerCase()===S.station.toLowerCase();
         ns.className="status good"; ns.textContent=`GOT: ${r}\nYour board's name is ${name}.${S.station&&!same?` (Your station is called ${S.station}. Either way, it has a name now.)`:""}`;
+        $("#nameBtn").removeAttribute("data-main"); actAt(3);
         if(completeLevel(id)) award("nametag");
         sfx("win");
         $("#lvDone").innerHTML=`<div class="row"><button class="primary" id="snBack">Back to lab map</button></div>`; $("#snBack").onclick=showMap;
@@ -1707,9 +1754,9 @@ function showSignIn(msg){
 }
 </script>
 <!-- Days 2–7: levels, bosses, glitches and the ending live in their own file. -->
-<script src="days27.js?v=3"></script>
+<script src="days27.js?v=4"></script>
 <!-- Tester mode: only switches on for the grown-up's test code. -->
-<script src="tester.js?v=3"></script>
+<script src="tester.js?v=4"></script>
 <script>
 (async function boot(){
   renderHeader();
