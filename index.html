@@ -210,6 +210,49 @@ button{font-weight:700}
 .xpbar i{background:linear-gradient(90deg,#5ef1ff,#a13cff,#ff5fd2,#ffdc42,#b2f16a)}
 .pill{font-weight:700}
 .role{color:var(--lime);font-weight:800;font-size:12px;letter-spacing:.1em;text-transform:uppercase}
+/* ---- Half-screen layout (Dec 14): most of the time the lab shares the screen with Arduino IDE ---- */
+header{position:sticky;top:6px;z-index:30}
+#toasts{pointer-events:none}   /* toasts never block a click */
+.dock{position:sticky;bottom:0;z-index:5;background:rgba(10,3,32,.97);padding:10px 0 12px;margin-top:14px;box-shadow:0 -12px 16px rgba(10,3,32,.92)}
+.brand small{font-size:12px}
+@media (max-width:900px){
+  #app{padding:8px 10px 60px}
+  header{gap:8px;padding:7px 10px;flex-wrap:nowrap}
+  .brand{font-size:15px}.brand small,.stlbl,.todayrow,.wide{display:none}
+  .xpwrap{min-width:70px;flex:1}
+  .hbtns{gap:4px}.hbtns button.small{padding:5px 7px}
+  .panel{padding:16px;margin-top:12px}
+  h1{font-size:24px}
+  #toasts{left:auto;right:10px;top:62px;bottom:auto;gap:6px}
+  .toast{max-width:min(92vw,420px);padding:6px 12px;font-size:14px;border-radius:10px}
+  .toast small{display:inline;margin-right:8px;font-size:11px}.toast div{display:inline}.toast .dim,.toast br{display:none}
+  .pic{max-height:170px}
+}
+@media (max-width:700px){
+  .worlds{grid-template-columns:1fr}
+  .meters{gap:10px}
+}
+/* game feel */
+.meter{position:relative}
+.shake{animation:shake .3s}
+@keyframes shake{20%{transform:translateX(-5px)}40%{transform:translateX(5px)}60%{transform:translateX(-3px)}80%{transform:translateX(2px)}}
+.flashred{animation:flashred .45s}
+@keyframes flashred{30%{box-shadow:0 0 40px rgba(255,80,110,.6),inset 0 0 70px rgba(255,80,110,.3)}}
+.hitpop{position:absolute;right:4px;top:-20px;font:900 15px var(--mono);color:#ffdc42;animation:hitpop .8s both;pointer-events:none}
+@keyframes hitpop{from{transform:translateY(6px) scale(.6);opacity:0}30%{opacity:1;transform:translateY(-4px) scale(1.2)}to{opacity:0;transform:translateY(-16px)}}
+.toast.out{opacity:0;transform:translateY(10px);transition:.3s}
+.medal{display:flex;gap:14px;align-items:center;background:#0f0628;border:1px solid #ffdc42;border-radius:14px;padding:12px 16px;margin-top:12px}
+.medal .mi{font-size:40px;line-height:1}
+.medal small{display:block;color:var(--dim)}
+.predict{display:grid;gap:8px;margin:10px 0}
+.predict button{text-align:left}
+.predict button.right{border-color:var(--good);color:var(--good)}
+.predict button.wrong{border-color:var(--bad);color:var(--bad)}
+.levels button.stretch{border-style:dashed;border-color:#ffdc42}
+.levels button.stretch .tag{color:#ffdc42}
+.showoff{position:fixed;inset:0;z-index:60;background:radial-gradient(circle,#2a0f5a,#0a0320 70%);display:grid;place-items:center;text-align:center;padding:20px}
+.showoff .count{font:900 clamp(80px,22vw,200px)/1 Inter;color:#ffdc42;text-shadow:0 0 40px rgba(255,220,66,.5)}
+.showoff .what{font:900 clamp(24px,6vw,48px) Inter;text-transform:uppercase;color:var(--cyan)}
 </style>
 </head>
 <body>
@@ -218,14 +261,15 @@ button{font-weight:700}
   <header>
     <div class="brand">CYGNUS LAB<small id="hdrLab"></small></div>
     <div class="xpwrap">
-      <div class="xplabel"><span>Lab status: <b id="rankName">Offline</b></span><span id="xpNum">0 RP</span></div>
-      <div class="xpbar" title="Today's progress"><i id="xpFill" style="width:0"></i></div><div class="xplabel"><span id="todayLbl"></span></div>
+      <div class="xplabel"><span class="stlbl">Lab status: <b id="rankName">Offline</b></span><span id="xpNum">0 RP</span></div>
+      <div class="xpbar" title="Today's progress"><i id="xpFill" style="width:0"></i></div><div class="xplabel todayrow"><span id="todayLbl"></span></div>
     </div>
     <div class="hbtns">
       <span id="devPill" class="pill">Device: offline</span>
       <span id="syncPill" class="pill" hidden></span>
       <button class="small" id="helpBtn" title="How this works">?</button>
       <button class="small" id="nbBtn" title="Lab Notebook">📓</button>
+      <button class="small" id="logBtn" title="Transmission log: re-read every message">📡</button>
       <button class="small" id="glossBtn" title="Lab Glossary">📖</button>
       <button class="small" id="achBtn" title="Achievements">🏆</button>
       <button class="small" id="setBtn" title="Settings">⚙️</button>
@@ -302,7 +346,9 @@ const ACH = {
   echo:    {icon:"🔁", name:"Echo Location", desc:"Taught your Arduino to answer back."},
   blink:   {icon:"💡", name:"It's Alive", desc:"Made the board blink."},
   storm:   {icon:"⛈️", name:"Storm Chaser", desc:"Defeated the Signal Storm."},
-  nocats:  {icon:"🐾", name:"No Cats Were Consulted", desc:"Beat a boss without asking the crew for hints."},
+  nocats:  {icon:"🐾", name:"No Cats Were Consulted", desc:"Beat a boss without asking the crew for hints. (Secret)", secret:true},
+  power:   {icon:"⚡", name:"Power On", desc:"Woke up your Arduino for the first time."},
+  nametag: {icon:"🏷️", name:"Name Tag", desc:"Taught your board a word nobody asked for. (Stretch)"},
   arson:   {icon:"🔥", name:"Family Tradition: Arson", desc:"A fun activity for the whole family. (Secret)", secret:true},
   goat:    {icon:"🍛", name:"Seasoned Researcher", desc:"Tapped out curry goat rice and peas, to the beat. (Secret)", secret:true},
   world1:  {icon:"🌑", name:"Lab Online", desc:"Finished Day 1."},
@@ -314,7 +360,7 @@ const GLITCH_TOTAL = 6;
 // Day 1 sets up the lab. Every day after that, the specimen is in a new state.
 const DAYS = [
   {id:1, tag:"Day 1 · Startup", name:"Power On", blurb:"Bring the lab online and teach your Arduino to talk.", levels:[
-    "1-1","1-2","1-3","1-4","1-5"]},
+    "1-1","1-2","1-3","1-4","1-5"], stretch:"1-S"},
   {id:2, tag:"Day 2 · State 1", name:"Solid", blurb:"The specimen arrives frozen. Build the cage and contain it.", locked:true},
   {id:3, tag:"Day 3 · State 2", name:"Liquid", blurb:"The specimen starts to melt. Your field has to flow with it.", locked:true},
   {id:4, tag:"Day 4 · State 3", name:"Gas", blurb:"Particles everywhere. Containment gets harder.", locked:true},
@@ -448,6 +494,17 @@ Welcome to Cygnus Lab. First, set up your field station.`},
       "delay(1000) is a freezing spell. It stops the WHOLE Arduino for a full second, and a frozen Arduino can't answer anything.",
       "Use millis()! It counts milliseconds since the board turned on. Save the time of your last hello, compare, and never freeze. I'll guard the door. You pet me when you win. Deal? Deal.",
       ["the storm is winning and I can't watch, I'm under the blanket, here's a loop that never freezes, ok bye", CODE_STORM_FULL]]},
+  // Optional stretch: never needed to finish the day. Opens on the map once Echo Protocol is done.
+  "1-S": {title:"Stretch: Name Tag", type:"stretch", xp:30, after:"1-4",
+    hints:[
+      "Cookie sits next to the board and waits for it to say his name. It doesn't. He looks at you.",
+      ["Percy taps the same spot in your loop where PING lives. A second spell goes right after the first:", `else if (msg.startsWith("NAME?")) {
+  // your answer goes here
+}`],
+      "Remember how PONG was built? \"PONG\" + something. NAME works the same way: \"NAME:\" + your station's name, in quotes. Pets first though.",
+      ["ok here's the whole thing, put it right after the PING part, inside the same if (Serial.available() > 0):", `else if (msg.startsWith("NAME?")) {
+  Serial.println("NAME:Nova");   // use your own name
+}`]]},
 };
 
 // ---------- Lab Glossary: every term is defined once here, and once where it's first taught ----------
@@ -550,17 +607,17 @@ function addRP(n){
   if(!n) return;
   S.xp+=n; save();
   const hud=$("#xpNum"); hud.classList.remove("bump"); void hud.offsetWidth; hud.classList.add("bump");
-  if(!S.seenRP){ S.seenRP=true; save(); setTimeout(()=>firstRP(n),500); }
+  if(!S.seenRP){ S.seenRP=true; save(); setTimeout(()=>afterToasts(()=>firstRP(n)),600); }
 }
 function firstRP(n){
   modal(`<div class="celebrate"><div class="burst">+${n} RP</div>
     <h2>Your first Research Points!</h2>
     <p>Research Points (RP) are your lab's score. Your total is always at the top of the screen.</p>
     <div class="rpways">
-      <div><b>+10</b><span>each briefing question you get right (and −5 for each one you miss)</span></div>
+      <div><b>+10</b><span>each briefing question you get right (+5 if you get it on the second try)</span></div>
       <div><b>+40 to +80</b><span>each level you clear (the amount is on the level's button)</span></div>
       <div><b>+150</b><span>each boss you beat</span></div>
-    </div></div>`, null, "Back to work");
+    </div><p class="dim" style="margin-bottom:0">Your RP never goes down. A wrong guess is how you learn.</p></div>`, null, "Back to work");
 }
 function completeLevel(id){
   if(S.done[id]) return false;
@@ -578,10 +635,81 @@ function completeLevel(id){
 function shuffle(a){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"]/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-function toast(title, html){
+// Toasts take turns, so every reward gets its own moment (at most two on screen at once).
+const TQ=[], TIDLE=[]; let tBusy=false;
+function toast(title, html){ TQ.push([title,html]); if(!tBusy) nextToast(); }
+function nextToast(){
+  const n=TQ.shift();
+  if(!n){ tBusy=false; while(TIDLE.length) TIDLE.shift()(); return; }
+  tBusy=true;
   const t=document.createElement("div"); t.className="toast";
-  t.innerHTML=`<small>${title}</small><div>${html}</div>`;
-  $("#toasts").appendChild(t); setTimeout(()=>t.remove(),5200);
+  t.innerHTML=`<small>${n[0]}</small><div>${n[1]}</div>`;
+  $("#toasts").appendChild(t); sfx("ding");
+  setTimeout(()=>{ t.classList.add("out"); setTimeout(()=>t.remove(),320); }, 3600);
+  setTimeout(nextToast, 1900);
+}
+function afterToasts(fn){ tBusy ? TIDLE.push(fn) : fn(); }
+
+// ---------- sound: tiny blips made in the browser (no files). Switch in Settings or on a boss screen. ----------
+let AC=null;
+function sfx(kind){
+  if(S.sound===false) return;
+  const NOTES={ding:[[880,.03,.12]], hit:[[660,.05,.07],[990,.04,.07]], miss:[[150,.07,.22]], win:[[523,.05,.12],[659,.05,.12],[784,.05,.12],[1046,.06,.3]]}[kind];
+  if(!NOTES) return;
+  try{
+    AC=AC||new (window.AudioContext||window.webkitAudioContext)();
+    let t=AC.currentTime;
+    for(const [f,vol,len] of NOTES){
+      const o=AC.createOscillator(), g=AC.createGain();
+      o.type= kind==="miss"?"sawtooth": kind==="hit"?"square":"triangle";
+      o.frequency.setValueAtTime(f,t); if(kind==="miss") o.frequency.exponentialRampToValueAtTime(70,t+len);
+      g.gain.setValueAtTime(vol,t); g.gain.exponentialRampToValueAtTime(.0001,t+len);
+      o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t+len+.02);
+      t+=len*.8;
+    }
+  }catch(e){}
+}
+function soundButton(){
+  const id="snd"+Math.random().toString(36).slice(2,7);
+  setTimeout(()=>{ const b=document.getElementById(id); if(!b) return;
+    const paint=()=>b.textContent= S.sound===false ? "🔇 Sound off" : "🔊 Sound on";
+    paint(); b.onclick=()=>{ S.sound = S.sound===false; save(); paint(); sfx("ding"); }; });
+  return `<button class="small" id="${id}"></button>`;
+}
+
+// ---------- transmission log: every message he has seen, so he can always re-read it ----------
+function logMsg(key, from, text){
+  S.tlog=S.tlog||{}; if(S.tlog[key]) return;
+  S.tlog[key]={from, text:String(text).replace(/<[^>]+>/g,""), at:Date.now()}; save();
+}
+function openLog(){
+  const items=Object.values(S.tlog||{}).sort((a,b)=>a.at-b.at);
+  const when=t=>new Date(t).toLocaleString([], {weekday:"short", month:"short", day:"numeric", hour:"numeric", minute:"2-digit"});
+  modal(`<h2>📡 Transmission log</h2><p class="dim" style="margin-top:0">Every message the lab has received, oldest first.</p>
+    ${items.length ? items.map(m=>`<div class="transmission"><div class="from">${esc(m.from)}</div><div class="loc">Received ${esc(when(m.at))}</div>${esc(m.text)}</div>`).join("") : "<p>Nothing yet.</p>"}`);
+  const r=document.querySelector("#modalRoot .panel"); if(r) r.scrollTop=r.scrollHeight;
+}
+
+// ---------- boss medals: shown only after the first win, as a reason to make working code better ----------
+const MEDAL_ICON={gold:"🥇", silver:"🥈", bronze:"🥉"}, MEDAL_RANK={bronze:1, silver:2, gold:3};
+function giveMedal(id, medal){
+  S.medals=S.medals||{}; const before=S.medals[id];
+  if(!before || MEDAL_RANK[medal]>MEDAL_RANK[before]){ S.medals[id]=medal; save(); return {best:medal, better:!!before}; }
+  return {best:before, better:false};
+}
+
+// ---------- show the lab: a big countdown for turning the laptop around (Day 2 on, when the dome has lights) ----------
+async function showOff(){
+  const field = Device.connected ? await Device.ask("FIELD?", l=>l.startsWith("FIELD:"), 220, 1200) : null;
+  const what = field ? field.slice(6) : "CONTAINMENT FIELD";
+  const o=document.createElement("div"); o.className="showoff";
+  o.innerHTML=`<div><div class="dim" style="font:800 14px var(--mono);letter-spacing:.2em">CYGNUS LAB · LIVE DEMO</div>
+    <div class="what">${esc(what)}</div><p style="font-size:20px">Turn the laptop around. Look at the dome.</p><div class="count">15</div>
+    <button id="soClose" style="margin-top:16px">Done</button></div>`;
+  document.body.appendChild(o);
+  let n=15; const tick=setInterval(()=>{ n--; const c=o.querySelector(".count"); if(c) c.textContent=n; if(n<=0) end(); },1000);
+  const end=()=>{ clearInterval(tick); o.remove(); };
+  o.querySelector("#soClose").onclick=end;
 }
 function codeBlock(code, file){
   const id="c"+Math.random().toString(36).slice(2,8);
@@ -602,8 +730,9 @@ function renderHeader(){
   $("#todayLbl").textContent = `${d.tag.split(" · ")[0]}: ${n} of ${d.levels.length} levels`;
   $("#xpFill").style.width = (100*n/d.levels.length)+"%";
   const p=$("#devPill");
-  if(Device.connected){ p.className="pill "+(Device.virtual?"virtual":"on"); p.textContent = Device.virtual?"Device: simulator":"Device: connected"; }
-  else { p.className="pill"; p.textContent="Device: offline"; }
+  if(Device.connected){ p.className="pill "+(Device.virtual?"virtual":"on"); p.innerHTML = Device.virtual?'<span class="wide">Device: </span>simulator':'<span class="wide">Device: </span>connected'; }
+  else { p.className="pill"; p.innerHTML='<span class="wide">Device: </span>offline'; }
+  document.querySelectorAll("[data-cn]").forEach(syncConnect);
 }
 
 // =========================================================
@@ -703,21 +832,29 @@ const Device = {
     else if((v=line.match(/^PRESSURE:(-?\d+)/))){ const p=+v[1]; say("LEVEL:"+(p<30?1:p<60?2:p<85?3:4)); }
     else if((v=line.match(/^FLARE:(\w+)/))) say("SHIELD:"+v[1]);
     else if((v=line.match(/^GRAVITY:(-?\d+)/))){ if(+v[1]>0) say("PULL:"+v[1]); }
+    else if(line==="NAME?") say("NAME:"+(S.station||"Nova"));
     else if(line==="TAP"){ this.vMode=(this.vMode+1)%STATES.length; say("MODE:"+STATES[this.vMode]); }
   }
 };
 
+// While connected, the Connect button steps back ("✓ Connected") so the bright button is always the next thing to do.
+function syncConnect(b){
+  const d=document.getElementById(b.id+"d"); if(!d) return;
+  b.disabled=Device.connected; d.disabled=!Device.connected;
+  b.classList.toggle("primary", !Device.connected);
+  b.textContent = Device.connected ? (Device.virtual ? "✓ Simulator connected" : "✓ Connected") : "🔌 Connect Arduino";
+}
 function connectRow(){
   const id="cn"+Math.random().toString(36).slice(2,7);
   setTimeout(()=>{
     const b=document.getElementById(id), d=document.getElementById(id+"d"), m=document.getElementById(id+"m");
     if(!b) return;
-    const sync=()=>{ b.disabled=Device.connected; d.disabled=!Device.connected; };
+    const sync=()=>syncConnect(b);
     sync();
     b.onclick=async()=>{ m.textContent=""; try{ await Device.connect(); }catch(e){ if(e.name!=="NotFoundError"){ m.textContent=e.message; if(CUR&&LEVELS[CUR].hintsAfterFail) openHints(CUR); } } sync(); };
     d.onclick=async()=>{ await Device.disconnect(); sync(); };
   });
-  return `<div class="row"><button class="primary" id="${id}">🔌 Connect Arduino</button><button id="${id}d">Disconnect</button>
+  return `<div class="row"><button class="primary" id="${id}" data-cn>🔌 Connect Arduino</button><button id="${id}d">Disconnect</button>
   <span class="dim" style="font-size:14px">Disconnect before you upload new code from Arduino IDE.</span></div>
   <div id="${id}m" style="color:var(--bad);margin-top:6px"></div>`;
 }
@@ -735,7 +872,7 @@ function showMap(){
   v.innerHTML = `
   <div class="panel">
     <h1>Cygnus Lab</h1>
-    <p style="max-width:68ch">This is your lab map. Each day, the specimen changes state, and your lab has to contain it. Each day is a list of <b>levels</b>. A few happen on screen. Most happen at your desk: writing code and wiring parts.</p>
+    <p style="max-width:68ch">Each day the specimen changes state. Clear the day's levels to contain it.</p>
     <div class="glitchbar"><span class="gl">GLITCHES FOUND</span><b>${Object.keys(S.glitches||{}).length} of ${GLITCH_TOTAL}</b><span class="dim">The lab's software has holes. Find them. Break them. Patch them.</span></div>
     <div class="worlds">${DAYS.map(d=>{
       if(!dayUnlocked(d)){ const prev=DAYS[DAYS.indexOf(d)-1];
@@ -747,7 +884,7 @@ function showMap(){
         const L=LEVELS[id]; const open = i===0 || S.done[d.levels[i-1]];
         return `<li><button data-lv="${id}" class="${S.done[id]?"done":""} ${L.boss?"boss":""}" ${open?"":"disabled"}>
           <span>${open?"":"🔒 "}${id} · ${L.title}</span><span class="tag">${S.done[id]?"✓ clear":rpTag(L)}</span></button></li>`;
-      }).join("")}</ul></div>`;
+      }).join("")}${d.stretch && S.done[LEVELS[d.stretch].after] ? `<li><button data-lv="${d.stretch}" class="stretch ${S.done[d.stretch]?"done":""}"><span>★ ${LEVELS[d.stretch].title}</span><span class="tag">${S.done[d.stretch]?"✓ clear":"optional · "+rpTag(LEVELS[d.stretch])}</span></button></li>`:""}</ul></div>`;
     }).join("")}</div>
   </div>
   <div class="panel">
@@ -780,6 +917,7 @@ function wireCommon(id){
       const n=S.hints[id]||0;
       box.innerHTML=L.hints.slice(0,n).map((h,i)=>{
         const k=HINT_ORDER[i], c=CREW[k]; const [txt,code]=Array.isArray(h)?h:[h,null];
+        logMsg(`hint-${id}-${i}`, `${c.name.toUpperCase()} · ${c.role.toUpperCase()} · LEVEL ${id}`, txt+(code?"\n\n"+code:""));
         return `<div class="hint">${catSVG(k,52)}<div><b>${c.name} <span class="role" style="margin-left:6px">${c.role}</span></b>${esc(txt)}${code?codeBlock(code):""}</div></div>`;
       }).join("");
       btn.disabled = n>=L.hints.length;
@@ -831,7 +969,7 @@ function stepper(el, pages, finish, startAt=0, onPage){
     const p=pages[i]; onPage && onPage(i);
     el.innerHTML=`<div class="stepdots" aria-label="Step ${i+1} of ${pages.length}">${pages.map((_,k)=>`<i class="${k<i?"d":k===i?"c":""}"></i>`).join("")}<span>Step ${i+1} of ${pages.length}</span></div>
       <h2>${p.title}</h2><div class="stepbody">${p.html()}</div>
-      <div class="row"><button id="stBack" ${i?"":"hidden"}>← Back</button><button class="primary" id="stNext">${p.nextLabel||"Next →"}</button></div>`;
+      <div class="row dock"><button id="stBack" ${i?"":"hidden"}>← Back</button><button class="primary" id="stNext">${p.nextLabel||"Next →"}</button></div>`;
     const nx=el.querySelector("#stNext");
     const upd=()=>{ nx.disabled = p.ready ? !p.ready() : false; };
     p.wire && p.wire(upd); upd();
@@ -909,15 +1047,16 @@ const RENDER = {
   story:{
     html:(id,L)=>`<div class="transmission"><div class="from">INCOMING · ${L.from}</div>${DIR_LOC}${esc(L.text)}${DIR_SIGN}</div>
       <div class="row"><button class="primary" id="enterLab">Enter the Lab →</button></div>`,
-    wire:(id)=>{
+    wire:(id,L)=>{
+      logMsg(id, L.from, L.text);
       $("#enterLab").onclick=()=>{ completeLevel(id); const {day,next}=nextOf(id); next ? showLevel(next) : showDayComplete(day.id); };
     }},
   quiz:{
-    // Rules: +10 RP right, -5 RP wrong (total never drops below 0), +5 bonus for every 3 in a row.
+    // Rules: +10 RP right on the first try, +5 right after a miss, nothing lost for a wrong answer, +5 bonus for every 3 in a row.
     // Clear the level with L.need right answers. Questions don't repeat until the bank runs out; misses come back later.
     // Progress saves after every answer, so he can pause and come back.
     html:(id,L)=>`<p class="dim">Before the specimen arrives, the Director wants to be sure you know your states of matter.</p>
-      <div class="qrules"><div><b class="g">+${L.rpRight} RP</b><span>right answer</span></div><div><b class="r">−${L.rpWrong} RP</b><span>wrong answer</span></div><div><b class="y">+${L.rpStreak} RP</b><span>bonus for every 3 in a row</span></div><div><b>${L.need}</b><span>right answers to clear</span></div></div>
+      <div class="qrules"><div><b class="g">+${L.rpRight} RP</b><span>right answer</span></div><div><b class="g">+5 RP</b><span>right on the second try</span></div><div><b class="y">+${L.rpStreak} RP</b><span>bonus for every 3 in a row</span></div><div><b>${L.need}</b><span>right answers to clear</span></div></div>
       <div id="quiz"></div>`,
     wire:(id,L)=>{
       const box=$("#quiz"); const bank=L.questions;
@@ -951,13 +1090,14 @@ const RENDER = {
           let pop="";
           if(i===Q.c){
             st.right++; st.streak++; st.missRun=0; st.best=Math.max(st.best,st.streak);
-            let gain=L.rpRight; if(st.streak%3===0) gain+=L.rpStreak;
+            st.missed=st.missed||[];
+            let gain= st.missed.includes(qi) ? 5 : L.rpRight; if(st.streak%3===0) gain+=L.rpStreak;
             if(!replay){ addRP(gain); pop=`<span class="rppop">+${gain} RP${st.streak%3===0?" 🔥":""}</span>`; }
             b.classList.add("right"); b.insertAdjacentHTML("beforeend",pop);
             $("#ex").innerHTML=`<div class="explain"><b style="color:var(--good)">Correct.</b> ${esc(Q.why)}</div>`;
           } else {
             st.wrong++; st.streak=0; st.missRun++; st.queue.push(qi);
-            if(!replay){ const loss=Math.min(L.rpWrong,S.xp); S.xp-=loss; save(); pop=`<span class="rppop neg">−${L.rpWrong} RP</span>`; }
+            st.missed=st.missed||[]; if(!st.missed.includes(qi)) st.missed.push(qi);
             b.classList.add("wrong"); b.insertAdjacentHTML("beforeend",pop);
             box.querySelector(`[data-i="${Q.c}"]`).classList.add("right");
             $("#ex").innerHTML=`<div class="explain"><b style="color:var(--bad)">Not quite.</b> ${esc(Q.why)}<br><span class="dim">This one will come back later.</span></div>`;
@@ -991,9 +1131,13 @@ const RENDER = {
         {title:"Finish", art:"ide",
           body:`<p class="action">Click <b>Finish</b>. Arduino IDE opens.</p><p>The first time, it shows messages at the bottom while it sets itself up. Wait until they stop.</p>`},
         {title:"Put them side by side", art:"split",
-          body:`<p>From now on, keep the lab and Arduino IDE next to each other, so you never have to switch windows.</p>
-            <p class="action">Click this game, then press <b>⊞ Windows + ←</b>. Windows shows your other open windows on the right. Click <b>Arduino IDE</b>.</p>`,
-          alt:`<p>If Arduino IDE doesn't show up on the right, click Arduino IDE's window and press <b>⊞ Windows + →</b>.</p>`},
+          body:`<p>From now on, keep the lab and Arduino IDE next to each other, so you never have to switch windows. The lab is built to fit in half the screen.</p>`+
+            (IS_MAC
+              ? `<p class="action">Hold the mouse over the green circle at the top left of this window. Click <b>Move &amp; Resize → Left</b> (or <b>Tile Window to Left of Screen</b>). Then click <b>Arduino IDE</b> on the right.</p>`
+              : `<p class="action">Click this game, then press <b>⊞ Windows + ←</b>. Windows shows your other open windows on the right. Click <b>Arduino IDE</b>.</p>`),
+          alt: IS_MAC
+            ? `<p>No green-circle menu? Drag this window to the left edge of the screen and Arduino IDE to the right edge. Or ask a grown-up to make each window half the screen wide.</p>`
+            : `<p>If Arduino IDE doesn't show up on the right, click Arduino IDE's window and press <b>⊞ Windows + →</b>.</p>`},
         {title:"Plug in your Arduino", art:"plug",
           body:learn("COM port",`<p>Your laptop talks to the board through a <b>COM port</b>: the doorway your laptop uses to talk to the board. Each USB device gets its own number, like COM3.</p>`)+
             `<p class="action">Plug the Arduino into the laptop with its USB cable. A green <b>ON</b> light on the board turns on.</p>`},
@@ -1032,58 +1176,84 @@ const RENDER = {
       stepper($("#stp"), pages, ()=>{ $("#stp").innerHTML=""; markDone(id,`Field Station ${esc(S.station)} is online.`); }, start);
     }},
   handshake:{
-    html:()=>`<p>Time to hear from your Arduino. You'll upload a sketch that makes the board send <code>LAB:HELLO</code> to the lab once a second.</p>
-      ${learn("How a sketch runs",`<p>Every sketch has two parts:</p><ul><li><code>setup()</code> runs once, when the board turns on.</li><li><code>loop()</code> runs over and over, forever.</li></ul><p>Things that happen once go in setup. Things that keep happening go in loop.</p>`)}
-      ${learn("Sending a message",`<ul><li><code>Serial.begin(115200)</code> opens the connection to the laptop. 115200 is the speed. The board and the lab have to use the same one.</li><li><code>Serial.println("hi")</code> sends the text <code>hi</code> to the laptop as one line.</li></ul>`)}
-      ${codeBlock(CODE_HELLO)}
-      <ol class="steps"><li>In Arduino IDE, click <b>File → New Sketch</b>, delete what's there, and paste this in.</li>
-      <li>Click <b>Upload</b> (the → arrow). Wait for "Done uploading".</li></ol>
-      ${learn("The Serial Monitor",`<p>The <b>Serial Monitor</b> is a window in Arduino IDE that shows every message your board sends. Open it with the magnifying glass at the top right, and set the speed at its bottom right to <b>115200</b>.</p><p>Only one program can use a COM port at a time. While the Serial Monitor is open, the lab can't connect. While the lab is connected, Arduino IDE can't upload. That's why you'll always <b>Disconnect</b> before you upload.</p>`)}
-      <ol class="steps" start="3"><li>Open the Serial Monitor. You should see <code>LAB:HELLO</code> once a second. Then close it.</li>
-      <li>Click <b>Connect Arduino</b> below and pick your board's COM port.</li></ol>
-      ${connectRow()}
-      <div class="status" id="hs">Listening for your Arduino...</div>`,
+    html:()=>`<div id="stp"></div>`,
     wire:(id)=>{
-      let got=false;
+      const pages=[
+        {title:"Upload the code", nextLabel:"Uploaded →",
+          html:()=>`<p>Time to hear from your Arduino. This sketch makes the board send <code>LAB:HELLO</code> to the lab.</p>
+            ${codeBlock(CODE_HELLO)}
+            <ol class="steps"><li>In Arduino IDE, click <b>File → New Sketch</b>, delete what's there, and paste this in.</li>
+            <li>Click <b>Upload</b> (the → arrow). Wait for <b>Done uploading</b>.</li></ol>`},
+        {title:"Predict, then check", nextLabel:"I saw it →", ready:()=>!!S.choices.hsPredict,
+          html:()=>`<p class="action">Before you look: what is your board doing right now?</p>
+            <div class="predict">${[["once","Saying LAB:HELLO once, then stopping"],["loop","Saying LAB:HELLO every second, forever"],["blink","Blinking its L light"]].map(([k,t])=>`<button data-p="${k}">${t}</button>`).join("")}</div>
+            <div id="pex"></div>
+            <div id="smon" hidden>${learn("The Serial Monitor",`<p>A window in Arduino IDE that shows every message your board sends. Open it with the <b>magnifying glass</b> at the top right, and set the speed at its bottom right to <b>115200</b>.</p>`)}
+            <p class="action">Open it and check your guess. Then close it again.</p></div>`,
+          wire:(upd)=>{
+            const say={once:"Not quite. Look at the code again: which part runs over and over?", loop:"Good guess. Let's see.", blink:"Not this time. Nothing in this sketch touches the light. Check the Serial Monitor."};
+            const pick=k=>{ document.querySelectorAll("[data-p]").forEach(b=>b.classList.toggle(b.dataset.p==="loop"?"right":"wrong", b.dataset.p===k));
+              $("#pex").innerHTML=`<div class="explain">${say[k]}</div>`; $("#smon").hidden=false; };
+            document.querySelectorAll("[data-p]").forEach(b=>b.onclick=()=>{ S.choices.hsPredict=b.dataset.p; save(); pick(b.dataset.p); upd(); });
+            if(S.choices.hsPredict) pick(S.choices.hsPredict);
+          }},
+        {title:"How it works",
+          html:()=>`${learn("How a sketch runs",`<ul><li><code>setup()</code> runs once, when the board turns on.</li><li><code>loop()</code> runs over and over, forever. That's why you saw a hello every second: <code>delay(1000)</code> waits a second each time round.</li></ul>`)}
+            ${learn("Sending a message",`<ul><li><code>Serial.begin(115200)</code> opens the connection. 115200 is the speed. The board and the lab have to use the same one.</li><li><code>Serial.println("hi")</code> sends <code>hi</code> as one line.</li></ul>`)}`},
+        {title:"Connect to the lab", nextLabel:"Listening…", ready:()=>false,
+          html:()=>`<p>Only one program can use the board's port at a time. The Serial Monitor is closed, so now the lab can connect. (You'll always <b>Disconnect</b> here before you upload new code.)</p>
+            ${connectRow()}
+            <div class="status" id="hs">Listening for your Arduino...</div>`},
+      ];
+      stepper($("#stp"), pages, ()=>{});
+      let got=false, quietFor=0;
       const off=Device.onLine(line=>{
-        if(got) return;
-        if(line.trim()==="LAB:HELLO"){ got=true; $("#hs").className="status good"; $("#hs").textContent="RECEIVED: LAB:HELLO\nYour Arduino is talking to the lab."; award("hello"); markDone(id,"First contact made."); }
-        else { $("#hs").className="status warn"; $("#hs").textContent=`Received "${line}". Close, but the lab is listening for exactly LAB:HELLO`; openHints(id); }
+        const hs=$("#hs"); if(got || !hs) return;
+        if(line.trim()==="LAB:HELLO"){ got=true; hs.className="status good"; hs.textContent="RECEIVED: LAB:HELLO\nYour Arduino is talking to the lab."; $("#stp .dock")?.remove(); markDone(id,"First contact made."); award("hello"); sfx("win"); }
+        else { hs.className="status warn"; hs.textContent=`Received "${line}". Close, but the lab is listening for exactly LAB:HELLO`; openHints(id); }
       });
       // Connected but silent for 20 seconds usually means the upload didn't work.
       const quietCheck=setInterval(()=>{ if(got) return clearInterval(quietCheck);
-        if(Device.connected){ quietFor+=1; if(quietFor>=20){ openHints(id); clearInterval(quietCheck); } } },1000);
-      let quietFor=0;
+        if(Device.connected && $("#hs")){ quietFor+=1; if(quietFor>=20){ openHints(id); clearInterval(quietCheck); } } },1000);
       cleanup.push(off, ()=>clearInterval(quietCheck));
     }},
   echo:{
-    html:()=>`${learn("Reading messages",`<p>Your Arduino has an inbox. When the lab sends a message, it waits there until your code picks it up.</p><ul><li><code>Serial.available()</code> checks the inbox. If it's bigger than 0, a message is waiting.</li><li><code>Serial.readStringUntil('\\n')</code> reads one whole message, up to the end of the line.</li><li>A message is a <b>String</b>, a piece of text. Strings come with tools. If <code>msg</code> is <code>"COLOR red"</code>, then <code>msg.startsWith("COLOR")</code> is true, and <code>msg.substring(6)</code> gives you <code>"red"</code>, everything from character 6 on. (Counting starts at 0.)</li></ul>`)}
-      <p>A lab that only talks isn't much use. It has to <b>listen</b> too.</p>
-      <p>The lab will send your Arduino a message like <code>PING 4821</code>. Your Arduino has to answer with <code>PONG 4821</code>: the word PONG, <b>one space</b>, then the same number. The number changes every time, so your Arduino can't send the same answer every time. It has to read the number the lab sends and send that number back.</p>
-      ${learn("Adding to your sketch",`<p>Don't start a new sketch. Add your new code to the First Contact sketch, inside <code>loop()</code>: after the hello lines, before loop's closing <code>}</code>. Then your board keeps saying hello and also listens.</p>`)}
-      <p class="dim">Remember to click Disconnect before you upload, then Connect again.</p>
-      ${connectRow()}
-      <div class="row"><button class="primary" id="pingBtn">📡 Send a ping</button></div>
-      <div class="status" id="es">Waiting for you to send a ping.</div>`,
+    html:()=>`<div id="stp"></div>`,
     wire:(id)=>{
+      const pages=[
+        {title:"The mission",
+          html:()=>`<p>A lab that only talks isn't much use. It has to <b>listen</b> too.</p>
+            <p class="action">The lab sends <code>PING 4821</code>. Your Arduino answers <code>PONG 4821</code>: the word PONG, <b>one space</b>, then the same number.</p>
+            <p>The number changes every time, so your board has to read it and send it back.</p>
+            ${learn("Reading messages",`<ul><li><code>Serial.available()</code> checks the board's inbox. More than 0 means a message is waiting.</li><li><code>Serial.readStringUntil('\\n')</code> reads one whole message.</li><li>A message is a <b>String</b>. If <code>msg</code> is <code>"COLOR red"</code>, then <code>msg.startsWith("COLOR")</code> is true and <code>msg.substring(6)</code> is <code>"red"</code>. (Counting starts at 0.)</li></ul>`)}`},
+        {title:"Where your code goes",
+          html:()=>`${learn("Adding to your sketch",`<p>Don't start a new sketch. Add your new code to the First Contact sketch, inside <code>loop()</code>: after the hello lines, before loop's closing <code>}</code>. Then your board keeps saying hello and also listens.</p>`)}
+            <p class="action">Write it, then click <b>Disconnect</b> on the next screen before you upload. Connect again after.</p>`},
+        {title:"Test it", nextLabel:"Waiting for PONG…", ready:()=>false,
+          html:()=>`${connectRow()}
+            <div class="row"><button class="primary" id="pingBtn">📡 Send a ping</button></div>
+            <div class="status" id="es">Waiting for you to send a ping.</div>`,
+          wire:()=>{ $("#pingBtn").onclick=sendPing; }},
+      ];
       let wait=null;
       const off=Device.onLine(line=>{
-        if(!wait) return;
+        if(!wait || !$("#es")) return;
         const t=line.trim();
         if(t===`PONG ${wait.n}`){ clearTimeout(wait.to); const ms=Math.round(performance.now()-wait.t); wait=null;
-          $("#es").className="status good"; $("#es").textContent=`SENT: PING ${t.slice(5)}\nGOT:  ${t}   (${ms} ms)\nTwo-way link confirmed.`; award("echo"); markDone(id,"Echo protocol online."); }
+          $("#es").className="status good"; $("#es").textContent=`SENT: PING ${t.slice(5)}\nGOT:  ${t}   (${ms} ms)\nTwo-way link confirmed.`; $("#stp .dock")?.remove(); markDone(id,"Echo protocol online."); award("echo"); sfx("win"); }
         else if(t.startsWith("PONG")){ $("#es").className="status warn"; $("#es").textContent=`SENT: PING ${wait.n}\nGOT:  ${t}\nAlmost! The number has to match exactly, with one space after PONG.`; }
       });
       cleanup.push(off, ()=>wait&&clearTimeout(wait.to));
-      $("#pingBtn").onclick=async()=>{
+      const sendPing=async()=>{
         if(!Device.connected){ $("#es").className="status bad"; $("#es").textContent="Connect your Arduino first."; return; }
         const n=String(1000+Math.floor(Math.random()*9000));
         if(wait) clearTimeout(wait.to);
         wait={n,t:performance.now()};
         $("#es").className="status"; $("#es").textContent=`SENT: PING ${n}\nWaiting for an answer...`;
-        wait.to=setTimeout(()=>{ if(!wait) return; wait=null; $("#es").className="status bad"; $("#es").textContent=`SENT: PING ${n}\nNo answer after 2.5 seconds.\nIs your code reading what the lab sends? (Ask the crew if you're stuck.)`; },2500);
+        wait.to=setTimeout(()=>{ if(!wait) return; wait=null; const es=$("#es"); if(!es) return; es.className="status bad"; es.textContent=`SENT: PING ${n}\nNo answer after 2.5 seconds.\nIs your code reading what the lab sends? (Ask the crew if you're stuck.)`; },2500);
         await Device.send(`PING ${n}`);
       };
+      stepper($("#stp"), pages, ()=>{});
     }},
   boss:{
     html:()=>`<div id="bossArea"></div>`,
@@ -1093,7 +1263,8 @@ const RENDER = {
       const off=Device.onLine(line=>{ if(waiting && line.trim()===`PONG ${waiting.n}`){ waiting.res(performance.now()-waiting.t); } });
       cleanup.push(off, ()=>{ running=false; });
 
-      const brief=()=>{ area.innerHTML=`<div class="transmission"><div class="from">⚠ ALERT · THE DIRECTOR</div>${DIR_LOC}The specimen is close enough now to scramble our signals. We don't know how it's doing that. A signal storm is about to hit the lab. Every instrument has to stay in contact through it. If your Arduino loses contact, we lose control of the specimen when it arrives tomorrow.${DIR_SIGN}</div>
+      const BRIEF="The specimen is close enough now to scramble our signals. We don't know how it's doing that. A signal storm is about to hit the lab. Every instrument has to stay in contact through it. If your Arduino loses contact, we lose control of the specimen when it arrives tomorrow.";
+      const brief=()=>{ logMsg(id+"-brief","⚠ ALERT · THE DIRECTOR",BRIEF); area.innerHTML=`<div class="transmission"><div class="from">⚠ ALERT · THE DIRECTOR</div>${DIR_LOC}${BRIEF}${DIR_SIGN}</div>
         <h2>How the fight works</h2>
         <div class="howfight">
           <div><b>1</b><span>The lab fires a <code>PING</code> with a random number at your Arduino.</span></div>
@@ -1111,12 +1282,16 @@ const RENDER = {
       const fight=()=>{ area.innerHTML=`<h2>The storm</h2>${connectRow()}
         <div class="meters"><div class="meter"><label>Signal Storm</label><div class="bar" id="stormbar"><i style="width:100%"></i></div></div>
         <div class="meter"><label>Lab Shields</label><div class="bar" id="shieldbar"><i style="width:100%"></i></div></div></div>
-        <div class="row"><button class="primary danger" id="fightBtn">⚔ Start the fight</button><button id="rebrief">Read the briefing again</button></div>
+        <div class="row"><button class="primary danger" id="fightBtn">${S.done[id]?"⚔ Rematch":"⚔ Start the fight"}</button><button id="rebrief">Read the briefing again</button>${soundButton()}</div>
         <div class="log" id="blog" aria-live="polite"><span class="dim">Storm log will appear here.</span></div>
         <div id="bres"></div>`;
         $("#rebrief").onclick=brief; $("#fightBtn").onclick=run; window.scrollTo(0,0); };
 
       const log=(h)=>{ const b=$("#blog"); if(!b) return; b.insertAdjacentHTML("beforeend",h+"<br>"); b.scrollTop=b.scrollHeight; };
+      // Feedback the moment each hit lands: the bar shakes, a number pops, a blip plays. (Reduced motion turns the movement off.)
+      const fx=(sel,txt,color)=>{ const m=$(sel)?.closest(".meter"); if(!m) return; m.classList.remove("shake"); void m.offsetWidth; m.classList.add("shake");
+        const p=document.createElement("span"); p.className="hitpop"; p.textContent=txt; if(color) p.style.color=color; m.appendChild(p); setTimeout(()=>p.remove(),850); };
+      const flash=()=>{ const pn=area.closest(".panel"); pn.classList.remove("flashred"); void pn.offsetWidth; pn.classList.add("flashred"); };
       const ask=(n)=>new Promise(res=>{ const t=performance.now(); waiting={n,t,res}; setTimeout(()=>res(null),1500); Device.send(`PING ${n}`); });
       const run=async()=>{
         if(!Device.connected){ $("#bres").innerHTML=`<div class="status bad">Connect your Arduino first.</div>`; return; }
@@ -1129,36 +1304,71 @@ const RENDER = {
           const ms=await ask(n); waiting=null;
           if(!running) return;
           if(ms!==null) times.push(ms);
-          if(ms!==null && ms<=LIMIT){ hits++; log(`<span class="ok">PING ${n} → answered in ${Math.round(ms)} ms ✓ storm hit</span>`); }
-          else { miss++; log(`<span class="no">PING ${n} → ${ms===null?"no answer":Math.round(ms)+" ms, too slow"} ✗ shields hit</span>`); }
+          if(ms!==null && ms<=LIMIT){ hits++; log(`<span class="ok">PING ${n} → answered in ${Math.round(ms)} ms ✓ storm hit</span>`); fx("#stormbar",`${Math.round(ms)} ms ✓`); sfx("hit"); }
+          else { miss++; log(`<span class="no">PING ${n} → ${ms===null?"no answer":Math.round(ms)+" ms, too slow"} ✗ shields hit</span>`); fx("#shieldbar","✗ hit","var(--bad)"); flash(); sfx("miss"); }
           $("#stormbar i").style.width=(100*(1-hits/NEED))+"%"; $("#shieldbar i").style.width=(100*(1-miss/LIVES))+"%";
         }
         running=false; if(!$("#bres")) return; $("#fightBtn").disabled=false;
         const avg = times.length? Math.round(times.reduce((a,b)=>a+b,0)/times.length) : null;
         if(hits>=NEED){
-          award("storm"); if(!(S.hints[id]>0)) award("nocats");
-          completeLevel(id);
-          $("#bres").innerHTML=`<div class="status good">STORM DEFEATED. Average reply: ${avg} ms.</div><div class="row"><button class="primary" id="toDebrief">Continue →</button></div>`;
+          const first=!S.done[id];
+          completeLevel(id); award("storm"); if(!(S.hints[id]>0)) award("nocats");
+          sfx("win");
+          // Medals: gold means nothing in the loop is wasting time. Only shown after a win.
+          const medal = avg<40 ? "gold" : avg<100 ? "silver" : "bronze";
+          const {best,better}=giveMedal(id, medal);
+          const next = medal==="gold" ? "Nothing in your code is wasting time." : medal==="silver" ? "Gold needs an average under 40 ms. Something in your loop still slows the reply a little." : "Silver needs under 100 ms, gold under 40 ms. Your code is still waiting somewhere.";
+          $("#bres").innerHTML=`<div class="celebrate" style="margin-top:14px"><div class="burst" style="font-size:30px">STORM DEFEATED</div></div>
+            <div class="medal"><div class="mi">${MEDAL_ICON[medal]}</div><div><b>${medal[0].toUpperCase()+medal.slice(1)} · ${avg} ms average</b><small>${next}${better?` New best!`:best!==medal?` Your best: ${MEDAL_ICON[best]}`:""}</small></div></div>
+            <div class="row"><button class="primary" id="toDebrief">${first?"Continue →":"Back to the debrief →"}</button>${medal!=="gold"?`<span class="dim" style="font-size:14px">Or improve your code and press Rematch.</span>`:""}</div>`;
+          $("#fightBtn").textContent="⚔ Rematch"; $("#bres").scrollIntoView({behavior:"smooth", block:"start"});
           $("#toDebrief").onclick=()=>debrief(avg);
         } else {
           $("#bres").innerHTML=`<div class="status bad">SHIELDS DOWN. ${avg!==null?`Your Arduino's average reply took ${avg} ms. The storm needs under ${LIMIT} ms.`:"Your Arduino didn't answer."}
 Something in your code is making the Arduino wait. Find it, fix it, upload the new code, reconnect, and fight again. The crew can help.</div>
           ${learn("Waiting without freezing",`<ul><li><code>delay(1000)</code> stops the whole board for one second. While it waits, it can't read its inbox, so pings go unanswered.</li><li><code>millis()</code> tells you how many milliseconds have passed since the board turned on. Checking it doesn't stop anything.</li></ul><p>To do something once a second without freezing, check the clock every time through <code>loop()</code>: has it been 1000 ms since last time? If so, do it, and remember the new time.</p>${codeBlock("unsigned long now = millis();  // 5230 = 5.23 seconds")}`)}
           ${Device.virtual && !Device.vFast ? `<div class="row"><button id="pretendFix" class="small">Preview only: pretend ${PLAYER} fixed the code</button></div>`:""}`;
-          openHints(id);
+          openHints(id); $("#bres").scrollIntoView({behavior:"smooth", block:"start"});
           const pf=$("#pretendFix"); if(pf) pf.onclick=()=>{ Device.vFast=true; pf.textContent="Pretend fix applied. Start the fight again."; pf.disabled=true; };
         }
       };
 
-      const debrief=(avg)=>{ area.innerHTML=`<div class="transmission"><div class="from">INCOMING · THE DIRECTOR</div>${DIR_LOC}Storm cleared, ${PLAYER}. Every ping answered, about ${avg} milliseconds each. That's faster than you can blink.
+      const debrief=(avg)=>{ const T=`Storm cleared, ${PLAYER}. Every ping answered, about ${avg} milliseconds each. That's faster than you can blink.
 
 Here's what you just figured out. delay() freezes the whole Arduino. While it's frozen, it can't hear anything. millis() lets your Arduino keep checking the clock while it does other things, so it never stops listening.
 
-You'll need that tomorrow.${DIR_SIGN}</div>
+You'll need that tomorrow.`; logMsg(id+"-debrief","INCOMING · THE DIRECTOR",T);
+        area.innerHTML=`<div class="transmission"><div class="from">INCOMING · THE DIRECTOR</div>${DIR_LOC}${T}${DIR_SIGN}</div>
         <div class="row"><button class="primary" id="endDay">Continue →</button></div>`;
         $("#endDay").onclick=()=>showDayComplete(1); window.scrollTo(0,0); };
 
       brief();
+    }},
+  stretch:{
+    html:(id,L)=>`<p><b>Optional.</b> Nothing depends on this one. It's here if you want more.</p>
+      <div class="transmission"><div class="from">FROM · COCOA BEAN · LAB MANAGER</div>Every instrument in this lab has a name tag. Yours doesn't. Frankly it's embarrassing for all of us.</div>
+      <p class="action">Teach your board a new word. When the lab sends <code>NAME?</code>, your board answers <code>NAME:</code> and then a name, like <code>NAME:${esc(S.station||"Nova")}</code>.</p>
+      <p class="dim">You already know everything you need from Echo Protocol. Keep PING working too.</p>
+      ${connectRow()}
+      <div class="row"><button class="primary" id="nameBtn">🏷️ Ask for its name</button></div>
+      <div class="status" id="ns">Waiting.</div>`,
+    wire:(id,L)=>{
+      logMsg(id,"FROM · COCOA BEAN · LAB MANAGER","Every instrument in this lab has a name tag. Yours doesn't. Frankly it's embarrassing for all of us.");
+      $("#nameBtn").onclick=async()=>{
+        const ns=$("#ns");
+        if(!Device.connected){ ns.className="status bad"; ns.textContent="Connect your Arduino first."; return; }
+        ns.className="status"; ns.textContent="SENT: NAME?\nWaiting for an answer...";
+        const r=await Device.ask("NAME?", l=>l.startsWith("NAME"), 400, 2000);
+        if(!$("#ns")) return;
+        if(!r){ ns.className="status bad"; ns.textContent="SENT: NAME?\nNo answer. Does your loop check for NAME? the same way it checks for PING?"; openHints(id); return; }
+        const name=r.replace(/^NAME:?/,"").trim();
+        if(!r.startsWith("NAME:") || !name){ ns.className="status warn"; ns.textContent=`GOT: ${r}\nAlmost. It needs NAME: with a colon, then a name.`; return; }
+        const same = S.station && name.toLowerCase()===S.station.toLowerCase();
+        ns.className="status good"; ns.textContent=`GOT: ${r}\nYour board's name is ${name}.${S.station&&!same?` (Your station is called ${S.station}. Either way, it has a name now.)`:""}`;
+        if(completeLevel(id)) award("nametag");
+        sfx("win");
+        $("#lvDone").innerHTML=`<div class="row"><button class="primary" id="snBack">Back to lab map</button></div>`; $("#snBack").onclick=showMap;
+      };
     }},
 };
 
@@ -1172,9 +1382,11 @@ function showDayComplete(dayId){
     <div class="daystats"><div><b>${S.xp}</b><span>Research Points</span></div><div><b>${got}</b><span>achievements</span></div><div><b>${Object.values(S.hints).reduce((a,b)=>a+b,0)}</b><span>times the crew helped</span></div></div>
     <div class="transmission"><div class="from">INCOMING · THE DIRECTOR</div>${DIR_LOC}The lab is online. Your Arduino talks, listens, and doesn't freeze under pressure. Your crew is... present.
 
-The specimen arrives tomorrow. It will be frozen solid when it gets here, colder than almost anything in the universe. It won't stay that way for long. Tomorrow you build Containment Vessel v1.
+The specimen arrives tomorrow. It will be frozen solid when it gets here, colder than almost anything in the universe. It won't stay that way for long. Tomorrow you build the containment cage.
 
 Get some sleep, ${PLAYER}.${DIR_SIGN}</div>
+    ${dayId>=2?`<div class="row"><button class="primary" id="dcShow">🌟 Show the lab to someone</button><span class="dim" style="font-size:14px">15 seconds, full screen. Call someone over first.</span></div>`:""}
+    ${DAYS[dayId-1].stretch && !S.done[DAYS[dayId-1].stretch] ? `<div class="nextday" style="border-color:#ffdc42"><div><b style="color:#ffdc42">★ Stretch challenge open</b><p class="dim" style="margin:0">${esc(LEVELS[DAYS[dayId-1].stretch].title)}, on the lab map. Optional.</p></div></div>`:""}
     <div class="nextday">${stateArt("solid")}<div><div class="dim" style="font-family:var(--mono);font-size:13px">DAY 2 · STATE 1</div><h2 style="margin:.1em 0">Solid</h2><p class="dim" style="margin:0">The specimen arrives, frozen solid. Then it starts to change.</p></div></div>
     <div class="panel" style="margin:18px 0 0;padding:16px 18px;border-color:var(--warn);text-align:left">
       <b>📓 Before you log off: save today's sketch</b><br>
@@ -1182,6 +1394,8 @@ Get some sleep, ${PLAYER}.${DIR_SIGN}</div>
       <div class="row"><button class="primary" id="dcNb">Open Lab Notebook</button></div></div>
     <div class="row"><button id="dcMap">Back to lab map</button></div></div>`;
   $("#dcNb").onclick=()=>openNotebook("Day "+dayId);
+  if($("#dcShow")) $("#dcShow").onclick=showOff;
+  const end=$(".daydone .transmission"); if(end) logMsg("day"+dayId+"-end","INCOMING · THE DIRECTOR",end.innerText.replace(/^INCOMING · THE DIRECTOR\s*/,""));
   $("#dcMap").onclick=showMap; window.scrollTo(0,0);
 }
 
@@ -1236,8 +1450,20 @@ function showIntro(step=0){
       <h1 style="margin-top:8px">Something is coming.</h1>
       <div class="loglines">${LOG.map((l,i)=>`<div class="logline" style="animation-delay:${i*0.7}s"><span>${l[0]}</span><span>${l[1]}</span></div>`).join("")}</div>
       <div class="row"><button class="primary" id="introNext">Continue →</button></div></div>`;
+    logMsg("obslog","OBSERVATORY LOG · THREE NIGHTS AGO",LOG.map(l=>l[0]+"  "+l[1]).join("\n"));
     $("#introNext").onclick=()=>showIntro(1);
   } else if(step===1){
+    // A real win in the first minute: most Unos arrive already running a blink program.
+    v.innerHTML=`<div class="panel"><div class="dim" style="font-family:var(--mono);font-size:13px;letter-spacing:.1em">FIELD EQUIPMENT CHECK</div>
+      <h1 style="margin-top:8px">Wake up your Arduino</h1>
+      ${extraArt("plug")}
+      <p class="action">Plug your Arduino into this laptop with its USB cable.</p>
+      <p>A green <b>ON</b> light should turn on. Most boards also arrive with a tiny program already on them that blinks the light marked <b>L</b>.</p>
+      <div class="row"><button class="primary" id="wakeYes">⚡ It's on!</button><button id="wakeNo">Nothing happened</button></div>
+      <div id="wakeMsg"></div></div>`;
+    $("#wakeYes").onclick=()=>{ award("power"); sfx("win"); $("#wakeYes").disabled=true; setTimeout(()=>showIntro(2),1100); };
+    $("#wakeNo").onclick=()=>{ $("#wakeMsg").innerHTML=`<div class="status warn">Try a different USB port, or a different cable: some cables can only charge and can't carry data. Still nothing? Keep going. Setup will help you check it.</div><div class="row"><button id="wakeOn">Keep going →</button></div>`; $("#wakeOn").onclick=()=>showIntro(2); };
+  } else if(step===2){
     const states=[
       ["solid","Solid","Field Level 1"],["liquid","Liquid","Level 2"],["gas","Gas","Level 3"],["plasma","Plasma","Level 4"],["unknown","???","???"]];
     v.innerHTML=`<div class="panel alert">
@@ -1247,15 +1473,16 @@ function showIntro(step=0){
       <div style="font-family:var(--mono);font-size:12px;color:#c99;letter-spacing:.08em;margin-top:4px">Location: unknown</div>
       <h1 class="bigalert">Earth needs you, ${PLAYER}.</h1>
       <p class="contain">CONTAIN THE SPECIMEN.</p>
-      <p style="max-width:66ch;font-size:18px">Our models predict it will change state again, and again, and again. Every time it changes, it gets harder to hold. Your containment field has to get stronger each time: one more arc, and smarter code to run it.</p>
+      <p style="max-width:66ch;font-size:18px">Our models predict it will change state again, and again, and again. Every time it changes, it gets harder to hold. Your containment field has to get stronger each time, and so does the code that runs it.</p>
       <div class="statetrack">${states.map((s,i)=>`${i?'<div class="arrow">→</div>':""}<div class="stnode ${s[0]}">${stateArt(s[0])}<b>${s[1]}</b><small>${s[2]}</small></div>`).join("")}</div>
       <p style="max-width:66ch;font-size:18px">And when it has no more states left to change into?</p>
       <p class="ominous">Our models stop working. We need to know if Earth is ready.</p>
       <p style="font-style:italic;margin-top:14px">— The Director</p>
       <div class="row"><button id="introBack">← Back</button><button class="primary danger" id="introNext">I accept the mission</button></div>
       </div></div>`;
-    $("#introBack").onclick=()=>showIntro(0);
-    $("#introNext").onclick=()=>showIntro(2);
+    logMsg("intro","INCOMING · THE DIRECTOR · URGENT",`Earth needs you, ${PLAYER}. CONTAIN THE SPECIMEN.\n\nOur models predict it will change state again, and again, and again. Every time it changes, it gets harder to hold. Your containment field has to get stronger each time, and so does the code that runs it.\n\nAnd when it has no more states left to change into? Our models stop working. We need to know if Earth is ready.`);
+    $("#introBack").onclick=()=>showIntro(1);
+    $("#introNext").onclick=()=>{ S.seenIntro=true; save(); showMap(); };
   } else {
     const tiles=[
       ["desk","Your desk is the controller","Plug your Arduino into this laptop. When a level asks your equipment to do something, the lab checks it for real."],
@@ -1267,8 +1494,7 @@ function showIntro(step=0){
     ];
     v.innerHTML=`<div class="panel"><div class="dim" style="font-family:var(--mono);font-size:13px;letter-spacing:.1em">TRAINING</div><h1>How to play</h1>
       <div class="tiles">${tiles.map(t=>`<div class="tile">${t[0]==="crew"?`<div class="art crewart">${HINT_ORDER.map(k=>catSVG(k,62)).join("")}</div>`:HOW_ART[t[0]]}<h3>${t[1]}</h3><p>${t[2]}</p></div>`).join("")}</div>
-      <div class="row"><button id="introBack">← Back</button><button class="primary" id="introGo">Power on the lab →</button></div></div>`;
-    $("#introBack").onclick=()=>showIntro(1);
+      <div class="row"><button class="primary" id="introGo">Back to the lab →</button></div></div>`;
     $("#introGo").onclick=()=>{ S.seenIntro=true; save(); showMap(); };
   }
   window.scrollTo(0,0);
@@ -1324,7 +1550,8 @@ function openNotebook(levelId){
   });
 }
 $("#nbBtn").onclick=()=>openNotebook();
-$("#helpBtn").onclick=()=>showIntro(2);
+$("#helpBtn").onclick=()=>showIntro(3);
+$("#logBtn").onclick=openLog;
 $("#achBtn").onclick=()=>modal(`<h2>🏆 Achievements</h2><div class="achs">${Object.entries(ACH).map(([k,a])=>{
   const got=S.ach[k]; if(a.secret && !got) return `<div class="ach locked"><div class="ic">❔</div><div><b>Secret achievement</b><br><span class="dim">Keep exploring.</span></div></div>`;
   return `<div class="ach ${got?"":"locked"}"><div class="ic">${a.icon}</div><div><b>${a.name}</b><br><span class="dim">${a.desc}</span></div></div>`;
@@ -1335,6 +1562,8 @@ $("#setBtn").onclick=()=>modal(`<h2>⚙️ Settings</h2>
   <h3>Lab simulator</h3>
   <label style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="virt" ${S.virtual?"checked":""}> Use the lab simulator instead of the real Arduino</label>
   <p class="dim" style="font-size:13px;margin:6px 0 0">If a part breaks, or the Arduino is somewhere else, turn this on to keep going. The simulator answers like the lab's working sketch. Your real field won't light up, and you still earn RP. Turn it off when your hardware is back.</p>
+  <h3 style="margin-top:22px">Sound</h3>
+  <p style="margin-top:0">${soundButton()} <span class="dim" style="font-size:13px">Short blips in boss fights and when you unlock something.</span></p>
   <h3 style="margin-top:22px">Danger zone</h3>
   <button id="reset" style="border-color:var(--bad);color:var(--bad)">Erase all progress</button>`, (close)=>{
   let armed=false;
