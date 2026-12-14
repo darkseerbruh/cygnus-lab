@@ -336,7 +336,7 @@ function catSVG(k, size=44){
 
 // Lab status only goes up when a day is complete (the specimen is actually contained).
 // RP is the score: it goes up every time you answer or clear something.
-const STATUS = ["Offline","Online","Solid contained","Liquid contained","Gas contained","Plasma contained","???","???"];
+const STATUS = ["Offline","Online","Solid contained","Liquid contained","Gas contained","Plasma contained","Collapse contained","Horizon held"];
 
 // ---------- achievements ----------
 const ACH = {
@@ -820,20 +820,22 @@ const Device = {
     const m=line.match(/^PING(.*)$/);
     if(m) return setTimeout(()=>this.emit("PONG"+m[1]), (this.vFast||dayDone(DAYS[0])) ? 15+Math.random()*30 : 20+Math.random()*1000);
     const STATES=["SOLID","LIQUID","GAS","PLASMA","COLLAPSE","HORIZON"];
+    // Like the working sketch for the newest day reached: Day 2 knows 1 state, Day 7 knows all 6.
     const reached=Math.max(1, ...DAYS.filter(d=>dayUnlocked(d)).map(d=>d.id));
-    if(this.vMode===null) this.vMode=Math.max(0, Math.min(5, reached-2));
+    const nStates=Math.max(1, Math.min(6, reached-1));
+    if(this.vReached!==reached){ this.vReached=reached; this.vMode=nStates-1; }
     const say=(t)=>setTimeout(()=>this.emit(t), 5+Math.random()*25);
     let v;
     if(line==="FIELD?") say("FIELD:"+STATES[this.vMode]);
     else if(line==="SPEED?") say("SPEED:150");
-    else if(line==="HEAT?") say("HEAT:7");
+    else if(line==="HEAT?") say("HEAT:"+(this.vHeat||7));
     else if((v=line.match(/^TEMP:(-?\d+)/))) say(+v[1] > -200 ? "THAW" : "HOLD");
     else if((v=line.match(/^LEAK:(\d+)/))) say("SEALED:"+v[1]);
     else if((v=line.match(/^PRESSURE:(-?\d+)/))){ const p=+v[1]; say("LEVEL:"+(p<30?1:p<60?2:p<85?3:4)); }
     else if((v=line.match(/^FLARE:(\w+)/))) say("SHIELD:"+v[1]);
     else if((v=line.match(/^GRAVITY:(-?\d+)/))){ if(+v[1]>0) say("PULL:"+v[1]); }
     else if(line==="NAME?") say("NAME:"+(S.station||"Nova"));
-    else if(line==="TAP"){ this.vMode=(this.vMode+1)%STATES.length; say("MODE:"+STATES[this.vMode]); }
+    else if(line==="TAP"){ this.vMode=(this.vMode+1)%nStates; say("MODE:"+STATES[this.vMode]); }
   }
 };
 
@@ -867,6 +869,7 @@ function clearView(){ cleanup.forEach(f=>f()); cleanup=[]; }
 function rpTag(L){ return L.rpEach ? `up to +${L.xp} RP` : L.xp ? `+${L.xp} RP` : "story"; }
 
 function showMap(){
+  if(typeof beforeMap==="function") beforeMap();
   clearView();
   const v=$("#view");
   v.innerHTML = `
@@ -893,6 +896,7 @@ function showMap(){
     <div class="crewgrid">${HINT_ORDER.map(k=>`<div class="crewcard">${catSVG(k,84)}<div><b>${CREW[k].name}</b><div class="role">${CREW[k].role}</div><p style="margin:6px 0 0;font-size:15px">${CREW[k].bio}</p></div></div>`).join("")}</div>
   </div>`;
   v.querySelectorAll("[data-lv]").forEach(b=>b.onclick=()=>showLevel(b.dataset.lv));
+  if(typeof afterMap==="function") afterMap();
   window.scrollTo(0,0);
 }
 
@@ -958,7 +962,7 @@ function showLevel(id){
   v.innerHTML = levelShell(id, R.html(id,L));
   wireCommon(id);
   R.wire && R.wire(id,L);
-  if(S.done[id] && !["quiz","boss","steps","print"].includes(L.type)) $("#lvDone").innerHTML=`<div class="status good">✓ Already cleared. You can replay it anytime.</div>${continueButtons(id)}`;
+  if(S.done[id] && !["quiz","boss","boss2","seq","steps","print"].includes(L.type)) $("#lvDone").innerHTML=`<div class="status good">✓ Already cleared. You can replay it anytime.</div>${continueButtons(id)}`;
   window.scrollTo(0,0);
 }
 
@@ -1055,7 +1059,7 @@ const RENDER = {
     // Rules: +10 RP right on the first try, +5 right after a miss, nothing lost for a wrong answer, +5 bonus for every 3 in a row.
     // Clear the level with L.need right answers. Questions don't repeat until the bank runs out; misses come back later.
     // Progress saves after every answer, so he can pause and come back.
-    html:(id,L)=>`<p class="dim">Before the specimen arrives, the Director wants to be sure you know your states of matter.</p>
+    html:(id,L)=>`<p class="dim">${L.intro||"Before the specimen arrives, the Director wants to be sure you know your states of matter."}</p>
       <div class="qrules"><div><b class="g">+${L.rpRight} RP</b><span>right answer</span></div><div><b class="g">+5 RP</b><span>right on the second try</span></div><div><b class="y">+${L.rpStreak} RP</b><span>bonus for every 3 in a row</span></div><div><b>${L.need}</b><span>right answers to clear</span></div></div>
       <div id="quiz"></div>`,
     wire:(id,L)=>{
@@ -1374,6 +1378,7 @@ You'll need that tomorrow.`; logMsg(id+"-debrief","INCOMING · THE DIRECTOR",T);
 
 // ---------- end of day ----------
 function showDayComplete(dayId){
+  if(dayId>1 && typeof showDayEnd==="function") return showDayEnd(dayId);
   clearView();
   const got=Object.keys(S.ach).length;
   $("#view").innerHTML=`<div class="panel daydone">
@@ -1663,6 +1668,10 @@ function showSignIn(msg){
   $("#codeGo").onclick=go; $("#codeIn").onkeydown=e=>{ if(e.key==="Enter") go(); };
   $("#codeIn").focus();
 }
+</script>
+<!-- Days 2–7: levels, bosses, glitches and the ending live in their own file. -->
+<script src="days27.js?v=1"></script>
+<script>
 (async function boot(){
   renderHeader();
   if(PREVIEW){ startLab(); return; }
