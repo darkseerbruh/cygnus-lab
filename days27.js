@@ -102,7 +102,7 @@ document.addEventListener("click", e=>{
 // ---------- glitches: one hidden in each day. Find it, then patch it. ----------
 const GLITCHES = {
   g1:{day:2, name:"Colder than absolute zero", where:"2-4", patch:"if (t < ____) reject;", ok:v=>["-273","-273.15","−273","−273.15"].includes(v.replace(/\s/g,"")), code:v=>`if (t < ${v}) reject;`,
-      msg:"The thermometer believes impossible things. Patch it.", wrong:"Hint: what's the coldest anything can ever be? You learned it on Day 1."},
+      msg:"The thermometer believes impossible things. Patch it.", wrong:"Hint: what's the coldest anything can ever be? It has a name: absolute zero."},
   g2:{day:3, name:"Negative particles", where:"3-3", patch:"if (count ____ 0) count--;", ok:v=>v.trim()===">"||v.trim()==="!=", code:v=>`if (count ${v.trim()} 0) count--;`,
       msg:"Unknown particle. Not Astrophage. We checked. You can't have fewer than zero of anything.", wrong:"Hint: only count down if there's something left to count."},
   g3:{day:4, name:"Message flood", where:"4-4", patch:"if (now - lastReading >= ____) send();", ok:v=>{ const n=+v; return n>=10&&n<=1000; }, code:v=>`if (now - lastReading >= ${+v}) send();`,
@@ -1198,7 +1198,7 @@ Big ones are different. The first one anyone ever confirmed is called Cygnus X-1
       "Cookie points at the command you got wrong in the fight log.",
       "Every spell you need, you already cast.",
       "Check the Serial Monitor! Which one didn't answer? THEN pets! SHAW!",
-      "PING was Day 1 (Echo Protocol). TEMP was Day 2 (The Thaw). LEAK was Day 3 (The Leak). PRESSURE was Day 4 (Pressure Spike). FLARE was Day 5 (Solar Flare). GRAVITY was Day 6 (Collapse). Every one of those levels shows the code when you lose. ok bye"]},
+      "PING was Day 1 (Echo Protocol). TEMP was Day 2 (The Thaw). LEAK was Day 3 (The Leak). PRESSURE was Day 4 (Pressure Spike). FLARE was Day 5 (Solar Flare). GRAVITY was Day 6 (Collapse). Each boss shows its code when you lose, and Echo Protocol has the PING code. ok bye"]},
   "7-4": {title:"The Final Transmission", type:"finale", xp:0},
   "7-S": stretchLevel("Your Own Field", "7-4", "FROM · ALL FOUR CATS", "The crew has seen every field in the book. They want one that isn't in the book.",
     "Invent a seventh state. Give it a name, add it to STATES, and design its pattern with setArc and setCore. Nobody can check this one but you.", `const char* STATES[] = {"SOLID", "LIQUID", "GAS", "PLASMA", "COLLAPSE", "HORIZON", "?????"};
