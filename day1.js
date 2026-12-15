@@ -318,7 +318,7 @@ connectRow=function(){
     if(!b) return;
     const sync=()=>syncConnect(b);
     sync();
-    b.onclick=async()=>{ m.textContent=""; try{ await Device.connect(); }catch(e){ if(e.name!=="NotFoundError"){ m.textContent=/open|busy|access/i.test(e.message)?"The port is busy. Close the Serial Monitor in Arduino IDE, then try again.":e.message; if(CUR&&LEVELS[CUR].hintsAfterFail) openHints(CUR); } } sync(); };
+    b.onclick=async()=>{ m.textContent=""; try{ await Device.connect(); BOARD.busy=false; BOARD.known=true; BOARD.plugged=true; renderHeader(); }catch(e){ if(e.name!=="NotFoundError"){ const busy=/open|busy|access/i.test(e.message); if(busy){ BOARD.busy=true; boardScan(); } m.style.color=busy?"#ffb347":""; m.textContent=busy?"The cable is busy. Close the Serial Monitor in Arduino IDE, then click Link to board again.":e.message; if(CUR&&LEVELS[CUR].hintsAfterFail) openHints(CUR); } } sync(); };
     d.onclick=async()=>{ await Device.disconnect(); sync(); };
   });
   return `<div class="row"><button class="primary" id="${id}" data-cn>🔌 Link to board</button><button id="${id}d">Unlink</button></div>
@@ -326,8 +326,23 @@ connectRow=function(){
   <div id="${id}m" style="color:var(--bad);margin-top:6px"></div>`;
 };
 { const os=syncConnect; syncConnect=function(b){ os(b); b.textContent = Device.connected ? (Device.virtual ? "✓ Linked to simulator" : "✓ Linked") : "🔌 Link to board"; }; }
+// ---------- board light: four states. Chrome only reports plug/unplug for a board this website was given once. ----------
+const BOARD={known:false, plugged:false, busy:false};
+function boardState(){
+  if(Device.connected) return Device.virtual?["linked","Linked to simulator"]:["linked","Linked to board"];
+  if(BOARD.busy && (BOARD.plugged||!BOARD.known)) return ["busy","Cable busy · close Serial Monitor"];
+  if(!BOARD.known) return ["plugged","Not linked to board"];
+  return BOARD.plugged ? ["plugged","Plugged in · not linked"] : ["unplugged","Board unplugged"];
+}
+async function boardScan(){ if(!navigator.serial) return; try{ const ps=await navigator.serial.getPorts(); BOARD.known = BOARD.known || ps.length>0; BOARD.plugged = ps.length>0; if(!BOARD.plugged) BOARD.busy=false; }catch(e){} renderHeader(); }
+if(navigator.serial){ navigator.serial.addEventListener("connect",boardScan); navigator.serial.addEventListener("disconnect",()=>setTimeout(boardScan,50)); setTimeout(boardScan,0); }
 { const orh=renderHeader; renderHeader=function(){ orh(); const p=$("#devPill"); if(!p) return;
-    p.innerHTML = '<span class="dot"></span>' + esc(Device.connected ? (Device.virtual?"Linked to simulator":"Linked to board") : "Not linked to board"); }; }
+    const [k,t]=boardState(); p.className="pill bstate "+k; p.innerHTML='<span class="dot"></span>'+esc(t); }; }
+document.head.insertAdjacentHTML("beforeend",`<style>
+#devPill.bstate.linked{border-color:#b2f16a;color:#b2f16a}#devPill.bstate.linked .dot{background:#b2f16a;box-shadow:0 0 6px #b2f16a;animation:none}
+#devPill.bstate.busy{border-color:#ffb347;color:#ffb347}#devPill.bstate.busy .dot{background:#ffb347;box-shadow:0 0 6px #ffb347;animation:none}
+#devPill.bstate.unplugged{color:#9a93b8}#devPill.bstate.unplugged .dot{background:#6d6690;box-shadow:none;animation:none}
+</style>`);
 
 // ---------- saving: every step is saved as you go, and the header says so ----------
 { const st=stepper; stepper=function(el, pages, finish, startAt=0, onPage){
