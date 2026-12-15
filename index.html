@@ -757,7 +757,7 @@ var Cloud = {
   }
 };
 addEventListener("online",()=>{ if(Cloud.code && Cloud.state==="off") Cloud.push(); });
-const IS_MAC = /Mac|iPhone|iPad/.test(navigator.userAgentData?.platform || navigator.platform || navigator.userAgent);
+const IS_MAC = /mac|iphone|ipad/i.test(navigator.userAgentData?.platform || navigator.platform || navigator.userAgent);
 const MOD = IS_MAC ? "⌘ Cmd" : "Ctrl";
 
 function dayDone(d){ return d.levels && d.levels.every(l=>S.done[l]); }
@@ -1992,6 +1992,7 @@ function showSignIn(msg){
 <script src="days27.js?v=10"></script>
 <!-- Tester mode: only switches on for the grown-up's test code. -->
 <script src="tester.js?v=10"></script>
+<script src="day1.js?v=1"></script>
 <script>
 (async function boot(){
   renderHeader();
