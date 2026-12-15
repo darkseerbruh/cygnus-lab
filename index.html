@@ -42,10 +42,17 @@ header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:s
 h1,h2,h3{margin:.2em 0 .5em;line-height:1.2}
 h1{font-size:30px} h2{font-size:22px} h3{font-size:17px;color:var(--cyan)}
 .dim{color:var(--dim)}
-.transmission{border-left:3px solid var(--pink);padding:4px 0 4px 16px;margin:14px 0;white-space:pre-line}
-.transmission .loc{font-family:var(--mono);font-size:12px;color:var(--dim);letter-spacing:.08em;margin:-2px 0 8px}
-.transmission .sign{margin-top:10px;font-style:italic}
-.transmission .from{font-family:var(--mono);font-size:13px;color:var(--pink);letter-spacing:.1em;margin-bottom:6px}
+.transmission{border:1px solid #4a3a8a;border-radius:16px;background:linear-gradient(#1a1145,#120b33);margin:14px 0;padding:0 16px 14px;white-space:pre-line;overflow:hidden;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+.transmission .from{display:flex;align-items:center;gap:12px;margin:0 -16px 12px;padding:10px 16px;border-bottom:1px solid #3b2a78;background:rgba(255,95,210,.06);font:700 13px var(--mono);color:var(--pink);letter-spacing:.08em;white-space:normal}
+.transmission .from:before{content:"✉️";flex:none;width:36px;height:36px;border-radius:50%;background:var(--pink);display:grid;place-items:center;font-size:18px;letter-spacing:0}
+.transmission .loc{font-size:13px;color:var(--dim);margin:-6px 0 8px}
+.transmission .sign{margin-top:12px;font-style:italic;color:var(--dim)}
+.transmission .mh{display:flex;gap:12px;align-items:center;margin:0 -16px 0;padding:12px 16px;border-bottom:1px solid #3b2a78;background:rgba(255,95,210,.06);white-space:normal}
+.transmission .mh .env{flex:none;width:40px;height:40px;border-radius:50%;background:var(--pink);display:grid;place-items:center;font-size:20px}
+.transmission .mh .who{flex:1;min-width:0;line-height:1.3}.transmission .mh .who b{display:block;font-size:16px}.transmission .mh .who span{font-size:13px;color:var(--dim)}
+.transmission .mh .when{font-size:13px;color:var(--dim);white-space:nowrap;align-self:flex-start;margin-top:2px}
+.transmission .subj{font-weight:800;font-size:17px;margin:12px 0 0;white-space:normal}
+.transmission .mbody{margin-top:10px}
 pre.code{background:#08021a;border:1px solid var(--line);border-radius:12px;padding:14px;overflow:auto;font:14px/1.5 var(--mono);color:#cfe9ff;position:relative}
 .codewrap{position:relative}
 .codewrap button{position:absolute;top:8px;right:8px}
@@ -289,6 +296,33 @@ ol.acts{list-style:none;padding:0;margin:12px 0 0;display:grid;gap:10px}
 #menuPop span{display:flex;flex-direction:column;font-size:13px;color:var(--dim)}
 #menuPop span b{font-size:15px;color:#fff}
 body:not(.inlevel) #devPill{display:none}
+/* layout rules L1–L6 */
+.kick{font:600 13px var(--mono);letter-spacing:.1em;color:var(--dim)}
+.g4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;align-items:start;margin-top:14px}
+.g4 .main{grid-column:span 3;min-width:0}.g4 .main .transmission{margin:0}.g4 .side{grid-column:span 1;display:grid;gap:10px;min-width:0}
+@media(max-width:520px){.g4 .main,.g4 .side{grid-column:1/-1}}
+.side h3{margin:0 0 2px;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
+.earn{background:#0f0628;border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:14px;line-height:1.3;color:var(--text)}
+.earn .lbl{display:block;font:700 11px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--dim);margin-bottom:6px}
+.earn .gold{display:block;color:#ffdc42;font-size:24px;font-weight:800}
+.earn.tap{display:block;width:100%;text-align:left;text-transform:none;letter-spacing:0;font-weight:400;min-height:0;box-shadow:none;cursor:pointer}
+.earn.tap:hover,.earn.tap:focus-visible{border-color:var(--cyan)}
+.earn .r{display:flex;align-items:center;gap:8px}.earn .r i{font-style:normal;font-size:22px;flex:none}.earn .r b{flex:1;min-width:0;color:#fff;font-size:15px}
+.earn.miss{border-color:#ff8a8a}.earn.miss .r b{color:#ff8a8a}
+.earn .ar{flex:none;width:26px;height:26px;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center;font-size:18px;font-weight:800;color:var(--cyan)}
+.navrow{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-top:22px;padding-top:16px;border-top:1px solid var(--line)}
+.navrow>button:last-child,.navrow>span:last-child{margin-left:auto}
+.daydone .navrow .primary,.closeout .navrow .primary{font-size:18px;padding:14px 22px}
+.modal .panel:has(.navrow)>.row:last-child{display:none}
+.modal .navrow{margin-top:14px}
+.pop .big{font-size:48px;line-height:1;margin-top:8px}.pop h2{margin:8px 0 4px}.pop p{margin:6px 0}
+.lockbtn{display:flex;flex-direction:column;align-items:flex-end;gap:2px;cursor:not-allowed}
+.lockbtn:disabled{opacity:1}.lockbtn .t{opacity:.5}.lockbtn small{font-size:13px;color:#ffdc42;text-transform:none;letter-spacing:0;font-weight:600}
+.steps{margin:14px 0 12px;padding-left:22px}.steps li{margin:6px 0}
+.ed{width:100%;box-sizing:border-box;min-height:260px;background:#07031a;border:1px solid var(--line);border-radius:12px;padding:12px 14px;color:#e8eaf6;font:14px/1.5 var(--mono);resize:vertical}
+.ed:focus{outline:2px solid var(--cyan)}
+.saverow{display:flex;gap:12px;align-items:center;margin-top:10px;flex-wrap:wrap}
+.saved{color:var(--good);font-weight:700}
 /* map */
 .mappanel{padding-top:18px}
 .bignext{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;font-size:clamp(20px,3.6vw,28px);padding:16px 20px;border-radius:16px;text-align:left}
@@ -660,6 +694,15 @@ const GLOSSARY = [
 const SAVE_KEY = "cygnus-save-v1";
 // Every Director message opens with a location line and closes with a sign-off.
 const DIR_LOC = `<div class="loc">Location: unknown</div>`;
+// The mail look for Director messages (layout rule L7).
+// "COCOA BEAN · LAB MANAGER · LEVEL 2-3" → {name:"Cocoa Bean", sub:"Lab Manager · Level 2-3"}
+function senderOf(f){ const tc=x=>x.toLowerCase().replace(/(^|\s)\S/g,c=>c.toUpperCase());
+  const parts=String(f||"").split(" · ").filter(x=>!/^(INCOMING|FROM|⚠ ALERT|ALERT)$/.test(x.trim()));
+  return {name:tc(parts[0]||"The Director"), sub:parts.slice(1).map(tc).join(" · ")}; }
+function mailHTML(text, o={}){
+  const to = S.station ? `to Field Station ${esc(S.station)}` : "to the lab";
+  return `<div class="transmission"><div class="mh"><div class="env">✉️</div><div class="who"><b>${esc(o.from||"The Director")}</b><span>${o.sub!=null?esc(o.sub):to}${o.sub!=null||o.locHtml?"":" · "+esc((o.loc||"Location: unknown").replace(/^Location: /,"location "))}</span></div>${o.when?`<div class="when">${esc(o.when)}</div>`:""}</div>${o.locHtml?`<div class="loc" style="margin:10px 0 0">${o.locHtml}</div>`:""}${o.subject?`<div class="subj">${esc(o.subject)}</div>`:""}<div class="mbody">${o.raw?text:esc(text)}</div><div class="sign">— ${esc(o.from||"The Director")}</div></div>`;
+}
 const DIR_SIGN = `<div class="sign">— The Director</div>`;
 let S = load();
 const PREVIEW = (()=>{ try{ return window.self!==window.top; }catch(e){ return true; } })();
@@ -716,8 +759,13 @@ const MOD = IS_MAC ? "⌘ Cmd" : "Ctrl";
 function dayDone(d){ return d.levels && d.levels.every(l=>S.done[l]); }
 // A day opens as soon as the day before it is finished (no calendar dates), so Morgan can
 // catch up after a busy day or do two in a row.
-function dayUnlocked(d){ const i=DAYS.indexOf(d); return !!d.levels && (i===0 || dayDone(DAYS[i-1])); }
-function currentDay(){ return DAYS.find(d=>d.levels && !dayDone(d)) || DAYS[0]; }
+// A day needs its lab closeout (code saved to the notebook) before the next one opens.
+// Older saves that already started a later day count as closed.
+function dayClosed(d){ const i=DAYS.indexOf(d); return d.id>=7 || !!(S.closed||{})[d.id] || DAYS.slice(i+1).some(x=>x.levels && x.levels.some(l=>S.done[l])); }
+function pendingCloseout(){ return DAYS.find(d=>d.levels && dayDone(d) && !dayClosed(d)) || null; }
+function dayUnlocked(d){ const i=DAYS.indexOf(d); return !!d.levels && (i===0 || (dayDone(DAYS[i-1]) && dayClosed(DAYS[i-1]))); }
+function currentDay(){ return HOLD_DAY || pendingCloseout() || DAYS.find(d=>d.levels && !dayDone(d)) || DAYS[0]; }
+let HOLD_DAY=null;   // the header stays on a finished day through its day-end and closeout pages
 function labStatus(){
   let n=0; for(const d of DAYS){ if(d.levels && dayDone(d)) n++; else break; }
   if(n===0) return Object.keys(S.done).length ? "Booting up" : STATUS[0];
@@ -739,7 +787,7 @@ function addRP(n){
 function firstRP(n){
   modal(`<div class="celebrate"><div class="burst">+${n} RP</div>
     <h2>Your first Research Points!</h2>
-    <p>Research Points (RP) are your lab's score. Your total shows on the lab map, under Badges.</p>
+    <p>Research Points (RP) are your lab's score. Your total shows on the lab map, under Achievements.</p>
     <div class="rpways">
       <div><b>+10</b><span>each briefing question you get right (+5 if you get it on the second try)</span></div>
       <div><b>+40 to +80</b><span>each level you clear (the amount is on the level's button)</span></div>
@@ -813,7 +861,7 @@ function openLog(){
   const items=Object.values(S.tlog||{}).sort((a,b)=>a.at-b.at);
   const when=t=>new Date(t).toLocaleString([], {weekday:"short", month:"short", day:"numeric", hour:"numeric", minute:"2-digit"});
   modal(`<h2>📡 Transmission log</h2><p class="dim" style="margin-top:0">Every message the lab has received, oldest first.</p>
-    ${items.length ? items.map(m=>`<div class="transmission"><div class="from">${esc(m.from)}</div><div class="loc">Received ${esc(when(m.at))}</div>${esc(m.text)}</div>`).join("") : "<p>Nothing yet.</p>"}`);
+    ${items.length ? items.map(m=>`${(f=>mailHTML(m.text,{from:f.name, sub:f.sub, when:when(m.at)}))(senderOf(m.from))}`).join("") : "<p>Nothing yet.</p>"}`);
   const r=document.querySelector("#modalRoot .panel"); if(r) r.scrollTop=r.scrollHeight;
 }
 
@@ -854,7 +902,7 @@ function renderHeader(){
   $("#rankName").textContent=labStatus();
   $("#xpNum").textContent = `${S.xp}`;
   const d=currentDay(); const n=d.levels.filter(l=>S.done[l]).length;
-  const all=DAYS.filter(x=>x.levels).every(dayDone);
+  const all=!HOLD_DAY && !pendingCloseout() && DAYS.filter(x=>x.levels).every(dayDone);
   $("#todayLbl").textContent = all ? "Every day contained" : `${d.tag.split(" · ")[0]} · ${n} of ${d.levels.length} levels done`;
   $("#xpFill").style.width = (100*n/d.levels.length)+"%";
   const p=$("#devPill");
@@ -1005,7 +1053,7 @@ function connectRow(){
 //  VIEWS
 // =========================================================
 let cleanup = [];
-function clearView(){ cleanup.forEach(f=>f()); cleanup=[]; document.body.classList.remove("inlevel"); }
+function clearView(){ cleanup.forEach(f=>f()); cleanup=[]; document.body.classList.remove("inlevel"); HOLD_DAY=null; }
 function rpTag(L){ return L.rpEach ? `up to +${L.xp} RP` : L.xp ? `+${L.xp} RP` : "story"; }
 
 // The map, best-practices list 9: one big Continue, today's day on top, finished and locked days folded into one line each.
@@ -1027,13 +1075,14 @@ function openMsg(k){ const m=(S.tlog||{})[k]; if(!m) return;
   S.read=S.read||{}; S.read[k]=1; save();
   const b=document.querySelector(`[data-msg="${CSS.escape(k)}"]`); if(b) b.classList.remove("unread");
   const n=Object.keys(S.tlog).filter(x=>!S.read[x]).length, c=document.querySelector(".tile.msg .cnt"); if(c) c.textContent = n?`${n} new`:`${Object.keys(S.tlog).length} messages`;
-  modal(`<div class="transmission"><div class="from">${esc(m.from)}</div><div class="loc">Received ${esc(new Date(m.at).toLocaleString([], {weekday:"short", month:"short", day:"numeric", hour:"numeric", minute:"2-digit"}))}</div>${esc(m.text)}</div>`); }
+  const f=senderOf(m.from); modal(mailHTML(m.text,{from:f.name, sub:f.sub, when:new Date(m.at).toLocaleString([], {weekday:"short", month:"short", day:"numeric", hour:"numeric", minute:"2-digit"})})); }
 function showMap(){
   if(typeof beforeMap==="function") beforeMap();
   clearView();
   const v=$("#view");
   const nid=nextLevelId();
-  const ci=DAYS.findIndex(d=>!d.levels || !dayDone(d));   // today's day; -1 when every day is done
+  const pend=pendingCloseout();
+  const ci=pend ? DAYS.indexOf(pend) : DAYS.findIndex(d=>!d.levels || !dayDone(d));   // today's day; -1 when every day is done
   const cur=ci<0 ? null : DAYS[ci];
   const dn=d=>d.tag.split(" · ")[0];
   const stops=DAYS.map((d,i)=>{ const k = ci<0||i<ci ? "done" : i===ci ? "cur" : "lock";
@@ -1041,7 +1090,9 @@ function showMap(){
     return `<button class="st ${k}" data-day="${i}" title="${tip}" ${k==="lock"?"disabled":""}><i>${k==="done"?"✓":d.id}</i>${k==="cur"?"TODAY":dn(d)}<em>${d.name}</em></button>`; }).join("");
   const fill = (ci<0 ? 1 : ci/(DAYS.length-1))*86;
   let card;
-  if(cur && cur.levels && nid) card=`<div class="world today"><div class="num">${cur.tag.toUpperCase()}</div><h2>${cur.name}</h2><p class="dim">${cur.blurb}</p>
+  if(pend) card=`<div class="world today"><div class="num">${pend.tag.toUpperCase()}</div><h2>${pend.name}</h2><p class="dim">Every level done. One step left: save today's code to open ${DAYS[ci+1]?DAYS[ci+1].tag.split(" · ")[0]:"the next day"}.</p>
+      <div id="nextCard"><button class="primary bignext" id="coBtn"><small>Keep going</small>Lab closeout · save your code →</button></div>${levelsHTML(pend)}</div>`;
+  else if(cur && cur.levels && nid) card=`<div class="world today"><div class="num">${cur.tag.toUpperCase()}</div><h2>${cur.name}</h2><p class="dim">${cur.blurb}</p>
       <div id="nextCard"><button class="primary bignext" id="nextBtn"><small>${S.done[DAYS[0].levels[0]]?"Keep going":"Start here"}</small>${nid} · ${LEVELS[nid].title} →</button></div>${levelsHTML(cur)}</div>`;
   else if(cur) card=`<div class="world today"><div class="num">${cur.tag.toUpperCase()}</div><h2>${cur.name}</h2><p class="dim">${cur.blurb}</p><div id="nextCard"><p>This day arrives soon. Check back tomorrow.</p></div></div>`;
   else card=`<div class="world today"><div class="num">ALL 7 DAYS</div><h2>Every day contained</h2><p class="dim">Tap any day above to replay it, or make something of your own.</p>
@@ -1058,9 +1109,9 @@ function showMap(){
     <div class="tile msg"><h3><span>📡 Inbox</span><span class="cnt">${unread?`${unread} new`:msgs.length?`${msgs.length} messages`:""}</span></h3>
       ${msgs.length?`<ul class="ilist inbox">${msgs.map(([k,m])=>`<li><button data-msg="${esc(k)}" class="${S.read[k]?"":"unread"}"><span class="top"><span class="from">${esc(m.from)}</span><span class="when">${shortWhen(m.at)}</span></span><span class="prev">${esc(m.text)}</span></button></li>`).join("")}</ul>`
         :`<p class="dim">Nothing yet. The lab will write to you soon.</p>`}</div>
-    <div class="tile"><h3><span>🏆 Badges</span><span class="cnt">${got.length} of ${Object.keys(ACH).length} · ${S.xp||0} RP</span></h3>
+    <div class="tile"><h3><span>🏆 Achievements</span><span class="cnt">${got.length} of ${Object.keys(ACH).length} · ${S.xp||0} RP</span></h3>
       ${got.length?`<ul class="ilist">${got.map(k=>`<li><div class="ach-row" title="${esc(ACH[k].desc)}"><span class="ic">${ACH[k].icon}</span><span><b>${esc(ACH[k].name)}</b><span class="d">${esc(ACH[k].desc.replace(/ \((Secret|Stretch)\)$/,""))}</span></span></div></li>`).join("")}</ul>`:`<p class="dim">None yet. Your first one is close.</p>`}
-      <button class="small" id="achBtn">See all ${Object.keys(ACH).length} badges</button></div>
+      <button class="small" id="achBtn">See all ${Object.keys(ACH).length} achievements</button></div>
     <div class="tile"><h3><span>🐛 Glitch log</span><span class="cnt" id="glN">${Object.keys(S.glitches||{}).length} of ${GLITCH_TOTAL} found</span></h3>
       <ul class="ilist" id="glList"></ul><button class="small" id="glBtn">Open the glitch log</button></div>
   </div></div>`;
@@ -1069,6 +1120,7 @@ function showMap(){
     modal(`<div class="num" style="font:600 13px var(--mono);color:var(--pink);letter-spacing:.1em">${d.tag.toUpperCase()} · REPLAY</div><h2 style="margin-top:2px">${d.name}</h2>${levelsHTML(d)}`,
       close=>document.querySelectorAll("#modalRoot [data-lv]").forEach(x=>x.onclick=()=>{ close(); showLevel(x.dataset.lv); })); });
   if($("#nextBtn")) $("#nextBtn").onclick=()=>showLevel(nid);
+  if($("#coBtn")) $("#coBtn").onclick=()=>showCloseout(pend.id);
   if($("#flBtn")) $("#flBtn").onclick=showFreeLab;
   v.querySelectorAll("[data-msg]").forEach(b=>b.onclick=()=>openMsg(b.dataset.msg));
   $("#achBtn").onclick=openAch;
@@ -1134,6 +1186,8 @@ function markDone(id, msg){
 let CUR=null;
 function showLevel(id){
   clearView(); CUR=id; document.body.classList.add("inlevel");
+  { const d=DAYS.find(d=>d.levels && d.levels[0]===id); S.dayStart=S.dayStart||{};
+    if(d && !S.done[id] && !S.dayStart[d.id]){ S.dayStart[d.id]={xp:S.xp, ach:Object.keys(S.ach)}; save(); } }
   const L=LEVELS[id]; const v=$("#view");
   const R = RENDER[L.type];
   v.innerHTML = levelShell(id, R.html(id,L));
@@ -1239,7 +1293,7 @@ function ideArt(kind){
 // ---------- level renderers ----------
 const RENDER = {
   story:{
-    html:(id,L)=>`<div class="transmission"><div class="from">INCOMING · ${L.from}</div>${DIR_LOC}${esc(L.text)}${DIR_SIGN}</div>
+    html:(id,L)=>`${mailHTML(L.text,{from:senderOf(L.from).name})}
       <div class="row"><button class="primary" id="enterLab">Enter the Lab →</button></div>`,
     wire:(id,L)=>{
       logMsg(id, L.from, L.text);
@@ -1457,7 +1511,7 @@ const RENDER = {
       cleanup.push(off, ()=>{ running=false; });
 
       const BRIEF="The specimen is close enough now to scramble our signals. We don't know how it's doing that. A signal storm is about to hit the lab. Every instrument has to stay in contact through it. If your Arduino loses contact, we lose control of the specimen when it arrives tomorrow.";
-      const brief=()=>{ logMsg(id+"-brief","⚠ ALERT · THE DIRECTOR",BRIEF); area.innerHTML=`<div class="transmission"><div class="from">⚠ ALERT · THE DIRECTOR</div>${DIR_LOC}${BRIEF}${DIR_SIGN}</div>
+      const brief=()=>{ logMsg(id+"-brief","⚠ ALERT · THE DIRECTOR",BRIEF); area.innerHTML=`${mailHTML(BRIEF,{raw:true, when:"⚠ Alert"})}
         <h2>How the fight works</h2>
         <div class="howfight">
           <div><b>1</b><span>The lab fires a <code>PING</code> with a random number at your Arduino.</span></div>
@@ -1531,7 +1585,7 @@ Something in your code is making the Arduino wait. Find it, fix it, upload the n
 Here's what you just figured out. delay() freezes the whole Arduino. While it's frozen, it can't hear anything. millis() lets your Arduino keep checking the clock while it does other things, so it never stops listening.
 
 You'll need that tomorrow.`; logMsg(id+"-debrief","INCOMING · THE DIRECTOR",T);
-        area.innerHTML=`<div class="transmission"><div class="from">INCOMING · THE DIRECTOR</div>${DIR_LOC}${T}${DIR_SIGN}</div>
+        area.innerHTML=`${mailHTML(T,{raw:true})}
         <div class="row"><button class="primary" id="endDay">Continue →</button></div>`;
         $("#endDay").onclick=()=>showDayComplete(1); window.scrollTo(0,0); };
 
@@ -1539,7 +1593,7 @@ You'll need that tomorrow.`; logMsg(id+"-debrief","INCOMING · THE DIRECTOR",T);
     }},
   stretch:{
     html:(id,L)=>`<p><b>Optional.</b> Nothing depends on this one. It's here if you want more.</p>
-      <div class="transmission"><div class="from">FROM · COCOA BEAN · LAB MANAGER</div>Every instrument in this lab has a name tag. Yours doesn't. Frankly it's embarrassing for all of us.</div>
+      ${mailHTML("Every instrument in this lab has a name tag. Yours doesn't. Frankly it's embarrassing for all of us.",{from:"Cocoa Bean", sub:"Lab Manager"})}
       <p class="action">Teach your board a new word. When the lab sends <code>NAME?</code>, your board answers <code>NAME:</code> and then a name, like <code>NAME:${esc(S.station||"Nova")}</code>.</p>
       <p class="dim">You already know everything you need from Echo Protocol. Keep PING working too.</p>
       ${acts([["Upload your code, then connect",connectRow()],["Ask for its name",`<div class="row"><button id="nameBtn" data-main>🏷️ Ask for its name</button></div>
@@ -1566,33 +1620,75 @@ You'll need that tomorrow.`; logMsg(id+"-debrief","INCOMING · THE DIRECTOR",T);
 };
 
 // ---------- end of day ----------
-function showDayComplete(dayId){
-  if(dayId>1 && typeof showDayEnd==="function") return showDayEnd(dayId);
-  clearView();
-  const got=Object.keys(S.ach).length;
-  $("#view").innerHTML=`<div class="panel daydone">
-    <div class="dim" style="font-family:var(--mono);font-size:13px;letter-spacing:.1em">DAY ${dayId} COMPLETE</div>
-    <h1 class="bigalert" style="margin-top:10px">Lab status: <span class="statusword">${STATUS[dayId]}</span></h1>
-    <div class="daystats"><div><b>${S.xp}</b><span>Research Points</span></div><div><b>${got}</b><span>achievements</span></div><div><b>${Object.values(S.hints).reduce((a,b)=>a+b,0)}</b><span>times the crew helped</span></div></div>
-    <div class="transmission"><div class="from">INCOMING · THE DIRECTOR</div>${DIR_LOC}The lab is online. Your Arduino talks, listens, and doesn't freeze under pressure. Your crew is... present.
+const DAY1_END=`The lab is online. Your Arduino talks, listens, and doesn't freeze under pressure. Your crew is... present.
 
 The specimen arrives tomorrow. It will be frozen solid when it gets here, colder than almost anything in the universe. It won't stay that way for long. Tomorrow you build the containment cage.
 
 One more thing. The lab was built in a hurry. Some of its systems believe impossible things. There's one hiding somewhere each day. If you catch one, you're allowed to fix it. I'd consider it a personal favour.
 
-Get some sleep, ${PLAYER}.${DIR_SIGN}</div>
-    ${dayId>=2?`<div class="row"><button id="dcShow">🌟 Show the lab to someone</button><span class="dim" style="font-size:14px">15 seconds, full screen. Call someone over first.</span></div>`:""}
-    ${DAYS[dayId-1].stretch && !S.done[DAYS[dayId-1].stretch] ? `<div class="nextday" style="border-color:#ffdc42"><div><b style="color:#ffdc42">★ Stretch challenge open</b><p class="dim" style="margin:0">${esc(LEVELS[DAYS[dayId-1].stretch].title)}, on the lab map. Optional.</p></div></div>`:""}
-    <div class="nextday">${stateArt("solid")}<div><div class="dim" style="font-family:var(--mono);font-size:13px">DAY 2 · STATE 1</div><h2 style="margin:.1em 0">Solid</h2><p class="dim" style="margin:0">The specimen arrives, frozen solid. Then it starts to change.</p></div></div>
-    <div class="panel" style="margin:18px 0 0;padding:16px 18px;border-color:var(--warn);text-align:left">
-      <b>📓 Before you log off: save today's sketch</b><br>
-      <span class="dim">Copy your code from Arduino IDE into the Lab Notebook. Tomorrow it'll be waiting for you, even on a different computer.</span>
-      <div class="row"><button class="primary" id="dcNb">Open Lab Notebook</button></div></div>
-    <div class="row"><button id="dcMap">Back to lab map</button></div></div>`;
-  $("#dcNb").onclick=()=>openNotebook("Day "+dayId);
-  if($("#dcShow")) $("#dcShow").onclick=showOff;
-  const end=$(".daydone .transmission"); if(end) logMsg("day"+dayId+"-end","INCOMING · THE DIRECTOR",end.innerText.replace(/^INCOMING · THE DIRECTOR\s*/,""));
-  $("#dcMap").onclick=showMap; window.scrollTo(0,0);
+Get some sleep, {PLAYER}.`;
+function showDayComplete(dayId){
+  if(dayId>1 && typeof showDayEnd==="function") return showDayEnd(dayId);
+  renderDayEnd(1, {text:DAY1_END.replace("{PLAYER}", PLAYER)});
+}
+// Day N complete: celebration only (rules L1–L5). Main column: the Director's mail. Rail: what you earned today.
+function renderDayEnd(dayId, letter){
+  clearView(); HOLD_DAY=DAYS[dayId-1]; renderHeader();
+  const D=DAYS[dayId-1], boss=D.levels[D.levels.length-1], snap=(S.dayStart||{})[dayId];
+  const rp = snap ? Math.max(0,S.xp-snap.xp) : D.levels.reduce((a,id)=>a+(LEVELS[id].xp||0),0);
+  const newAch = snap ? Object.keys(S.ach).filter(k=>ACH[k] && !snap.ach.includes(k)).sort((a,b)=>S.ach[b]-S.ach[a]) : [];
+  const medal=(S.medals||{})[boss];
+  const gid = typeof GLITCHES!=="undefined" && Object.keys(GLITCHES).find(k=>GLITCHES[k].day===dayId);
+  const missed = gid && !(S.glitches||{})[gid];
+  const bossName=LEVELS[boss].title.replace(/^(FINAL )?BOSS: /,"");
+  const cap=w=>w[0].toUpperCase()+w.slice(1);
+  const tile=(id,cls,lbl,icon,name)=>`<button class="earn tap ${cls}" id="${id}"><span class="lbl">${lbl}</span><span class="r"><i>${icon}</i><b>${name}</b><span class="ar" aria-hidden="true">›</span></span></button>`;
+  $("#view").innerHTML=`<div class="panel daydone">
+    <div class="kick">DAY ${dayId} COMPLETE</div>
+    <h1 class="bigalert" style="margin-top:10px">Lab status: <span class="statusword">${STATUS[dayId]}</span></h1>
+    <div class="g4"><div class="main">${mailHTML(T(letter.text), {loc:letter.loc, when:"Tonight", subject:STATUS[dayId]})}</div>
+      <div class="side"><h3>Today you earned</h3>
+        <div class="earn"><span class="lbl">Research Points</span><span class="gold">+${rp}</span>today</div>
+        ${newAch.length?tile("tAch","","Achievement unlocked",ACH[newAch[0]].icon,esc(ACH[newAch[0]].name)+(newAch.length>1?` <span class="dim">+${newAch.length-1}</span>`:"")):""}
+        ${medal?tile("tMed","","Boss medal",MEDAL_ICON[medal],`${cap(medal)} on ${esc(bossName)}`):""}
+        ${missed?tile("tGl","miss","Glitch hunt","🐛","1 glitch missed"):""}
+      </div></div>
+    <div class="navrow"><button id="dcMap">← Back to lab map</button><button class="primary" id="dcNext">Continue: close out the lab →</button></div></div>`;
+  logMsg("day"+dayId+"-end","THE DIRECTOR · DAY "+dayId,T(letter.text)); save();
+  toast("✓ Progress saved","");
+  const pop=(html,btn,go)=>modal(html+`<div class="navrow"><button data-x>Close</button><button class="primary" data-go>${btn}</button></div>`, close=>{
+    document.querySelector("#modalRoot [data-x]").onclick=close; document.querySelector("#modalRoot [data-go]").onclick=()=>{ close(); go(); }; });
+  if($("#tAch")) $("#tAch").onclick=()=>pop(`<div class="pop"><div class="kick">ACHIEVEMENT UNLOCKED</div>${newAch.map(k=>`<div class="big">${ACH[k].icon}</div><h2>${esc(ACH[k].name)}</h2><p>${esc(ACH[k].desc.replace(/ \((Secret|Stretch)\)$/,""))}</p>`).join("")}<p class="dim">You have ${Object.keys(S.ach).filter(k=>ACH[k]).length} of ${Object.keys(ACH).length} achievements.</p></div>`,"View all achievements",openAch);
+  if($("#tMed")) $("#tMed").onclick=()=>pop(`<div class="pop"><div class="kick">BOSS MEDAL</div><div class="big">${MEDAL_ICON[medal]}</div><h2>${cap(medal)} on ${esc(bossName)}</h2><p>Every boss fight gives a medal: 🥉 bronze, 🥈 silver or 🥇 gold. The fewer readings that slip past your field, the better the medal.</p>${medal!=="gold"?`<p class="dim">Replay ${esc(bossName)} any time to try for gold.</p>`:""}</div>`,"Replay "+esc(bossName),()=>showLevel(boss));
+  if($("#tGl")) $("#tGl").onclick=()=>{ const n=GLITCH_NUDGE[gid], w=GLITCHES[gid].where;
+    pop(`<div class="pop"><div class="kick">GLITCH HUNT</div><div style="display:flex;gap:12px;align-items:center;margin-top:8px">${catSVG(n[0],56)}<h2 style="margin:0">You missed a glitch</h2></div><p>${esc(n[1])}</p><p class="dim">Something there believes an impossible thing. Find it and patch it for +40 RP.</p></div>`,
+      `Replay ${esc(LEVELS[w].title.replace(/^(FINAL )?BOSS: /,""))} to look →`,()=>showLevel(w)); };
+  $("#dcMap").onclick=showMap; $("#dcNext").onclick=()=>showCloseout(dayId); window.scrollTo(0,0);
+}
+// Lab closeout: save today's code before the next day opens (rules L1, L2, L6).
+function showCloseout(dayId){
+  clearView(); HOLD_DAY=DAYS[dayId-1]; renderHeader();
+  const D=DAYS[dayId-1], N=DAYS[dayId], done=!!(S.closed||{})[dayId];
+  const nextLbl = N && N.levels ? `Start ${N.tag.split(" · ")[0]} · ${N.name} →` : "Next day arrives soon";
+  $("#view").innerHTML=`<div class="panel closeout">
+    <div class="kick">DAY ${dayId} · LAB CLOSEOUT</div>
+    <h1 style="margin:6px 0 4px">Update your Lab Notebook</h1>
+    <p class="dim" style="margin:0">Save today's code here so it's waiting for you tomorrow, on any computer.</p>
+    <ol class="steps"><li>In Arduino IDE, click inside your code.</li><li>Select all with <kbd>${MOD}</kbd> + <kbd>A</kbd>, then copy with <kbd>${MOD}</kbd> + <kbd>C</kbd>.</li><li>Click the box below and paste with <kbd>${MOD}</kbd> + <kbd>V</kbd>.</li></ol>
+    <textarea class="ed" id="coCode" spellcheck="false" aria-label="Your code" placeholder="Paste your code here">${done && S.notebook ? esc(S.notebook.code) : ""}</textarea>
+    <div class="saverow"><button class="primary" id="coSave">Save to Lab Notebook</button><span class="dim" id="coMeta" style="font-size:14px">Saves as “Day ${dayId} · ${esc(D.name)}”.</span></div>
+    <div class="navrow"><button id="coMap">← Back to lab map</button><span id="coNextWrap"></span></div></div>`;
+  const nav=open=>{ $("#coNextWrap").innerHTML = open && N && N.levels ? `<button class="primary" id="coNext">${nextLbl}</button>`
+      : `<button class="lockbtn" disabled><span class="t">${nextLbl}</span>${N && N.levels?`<small>🔒 Save your code first</small>`:""}</button>`;
+    if($("#coNext")) $("#coNext").onclick=()=>showLevel(N.levels[0]); };
+  const saved=()=>{ $("#coSave").className=""; $("#coSave").textContent="✓ Saved"; $("#coMeta").innerHTML=`<span class="saved">Saved.${N&&N.levels?` ${N.tag.split(" · ")[0]} is open.`:""}</span>`; nav(true); };
+  nav(done); if(done) saved();
+  $("#coSave").onclick=()=>{ const code=$("#coCode").value;
+    if(!code.trim()){ $("#coMeta").innerHTML=`<span style="color:var(--bad)">The box is empty. Paste your code first.</span>`; $("#coCode").focus(); return; }
+    S.notebook={code, at:Date.now(), level:"Day "+dayId}; S.closed=S.closed||{}; S.closed[dayId]=Date.now(); save();
+    award("notebook"); toast("✓ Saved to Lab Notebook",""); saved(); };
+  $("#coCode").oninput=()=>{ if($("#coSave").textContent==="✓ Saved"){ $("#coSave").className="primary"; $("#coSave").textContent="Save changes"; } };
+  $("#coMap").onclick=showMap; window.scrollTo(0,0);
 }
 
 const LOG = [
@@ -1883,9 +1979,9 @@ function showSignIn(msg){
 }
 </script>
 <!-- Days 2–7: levels, bosses, glitches and the ending live in their own file. -->
-<script src="days27.js?v=7"></script>
+<script src="days27.js?v=8"></script>
 <!-- Tester mode: only switches on for the grown-up's test code. -->
-<script src="tester.js?v=7"></script>
+<script src="tester.js?v=8"></script>
 <script>
 (async function boot(){
   renderHeader();

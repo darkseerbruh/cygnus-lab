@@ -47,9 +47,7 @@ const SPEC = (cap=true) => S.specimen ? "The "+S.specimen : (cap?"The specimen":
 const T = txt => String(txt).replace(/\{SPEC\}/g, ()=>SPEC()).replace(/\{spec\}/g, ()=>SPEC(false)).replace(/\{NAME\}/g, PLAYER);
 // A Director message in the house style. Text is plain; {SPEC} becomes the specimen's name.
 function dir(text, opts={}){
-  const from = opts.from || "INCOMING · THE DIRECTOR";
-  const loc = opts.loc || "Location: unknown";
-  return `<div class="transmission"><div class="from">${esc(from)}</div><div class="loc">${opts.locHtml || esc(loc)}</div>${esc(T(text))}<div class="sign">— The Director</div></div>`;
+  return mailHTML(T(text), {loc:opts.loc, locHtml:opts.locHtml, when:/ALERT/.test(opts.from||"")?"⚠ Alert":""});
 }
 
 // ---------- pictures ----------
@@ -420,7 +418,7 @@ function miniQuiz(qs, onWrong){
 // A self-check stretch: the idea, the starter code, then "I did it".
 const stretchLevel=(title, after, from, said, task, code, ach)=>({title:"Stretch: "+title, type:"seq", xp:30, after, ach, doneMsg:"Stretch complete. Nobody asked you to do that. Good.",
   pages:ctx=>[{title, nextLabel:"✓ I did it", html:()=>{ logMsg(ctx.id, from, said);
-    return `<p><b>Optional.</b> Nothing depends on this one.</p><div class="transmission"><div class="from">${esc(from)}</div>${esc(said)}</div><p class="action">${task}</p>${code?`<p class="dim">A place to start:</p>${codeBlock(code)}`:""}<p class="dim">No lab check for this one. You'll know when it works. Press the button when you've seen it on your desk.</p>`; }}]});
+    return `<p><b>Optional.</b> Nothing depends on this one.</p>${(f=>mailHTML(said,{from:f.name, sub:f.sub}))(senderOf(from))}<p class="action">${task}</p>${code?`<p class="dim">A place to start:</p>${codeBlock(code)}`:""}<p class="dim">No lab check for this one. You'll know when it works. Press the button when you've seen it on your desk.</p>`; }}]});
 
 // ---------- pictures for the story ----------
 function boxSVG(){
@@ -1325,9 +1323,9 @@ By every equation I know, something this small should be blinding, and gone in a
 You know what that means. Tomorrow I'll tell you everything. Including where I've been this whole time.`, loc:"Location: unkn0wn", next:["horizon","DAY 7 · FINAL","???","Light can't get out. Hold the line."]},
 };
 const GLITCH_NUDGE={
-  g1:["cocoa","Cocoa Bean sits on the thermometer in The Thaw's briefing and refuses to move."],
+  g1:["cocoa","Cocoa Bean sits on the thermometer at the start of The Thaw and refuses to move."],
   g2:["percy","Percy keeps pressing the − button next to the ripple in Ripple. Over and over."],
-  g3:["cookie","Cookie stares at the sensor speed box in Pressure Spike's briefing. Then at you."],
+  g3:["cookie","Cookie stares at the sensor speed box at the start of Pressure Spike. Then at you."],
   g4:["callie","Callie, from under the blanket: \"what happens if the brightness goes past 255...\""],
   g5:["cookie","Cookie sits in the specimen size box in Inward Pulse. Size: zero cats."],
   g6:["cocoa","Cocoa Bean taps on the times at the top of today's messages. Tap. Tap."],
@@ -1351,24 +1349,8 @@ function showDayEnd(dayId){
     setTimeout(()=>{ o.innerHTML=`<div style="position:absolute;inset:0;display:grid;place-items:center;font:800 22px var(--mono);color:#a13cff;text-align:center">EVENT HORIZON<br>DETECTED</div>`; }, 3000);
     setTimeout(()=>{ o.remove(); showDayEnd(6); }, 6000); return; }
   if(dayId===7) return showFinalReport();
-  clearView(); const E=DAY_END[dayId]; const gid=Object.keys(GLITCHES).find(k=>GLITCHES[k].day===dayId);
-  const missed=gid && !(S.glitches||{})[gid]; const st=DAYS[dayId-1].stretch; const nx=E.next;
-  $("#view").innerHTML=`<div class="panel daydone">
-    <div class="dim" style="font-family:var(--mono);font-size:13px;letter-spacing:.1em">DAY ${dayId} COMPLETE</div>
-    <h1 class="bigalert" style="margin-top:10px">Lab status: <span class="statusword">${STATUS[dayId]}</span></h1>
-    <div class="daystats"><div><b>${S.xp}</b><span>Research Points</span></div><div><b>${Object.keys(S.ach).length}</b><span>achievements</span></div><div><b>${glitchCount()} of 6</b><span>glitches found</span></div><div><b>${(S.medals||{})[DAYS[dayId-1].levels.slice(-1)[0]]?MEDAL_ICON[(S.medals||{})[DAYS[dayId-1].levels.slice(-1)[0]]]:"—"}</b><span>boss medal</span></div></div>
-    ${dir(DAY_END[dayId].text+dayPS(dayId),{loc:E.loc})}
-    ${bench()}<p style="text-align:center;margin:6px 0 0"><b>The crew settles on the bench.</b> <span class="dim">Progress saved.</span></p>
-    ${missed?`<div class="hint">${catSVG(GLITCH_NUDGE[gid][0],52)}<div><b>${CREW[GLITCH_NUDGE[gid][0]].name}</b>${esc(GLITCH_NUDGE[gid][1])} <span class="dim">(There's a glitch hiding in today's levels.)</span></div></div>`:""}
-    <div class="row"><button id="dcShow">🌟 Show the lab to someone</button><span class="dim" style="font-size:14px">15 seconds, full screen. Call someone over first.</span></div>
-    ${st && !S.done[st] ? `<div class="nextday" style="border-color:#ffdc42"><div><b style="color:#ffdc42">★ Stretch challenge open</b><p class="dim" style="margin:0">${esc(LEVELS[st].title)}, on the lab map. Optional.</p></div></div>`:""}
-    <div class="panel" style="margin:18px 0 0;padding:16px 18px;border-color:var(--warn);text-align:left">
-      <b>📓 Before you log off: save today's sketch</b><br><span class="dim">Copy your code from Arduino IDE into the Lab Notebook. Tomorrow it'll be waiting for you, even on a different computer.</span>
-      <div class="row"><button class="primary" id="dcNb">Open Lab Notebook</button></div></div>
-    <div class="nextday">${nx[0]?stateArt(nx[0]):`<div style="font:800 40px var(--mono);color:var(--bad);width:80px;text-align:center">???</div>`}<div><div class="dim" style="font-family:var(--mono);font-size:13px">${nx[1]}</div><h2 style="margin:.1em 0">${nx[2]}</h2><p class="dim" style="margin:0">${esc(T(nx[3]))}</p></div></div>
-    <div class="row"><button id="dcMap">Back to lab map</button></div></div>`;
-  logMsg("day"+dayId+"-end","INCOMING · THE DIRECTOR",T(E.text)); save();
-  $("#dcNb").onclick=()=>openNotebook("Day "+dayId); $("#dcShow").onclick=showOff; $("#dcMap").onclick=showMap; window.scrollTo(0,0);
+  const E=DAY_END[dayId];
+  renderDayEnd(dayId, {text:E.text+dayPS(dayId), loc:E.loc});
 }
 function showFinalReport(){
   clearView(); const first=!S.flipped; S.flipped=true; save();
