@@ -248,12 +248,12 @@ RENDER.handshake.wire=(id)=>{
     {title:"Send your first message",
       html:()=>`<p class="why">So far your board only blinks a light. This code makes it send words to your laptop instead: <code>LAB:HELLO</code>, once every second.</p>
         ${codeBlock(CODE_HELLO)}
-        <ol class="do"><li>${AT.ide}In your sketch window, select all the code and delete it.</li><li>${AT.web}${AT.ide}Click <b>Copy</b> on this website, then paste the code into your sketch window.</li><li>${AT.ide}Click <b>→ Upload</b> and wait for <b>Done uploading.</b></li></ol>
+        <ol class="do"><li>In your sketch window, select all the code and delete it.</li><li>Click <b>Copy</b> above, then paste the code into your sketch window.</li><li>Click <b>→ Upload</b> and wait for <b>Done uploading.</b></li></ol>
         <div class="see"><b class="k">WHAT YOU SHOULD SEE</b>The Output at the bottom of Arduino IDE says <b>Done uploading.</b></div>`},
     {title:"See your message two ways",
       html:()=>`<p class="why">Your board is sending <code>LAB:HELLO</code> right now. There are two places to watch it happen.</p>
-        <ol class="do"><li>${AT.board}Find the tiny light marked <b>TX</b>. <span class="term">TX</span> means transmit. It blinks every time the board sends a message.</li>
-        <li>${AT.ide}Click the <b>magnifying glass</b> at the top right. That opens the <span class="term">Serial Monitor</span>, a tab at the bottom that shows every message your board sends.</li></ol>
+        <ol class="do"><li>Find the tiny light marked <b>TX</b>. <span class="term">TX</span> means transmit. It blinks every time the board sends a message.</li>
+        <li>Click the <b>magnifying glass</b> at the top right. That opens the <span class="term">Serial Monitor</span>, a tab at the bottom that shows every message your board sends.</li></ol>
         ${helloArt({out:[["LAB:HELLO",""],["LAB:HELLO",""],["LAB:HELLO",""]],label:"The Serial Monitor showing LAB:HELLO lines"})}
         <div class="see"><b class="k">WHAT YOU SHOULD SEE</b>TX blinks once a second, and a new <code>LAB:HELLO</code> line appears in the Serial Monitor at the same moment. One blink, one message.</div>
         <p>Seeing scrambled symbols instead of words? That's normal. The next page fixes it.</p>`},
@@ -264,22 +264,23 @@ RENDER.handshake.wire=(id)=>{
         <p>Your board sends each letter down the USB cable as a pattern of super-fast on and off pulses. The speed of those pulses is called <span class="term">baud</span>. 115200 baud means 115,200 pulses every second. The Serial Monitor turns the pulses back into letters by counting them at its own speed. If it counts at a different speed, it cuts the pattern in the wrong places and gets the wrong letters.</p>
         <h3>Why they didn't match</h3>
         <p>They're two separate settings. Your code sets your board's speed, in <code>Serial.begin(115200);</code>. The Serial Monitor has its own speed dropdown, and it starts at 9600. Neither one checks the other, so matching them is your job.</p>
-        <ol class="do"><li>${AT.ide}In your code, find <code>Serial.begin(115200);</code>. The number inside is your board's speed.</li>
-        <li>${AT.ide}In the Serial Monitor, on the right, open the speed dropdown and pick the same number: <b>115200 baud</b>.</li></ol>
+        <ol class="do"><li>In your code, find <code>Serial.begin(115200);</code>. The number inside is your board's speed.</li>
+        <li>In the Serial Monitor, on the right, open the speed dropdown and pick the same number: <b>115200 baud</b>.</li></ol>
         <div class="see"><b class="k">WHAT YOU SHOULD SEE</b>Clean <code>LAB:HELLO</code> lines, one a second.</div>
         <h3>Next time it's scrambled</h3>
         <p>Whatever sketch you're running, the fix is the same: find <code>Serial.begin(</code> in the code and pick that number in the dropdown. A mismatch never breaks anything. You just can't read the words until the numbers match.</p>`},
     {title:"Change it and watch both change",
       html:()=>`<p class="why">Each line of this code has one job. Change a line, upload, and you'll see the difference on the board and in the Serial Monitor.</p>
-        <ol class="do"><li>${AT.ide}Find <code>delay(1000);</code>. It means "wait 1000 milliseconds" (one second) before sending again. Change it to <code>delay(250);</code><br><b>Delay and baud are two different speeds.</b> <code>delay</code> sets how long your board waits <i>between</i> messages. Baud sets how fast each message travels: at 115200 baud, <code>LAB:HELLO</code> zips down the cable in less than 1 millisecond. That's why you can change the delay without touching the baud.</li>
-        <li>${AT.ide}Find <code>"LAB:HELLO"</code>. Change the words between the quotes to anything you like, like <code>"BEEP BOOP"</code>. Keep the quotes.</li>
-        <li>${AT.ide}Click <b>→ Upload</b>. You can leave the Serial Monitor open; Arduino IDE takes care of it.</li></ol>
+        <ol class="do"><li>Find <code>delay(1000);</code>. It means "wait 1000 milliseconds" (one second) before sending again. Change it to <code>delay(250);</code><br><b>Delay and baud are two different speeds.</b> <code>delay</code> sets how long your board waits <i>between</i> messages. Baud sets how fast each message travels: at 115200 baud, <code>LAB:HELLO</code> zips down the cable in less than 1 millisecond. That's why you can change the delay without touching the baud.</li>
+        <li>Find <code>"LAB:HELLO"</code>. Change the words between the quotes to anything you like, like <code>"BEEP BOOP"</code>. Keep the quotes.</li>
+        <li>Click <b>→ Upload</b>. You can leave the Serial Monitor open; Arduino IDE takes care of it.</li></ol>
         <div class="see"><b class="k">WHAT YOU SHOULD SEE</b>TX blinks four times as fast, and your new words scroll past four times a second.</div>
         <p><b>Why it never stops:</b> <code>setup()</code> runs once, when the board turns on. <code>loop()</code> runs over and over, forever: send a line, wait, send a line, wait.</p>`},
     {title:"Send your messages to this website", nextLabel:"Waiting…", ready:()=>false,
       html:()=>`<p class="why">So far your board's messages only go to Arduino IDE. For the rest of Cygnus Lab, this website needs to receive them too. That's how the code on your board will control what happens here.</p>
         ${cableArt()}
         <p>Your board's USB cable can deliver messages to one app at a time. Right now Arduino IDE has it, because its Serial Monitor is open. If two apps try at once, nothing breaks: the second one just gets told the port is busy.</p>
+        <p>From now on, every step starts with a tag that says where it happens: ${AT.ide} ${AT.web} ${AT.board}</p>
         <ol class="do"><li>${AT.ide}Close the Serial Monitor tab (the ✕ on the tab). Now no app is receiving.</li>
         <li>${AT.web}Click <b>Start receiving</b> below. Chrome shows a list of what's plugged into your laptop. Pick <b>Arduino Uno</b>${OS==="mac"?" (it says <code>cu.usbmodem</code>)":OS==="win"?" (with a COM number)":""}, then click Chrome's <b>Connect</b> button.</li></ol>
         ${connectRow()}
