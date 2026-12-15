@@ -10,7 +10,7 @@
 //  P12 teaching beats story: no word a kid could take literally the wrong way ("listen" -> a mic?)
 // =========================================================
 const OS = IS_MAC ? "mac" : /Win/.test(navigator.userAgentData?.platform || navigator.platform || navigator.userAgent) ? "win" : "other";
-PHASES[1][1]=/^(Wire |Install the library|Name your field|Download Arduino|Install Arduino|Put this website|Tell Arduino|Take a tour|Make the L|Close Blink|Add the lights)/;
+PHASES[1][1]=/^(Wire |Install the library|Name your field|Download Arduino|Install Arduino|Put this website|Tell Arduino|Take a tour|Make the L|Close Blink|Add the lights|Link this website)/;
 const PORT_EX = OS==="mac" ? "<code>/dev/cu.usbmodem1101</code>" : "<code>COM3</code>";
 
 document.head.insertAdjacentHTML("beforeend", `<style>
@@ -224,6 +224,19 @@ RENDER.station.wire=(id)=>{
         <li>A <span class="term">library</span> is code someone else already wrote that you can use in your sketches. On Day 2 you'll get a strand of lights, and this library is what lets your code control them. Click the box that says <b>Filter your search...</b> and type <code>Adafruit NeoPixel</code>.</li>
         <li>Find <b>Adafruit NeoPixel</b> by <b>Adafruit</b> and click <b>INSTALL</b>. If it asks about other libraries too, click <b>INSTALL ALL</b>.</li></ol>
         <div class="see"><b class="k">WHAT YOU SHOULD SEE</b>The Output says <code>Installed Adafruit NeoPixel@1.16.0</code> (your number may be different), and the library now shows <b>installed</b> under its name, with a <b>REMOVE</b> button where INSTALL was.</div>`},
+    {title:"Link this website to your board", ready:()=>!!S.choices.linkedOnce && !Device.connected,
+      html:()=>`<p class="why">Last setup step. This website and your board need to talk to each other, in both directions:</p>
+        <ul class="three"><li><b>Your board → this website:</b> messages that show this website your code works. (Blink doesn't send any yet. In the next level you'll make your board send its first one.)</li>
+        <li><b>This website → your board:</b> commands that light up your lights and put words on your board's screen during the story and the boss fights.</li></ul>
+        ${cableArt({msg:"✓ linked", ideNote:["Arduino IDE","not using","the cable"]})}
+        <p>Your board's USB cable can link to one app at a time. Arduino IDE needs it to upload code. This website needs it to talk to your board. So you'll switch it back and forth, and it's quick.</p>
+        <p>From now on, every step starts with a tag that says where it happens: ${AT.ide} ${AT.web} ${AT.board}</p>
+        <ol class="do"><li>${AT.web}Click <b>Link to board</b> below. Chrome shows a list of what's plugged into your laptop. Pick <b>Arduino Uno</b>${OS==="mac"?" (it says <code>cu.usbmodem</code>)":OS==="win"?" (with a COM number)":""}, then click Chrome's <b>Connect</b> button.</li>
+        <li>${AT.web}Look at the light at the top of this website. It turns green: <b>Linked to board</b>.</li>
+        <li>${AT.web}Now click <b>Unlink</b>. You'll do this before every upload, so Arduino IDE can use the cable.</li></ol>
+        ${connectRow()}
+        <div class="see"><b class="k">WHAT YOU SHOULD SEE</b>The light turns green when you link, and back to red when you unlink. That's the whole routine: <b>unlink, upload, link</b>.</div>`,
+      wire:(upd)=>{ const t=setInterval(()=>{ if(!$("#stp")) return clearInterval(t); if(Device.connected && !S.choices.linkedOnce){ S.choices.linkedOnce=true; save(); } upd(); },300); cleanup.push(()=>clearInterval(t)); }}
   ];
   const ps=pages.map((p,k)=>Object.assign({nextLabel: k===pages.length-1 ? "Finish setup ✓" : "I did it →"},p,{
     wire:(upd)=>{ p.wire && p.wire(upd); const ab=$("#altBtn"); if(ab) ab.onclick=()=>{ $("#altBody").hidden=!$("#altBody").hidden; }; },
@@ -248,12 +261,12 @@ RENDER.handshake.wire=(id)=>{
     {title:"Send your first message",
       html:()=>`<p class="why">So far your board only blinks a light. This code makes it send words to your laptop instead: <code>LAB:HELLO</code>, once every second.</p>
         ${codeBlock(CODE_HELLO)}
-        <ol class="do"><li>In your sketch window, select all the code and delete it.</li><li>Click <b>Copy</b> above, then paste the code into your sketch window.</li><li>Click <b>→ Upload</b> and wait for <b>Done uploading.</b></li></ol>
+        <ol class="do"><li>${AT.ide}In your sketch window, select all the code and delete it.</li><li>${AT.web}${AT.ide}Click <b>Copy</b> above, then paste the code into your sketch window.</li><li>${AT.ide}Click <b>→ Upload</b> and wait for <b>Done uploading.</b></li></ol>
         <div class="see"><b class="k">WHAT YOU SHOULD SEE</b>The Output at the bottom of Arduino IDE says <b>Done uploading.</b></div>`},
     {title:"See your message two ways",
       html:()=>`<p class="why">Your board is sending <code>LAB:HELLO</code> right now. There are two places to watch it happen.</p>
-        <ol class="do"><li>Find the tiny light marked <b>TX</b>. <span class="term">TX</span> means transmit. It blinks every time the board sends a message.</li>
-        <li>Click the <b>magnifying glass</b> at the top right. That opens the <span class="term">Serial Monitor</span>, a tab at the bottom that shows every message your board sends.</li></ol>
+        <ol class="do"><li>${AT.board}Find the tiny light marked <b>TX</b>. <span class="term">TX</span> means transmit. It blinks every time the board sends a message.</li>
+        <li>${AT.ide}Click the <b>magnifying glass</b> at the top right. That opens the <span class="term">Serial Monitor</span>, a tab at the bottom that shows every message your board sends.</li></ol>
         ${helloArt({out:[["LAB:HELLO",""],["LAB:HELLO",""],["LAB:HELLO",""]],label:"The Serial Monitor showing LAB:HELLO lines"})}
         <div class="see"><b class="k">WHAT YOU SHOULD SEE</b>TX blinks once a second, and a new <code>LAB:HELLO</code> line appears in the Serial Monitor at the same moment. One blink, one message.</div>
         <p>Seeing scrambled symbols instead of words? That's normal. The next page fixes it.</p>`},
@@ -264,30 +277,25 @@ RENDER.handshake.wire=(id)=>{
         <p>Your board sends each letter down the USB cable as a pattern of super-fast on and off pulses. The speed of those pulses is called <span class="term">baud</span>. 115200 baud means 115,200 pulses every second. The Serial Monitor turns the pulses back into letters by counting them at its own speed. If it counts at a different speed, it cuts the pattern in the wrong places and gets the wrong letters.</p>
         <h3>Why they didn't match</h3>
         <p>They're two separate settings. Your code sets your board's speed, in <code>Serial.begin(115200);</code>. The Serial Monitor has its own speed dropdown, and it starts at 9600. Neither one checks the other, so matching them is your job.</p>
-        <ol class="do"><li>In your code, find <code>Serial.begin(115200);</code>. The number inside is your board's speed.</li>
-        <li>In the Serial Monitor, on the right, open the speed dropdown and pick the same number: <b>115200 baud</b>.</li></ol>
+        <ol class="do"><li>${AT.ide}In your code, find <code>Serial.begin(115200);</code>. The number inside is your board's speed.</li>
+        <li>${AT.ide}In the Serial Monitor, on the right, open the speed dropdown and pick the same number: <b>115200 baud</b>.</li></ol>
         <div class="see"><b class="k">WHAT YOU SHOULD SEE</b>Clean <code>LAB:HELLO</code> lines, one a second.</div>
         <h3>Next time it's scrambled</h3>
         <p>Whatever sketch you're running, the fix is the same: find <code>Serial.begin(</code> in the code and pick that number in the dropdown. A mismatch never breaks anything. You just can't read the words until the numbers match.</p>`},
     {title:"Change it and watch both change",
       html:()=>`<p class="why">Each line of this code has one job. Change a line, upload, and you'll see the difference on the board and in the Serial Monitor.</p>
-        <ol class="do"><li>Find <code>delay(1000);</code>. It means "wait 1000 milliseconds" (one second) before sending again. Change it to <code>delay(250);</code><br><b>Delay and baud are two different speeds.</b> <code>delay</code> sets how long your board waits <i>between</i> messages. Baud sets how fast each message travels: at 115200 baud, <code>LAB:HELLO</code> zips down the cable in less than 1 millisecond. That's why you can change the delay without touching the baud.</li>
-        <li>Find <code>"LAB:HELLO"</code>. Change the words between the quotes to anything you like, like <code>"BEEP BOOP"</code>. Keep the quotes.</li>
-        <li>Click <b>→ Upload</b>. You can leave the Serial Monitor open; Arduino IDE takes care of it.</li></ol>
+        <ol class="do"><li>${AT.ide}Find <code>delay(1000);</code>. It means "wait 1000 milliseconds" (one second) before sending again. Change it to <code>delay(250);</code><br><b>Delay and baud are two different speeds.</b> <code>delay</code> sets how long your board waits <i>between</i> messages. Baud sets how fast each message travels: at 115200 baud, <code>LAB:HELLO</code> zips down the cable in less than 1 millisecond. That's why you can change the delay without touching the baud.</li>
+        <li>${AT.ide}Find <code>"LAB:HELLO"</code>. Change the words between the quotes to anything you like, like <code>"BEEP BOOP"</code>. Keep the quotes.</li>
+        <li>${AT.ide}Click <b>→ Upload</b>. You can leave the Serial Monitor open; Arduino IDE takes care of it.</li></ol>
         <div class="see"><b class="k">WHAT YOU SHOULD SEE</b>TX blinks four times as fast, and your new words scroll past four times a second.</div>
         <p><b>Why it never stops:</b> <code>setup()</code> runs once, when the board turns on. <code>loop()</code> runs over and over, forever: send a line, wait, send a line, wait.</p>`},
-    {title:"Link this website to your board", nextLabel:"Waiting…", ready:()=>false,
-      html:()=>`<p class="why">So far your board only talks to Arduino IDE. For the rest of Cygnus Lab, this website needs to talk to your board too, in both directions:</p>
-        <ul class="three"><li><b>Your board → this website:</b> messages like <code>LAB:HELLO</code>. This website reads them to check that your code works.</li>
-        <li><b>This website → your board:</b> commands that light up your lights and put words on your board's screen during the story and the boss fights.</li></ul>
-        ${cableArt()}
-        <p>Your board's USB cable can link to one app at a time. Right now Arduino IDE has it, because its Serial Monitor is open. If two apps try at once, nothing breaks: the second one just gets told the port is busy.</p>
-        <p>From now on, every step starts with a tag that says where it happens: ${AT.ide} ${AT.web} ${AT.board}</p>
+    {title:"Link to board and see your message here", nextLabel:"Waiting…", ready:()=>false,
+      html:()=>`<p class="why">Your board is sending your words to Arduino IDE. Now send them to this website, the same way you practiced in setup.</p>
         <ol class="do"><li>${AT.ide}Close the Serial Monitor tab (the ✕ on the tab). That frees the cable.</li>
-        <li>${AT.web}Click <b>Link to board</b> below. Chrome shows a list of what's plugged into your laptop. Pick <b>Arduino Uno</b>${OS==="mac"?" (it says <code>cu.usbmodem</code>)":OS==="win"?" (with a COM number)":""}, then click Chrome's <b>Connect</b> button.</li></ol>
+        <li>${AT.web}Click <b>Link to board</b>. ${S.choices.linkedOnce?"":`Chrome shows a list: pick <b>Arduino Uno</b>, then click Chrome's <b>Connect</b> button.`}</li></ol>
         ${connectRow()}
         <div class="status" id="hs">Nothing from your board yet.</div>
-        <div class="see"><b class="k">WHAT YOU SHOULD SEE</b><code>BEEP BOOP</code>, or whatever words you wrote, shows up in the box above, and the light at the top of this website turns green.</div>`},
+        <div class="see"><b class="k">WHAT YOU SHOULD SEE</b><code>BEEP BOOP</code>, or whatever words you wrote, shows up in the box above. Those are the same messages you saw in the Serial Monitor, now arriving here.</div>`},
   ];
   stepper($("#stp"), pages, ()=>{});
   let got=false, quietFor=0;
@@ -300,13 +308,13 @@ RENDER.handshake.wire=(id)=>{
   cleanup.push(off, ()=>clearInterval(quietCheck));
 };
 
-function cableArt(){ return `<svg viewBox="0 0 360 150" class="pic" role="img" aria-label="Your board links over the USB cable to one app at a time: Arduino IDE or this website">
+function cableArt(o={}){ const msg=o.msg||"BEEP BOOP", ide=o.ideNote||["Arduino IDE","Serial Monitor","closed ✕"]; return `<svg viewBox="0 0 360 150" class="pic" role="img" aria-label="Your board links over the USB cable to one app at a time: Arduino IDE or this website">
   <rect width="360" height="150" fill="#070a18"/>
   <rect x="12" y="48" width="78" height="54" rx="6" fill="#0f6e93"/><text x="51" y="72" text-anchor="middle" font-size="10" fill="#fff" font-weight="700">Your board</text><text x="51" y="86" text-anchor="middle" font-size="8" fill="#cfe">Arduino Uno</text>
   <path d="M90 75 H150" stroke="#aaa" stroke-width="4"/><text x="120" y="66" text-anchor="middle" font-size="8" fill="#aaa">USB cable</text>
   <rect x="150" y="14" width="198" height="122" rx="8" fill="#1a1d2b" stroke="#444"/><text x="249" y="30" text-anchor="middle" font-size="9" fill="#aaa">your laptop</text>
-  <rect x="164" y="40" width="80" height="80" rx="5" fill="#1f2229" stroke="#555" stroke-dasharray="4 3"/><text x="204" y="62" text-anchor="middle" font-size="9" fill="#888">Arduino IDE</text><text x="204" y="90" text-anchor="middle" font-size="8" fill="#888">Serial Monitor</text><text x="204" y="102" text-anchor="middle" font-size="8" fill="#888">closed ✕</text>
-  <rect x="254" y="40" width="82" height="80" rx="5" fill="#141a3a" stroke="#b2f16a" stroke-width="2"/><text x="295" y="62" text-anchor="middle" font-size="9" fill="#ff7ad9" font-weight="700">This website</text><text x="295" y="92" text-anchor="middle" font-size="8.5" fill="#b2f16a">BEEP BOOP</text>
+  <rect x="164" y="40" width="80" height="80" rx="5" fill="#1f2229" stroke="#555" stroke-dasharray="4 3"/><text x="204" y="62" text-anchor="middle" font-size="9" fill="#888">${ide[0]}</text><text x="204" y="90" text-anchor="middle" font-size="8" fill="#888">${ide[1]}</text><text x="204" y="102" text-anchor="middle" font-size="8" fill="#888">${ide[2]}</text>
+  <rect x="254" y="40" width="82" height="80" rx="5" fill="#141a3a" stroke="#b2f16a" stroke-width="2"/><text x="295" y="62" text-anchor="middle" font-size="9" fill="#ff7ad9" font-weight="700">This website</text><text x="295" y="92" text-anchor="middle" font-size="8.5" fill="#b2f16a">${msg}</text>
   <path d="M150 75 C 200 140, 250 140, 254 96" stroke="#b2f16a" stroke-width="2" fill="none" marker-start="url(#ah)" marker-end="url(#ah)"/><defs><marker id="ah" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10z" fill="#b2f16a"/></marker></defs><text x="180" y="146" font-size="8" fill="#b2f16a">linked to one app at a time</text></svg>`; }
 document.head.insertAdjacentHTML("beforeend",`<style>ul.three{margin:6px 0 12px;padding-left:20px}ul.three li{margin:4px 0}.stepbody h3{margin:18px 0 4px;font-size:17px}</style>`);
 
