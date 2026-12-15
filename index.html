@@ -310,6 +310,13 @@ body:not(.inlevel) #devPill{display:none}
 .earn .r{display:flex;align-items:center;gap:8px}.earn .r i{font-style:normal;font-size:22px;flex:none}.earn .r b{flex:1;min-width:0;color:#fff;font-size:15px}
 .earn.miss{border-color:#ff8a8a}.earn.miss .r b{color:#ff8a8a}
 .earn .ar{flex:none;width:26px;height:26px;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center;font-size:18px;font-weight:800;color:var(--cyan)}
+.pgdots{font:600 13px var(--mono);color:var(--dim);letter-spacing:.08em;margin:4px 0 10px}
+.vlist{list-style:none;margin:10px 0;padding:0;display:grid;gap:8px;counter-reset:n}
+.vlist li{counter-increment:n;display:flex;gap:12px;align-items:flex-start;background:#0f0628;border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+.vlist li:before{content:counter(n);flex:none;width:28px;height:28px;border-radius:50%;background:#3a0f1c;color:#ff8a8a;font-weight:800;display:grid;place-items:center}
+.tryit{border:1px solid var(--cyan);border-radius:14px;padding:12px 14px;margin-top:14px}
+.tryit .gl{font:800 12px var(--mono);color:var(--cyan);letter-spacing:.1em}
+.tryit .fine{font-size:12px;color:var(--dim);font-family:var(--mono)}
 .navrow{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-top:22px;padding-top:16px;border-top:1px solid var(--line)}
 .navrow>button:last-child,.navrow>span:last-child{margin-left:auto}
 .daydone .navrow .primary,.closeout .navrow .primary{font-size:18px;padding:14px 22px}
@@ -1979,9 +1986,9 @@ function showSignIn(msg){
 }
 </script>
 <!-- Days 2–7: levels, bosses, glitches and the ending live in their own file. -->
-<script src="days27.js?v=8"></script>
+<script src="days27.js?v=9"></script>
 <!-- Tester mode: only switches on for the grown-up's test code. -->
-<script src="tester.js?v=8"></script>
+<script src="tester.js?v=9"></script>
 <script>
 (async function boot(){
   renderHeader();

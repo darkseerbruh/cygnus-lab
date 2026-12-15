@@ -274,23 +274,38 @@ RENDER.boss2 = {
     const area=$("#bossArea"); let running=false;
     cleanup.push(()=>{ running=false; });
     const day=+id[0];
-    const brief=()=>{
-      logMsg(id+"-brief", "⚠ ALERT · THE DIRECTOR", T(L.brief));
-      const extra=L.briefExtra?L.briefExtra():null;
-      area.innerHTML=`${L.pre?L.pre():""}${dir(L.brief,{from:"⚠ ALERT · THE DIRECTOR", loc:L.loc, locHtml:L.locHtml})}
-        <h2>How the fight works</h2><div class="howfight">${L.rules.map((r,i)=>`<div><b>${i+1}</b><span>${r}</span></div>`).join("")}</div>
-        ${L.concept?`<details class="learn"><summary class="lt" style="cursor:pointer">💡 NEW IDEA FOR THIS FIGHT · tap to open</summary>${L.concept()}</details>`:""}
-        <div class="row"><button class="primary danger" id="enter">Enter the fight →</button></div>${extra?extra.html:""}`;
-      extra&&extra.wire&&extra.wire(); $("#enter").onclick=fight; };
+    // Briefing in steps (L2, L9, L10, L12): the message, the new code, how the fight works (+ try-it), then the fight.
+    const steps=[["msg","The message"]]; if(L.concept) steps.push(["code","New code for this fight"]); steps.push(["rules","How the fight works"]);
+    const N=steps.length+1;
+    const brief=(at=0)=>{
+      const [k]=steps[at]; const extra=L.briefExtra?L.briefExtra():null;
+      let body="";
+      if(k==="msg"){ logMsg(id+"-brief", "⚠ ALERT · THE DIRECTOR", T(L.brief));
+        body=`${L.pre?L.pre():""}${dir(L.brief,{from:"⚠ ALERT · THE DIRECTOR", loc:L.loc, locHtml:L.locHtml})}`; }
+      else if(k==="code") body=L.concept().replace('<div class="ct">NEW IDEA</div>','');
+      else body=`<ol class="vlist">${L.rules.map(r=>`<li><span>${r}</span></li>`).join("")}</ol>${extra&&extra.html?extra.html:""}`;
+      const last=at===steps.length-1, gated=last&&extra&&extra.gate&&!S.done[id];
+      const nextName=last?"":steps[at+1][1].toLowerCase();
+      const back=at===0?`<button id="bkBtn">← Back to lab map</button>`:`<button id="bkBtn">← Back: ${steps[at-1][1].toLowerCase()}</button>`;
+      const fwd=!last?`<button class="primary" id="fwBtn">Continue: ${nextName} →</button>`
+        : gated?`<span id="gate"><button class="lockbtn" disabled><span class="t">Enter the fight →</span><small>🔒 ${extra.gate}</small></button></span>`
+        : `<button class="primary danger" id="enter">Enter the fight →</button>`;
+      area.innerHTML=`<div class="pgdots">STEP ${at+1} OF ${N} · ${steps[at][1].toUpperCase()}</div>${body}<div class="navrow">${back}${fwd}</div>`;
+      $("#bkBtn").onclick=()=>{ if(at===0) showMap(); else { brief(at-1); window.scrollTo(0,0); } };
+      if(!last) $("#fwBtn").onclick=()=>{ brief(at+1); window.scrollTo(0,0); };
+      const unlock=()=>{ const g=$("#gate"); if(g){ g.outerHTML=`<button class="primary danger" id="enter">Enter the fight →</button>`; $("#enter").onclick=fight; } };
+      if(k==="msg"&&extra&&extra.mailWire) extra.mailWire();
+      if(k==="rules"&&extra&&extra.wire) extra.wire(unlock);
+      if($("#enter")) $("#enter").onclick=fight; };
     const fight=()=>{
       area.innerHTML=`${L.fightTitle?`<h2>${esc(L.fightTitle)}</h2>`:""}${acts([["Upload your code, then connect",connectRow()],[S.done[id]?"Rematch":"Start the fight",`
         <div class="meters"><div class="meter"><label>${esc(L.enemy||"Specimen")}</label><div class="bar" id="stormbar"><i style="width:100%"></i></div></div>
         <div class="meter"><label>Lab Shields</label><div class="bar" id="shieldbar"><i style="width:100%"></i></div></div></div>
         ${L.waves?`<div class="waves" id="waves">${Array.from({length:L.waves},()=>"<i></i>").join("")}</div>`:""}
         <div id="bvis">${L.vis?L.vis({}):""}</div>
-        <div class="row"><button class="danger" id="fightBtn" data-main>${S.done[id]?"⚔ Rematch":"⚔ Start the fight"}</button><button id="rebrief">Read the briefing again</button>${soundButton()}</div>
+        <div class="row"><button class="danger" id="fightBtn" data-main>${S.done[id]?"⚔ Rematch":"⚔ Start the fight"}</button><button id="rebrief">Read the rules again</button>${soundButton()}</div>
         <div class="log" id="blog" aria-live="polite"><span class="dim">The fight log will appear here.</span></div><div id="bres"></div>`]],{conn:1})}`;
-      $("#rebrief").onclick=brief; $("#fightBtn").onclick=run; window.scrollTo(0,0); };
+      $("#rebrief").onclick=()=>{ brief(steps.length-1); window.scrollTo(0,0); }; $("#fightBtn").onclick=run; window.scrollTo(0,0); };
     const log=h=>{ const b=$("#blog"); if(!b) return; b.insertAdjacentHTML("beforeend",h+"<br>"); b.scrollTop=b.scrollHeight; };
     const fx=(sel,txt,color)=>{ const m=$(sel)?.closest(".meter"); if(!m) return; m.classList.remove("shake"); void m.offsetWidth; m.classList.add("shake");
       const p=document.createElement("span"); p.className="hitpop"; p.textContent=txt; if(color) p.style.color=color; m.appendChild(p); setTimeout(()=>p.remove(),850); };
@@ -535,13 +550,16 @@ Adafruit_NeoPixel field(ALL_LIGHTS, FIELD_PIN, NEO_RGB + NEO_KHZ800);`, [], `<p>
       askCheck(ctx,{send:"FIELD?", match:/^FIELD:/, expect:"FIELD:SOLID", label:"❄ Ask for the field", ok:"Field reading: SOLID.", then:c=>lookAtDesk(c,"Look at your desk.","✨ It's glowing","It's not")})]},
   "2-4": {title:"BOSS: The Thaw", type:"boss2", xp:150, boss:true, hintsAfterFail:true, ach:"thaw", ms:500, lives:3, family:/^(THAW|HOLD)$/,
     enemy:"The Thaw", winWord:"FROZEN SOLID", loseWord:"IT'S MELTING.",
-    brief:"{SPEC} keeps trying to warm up. The lab will read its temperature, over and over. Below −200 °C, answer HOLD. The moment it goes above −200, answer THAW, so the field knows. Miss one and it starts to melt early.\n\nThe lab thermometer came from the lowest bidder. It will believe anything you tell it. You shouldn't.",
+    brief:"{SPEC} is trying to thaw. Its core sits at −240 °C, and it has to stay colder than −200, or the field goes soft.\n\nFrom tonight the lab reads its temperature over and over, and your board has to decide every time: hold, or raise the alarm. That's a new kind of code. Your board looks at a number and picks an answer on its own.\n\nNext page: how to write that. Then the rules. Then we see if it holds.\n\nP.S. The lab thermometer came from the lowest bidder. It will believe anything you tell it. You shouldn't.",
     rules:["The lab sends TEMP: and a number, like <code>TEMP:-231</code>.","Warmer than −200: answer <code>THAW</code>. −200 or colder: answer <code>HOLD</code>.","20 readings. Half a second each.","3 wrong answers and it melts early. No progress lost."],
-    briefExtra:()=>({html:`<div class="glitchbox"><span class="gl">LAB THERMOMETER · SELF-TEST</span><div class="row"><span>Try a reading:</span><input id="thIn" style="width:7em" placeholder="−231" autocomplete="off"><span>°C</span><button class="small" id="thGo">Test</button></div><div id="thOut"></div></div>`,
-      wire:()=>{ const go=()=>{ const v=parseFloat($("#thIn").value.replace("−","-")); if(isNaN(v)) return;
+    briefExtra:()=>({gate:"Try one reading first", html:`<div class="tryit"><span class="gl">🌡️ LAB THERMOMETER · TRY IT</span> <span class="fine">(budget model)</span>
+      <p style="margin:6px 0">Type a temperature. The lab shows what your board should answer.</p>
+      <div class="row"><input id="thIn" style="width:7em" placeholder="−199" autocomplete="off"><span>°C</span><button class="small" id="thGo">Read</button></div><div id="thOut"></div></div>`,
+      wire:unlock=>{ const go=()=>{ const v=parseFloat($("#thIn").value.replace("−","-")); if(isNaN(v)) return; unlock();
         if(S.glitches&&S.glitches.g1&&v<-273.15){ $("#thOut").innerHTML=`<div class="status good">${v} °C ✗ REJECTED. Colder than absolute zero. Patch working.</div>`; return; }
-        $("#thOut").innerHTML=`<div class="status ${v<-273.15?"warn":"good"}">${v} °C ✓ VALID</div>`;
-        if(v<-273.15) setTimeout(()=>{ const d=document.createElement("div"); $("#thOut").appendChild(d); glitchFound("g1", d); }, 700); };
+        const a=v>-200?"THAW":"HOLD";
+        $("#thOut").innerHTML=`<div class="status good">${v} °C → your board answers <code>${a}</code> ${v>-200?"(warmer than −200)":"(−200 or colder)"}</div>`;
+        if(v<-273.15) setTimeout(()=>{ const d=document.createElement("div"); $("#thOut")?.appendChild(d); glitchFound("g1", d); }, 700); };
         $("#thGo").onclick=go; $("#thIn").onkeydown=e=>{ if(e.key==="Enter") go(); }; }}),
     rounds:()=>[-251,-238,-226,-219,-211,-204,-201,-200,-199,-196,-203,-188,-207,-200,-174,-199,-215,-160,-201,-142].map(t=>({send:["TEMP:"+t], expect:[t>-200?"THAW":"HOLD"], t})),
     onRound:(R,r,st)=>{ st.t=R.t; },
@@ -674,7 +692,7 @@ field.show();`)}<p>Upload, then look. Is it arc 1, on the outer dome, right next
       pingCheck(ctx, {intro:`<p>Upload, connect, and leave the ripple running. The lab will ping it 10 times.</p>`})]},
   "3-4": {title:"BOSS: The Leak", type:"boss2", xp:150, boss:true, hintsAfterFail:true, ach:"leak", ms:600, lives:3, family:/^SEALED:\d+$/,
     enemy:"The Leak", winWord:"SEALED", loseWord:"IT'S LEAKING.",
-    brief:"Liquids find gaps. {SPEC} will push against the outer dome in random places. When the lab says LEAK and an arc number, light that arc red and answer SEALED with the same number. Fast. Drips don't wait.",
+    brief:"Liquids find gaps. {SPEC} is pushing against the outer dome, and every time it tries a different spot.\n\nWhen it finds a weak arc, your board has to seal it fast and tell the lab exactly which one it sealed. Drips don't wait.\n\nNext page: how your board puts a number into a message. Then the rules.",
     rules:["The lab sends <code>LEAK:4</code>. Light arc 4 red and answer <code>SEALED:4</code>.","15 leaks. Later ones come two at a time.","600 ms each.","3 misses and it gets out. No progress lost."],
     rounds:()=>{ const R=[]; for(let i=0;i<7;i++){ const a=rnd(1,6); R.push({send:["LEAK:"+a], expect:["SEALED:"+a], arcs:[a]}); }
       for(let i=0;i<4;i++){ const a=rnd(1,6); let b=rnd(1,6); while(b===a) b=rnd(1,6); R.push({send:["LEAK:"+a,"LEAK:"+b], expect:["SEALED:"+a,"SEALED:"+b], arcs:[a,b], ms:850, gap:200}); }
@@ -787,12 +805,20 @@ LiquidCrystal_I2C screen(0x27, 16, 2);   // 16 letters, 2 lines`, [], `<p>Inside
       <p style="margin:4px 0">Percy has been chasing the gas flickers on the inner dome all morning. He pounces. ${esc(SPEC())} hisses. The pressure gauge leaps.</p></div>`; },
     brief:`Percy. Of course it was Percy.
 
-Pressure is climbing. When the lab sends PRESSURE and a number, set the field level, put it on your screen, and answer LEVEL with the number. Under 30 is level 1. Under 60 is level 2. Under 85 is level 3. Anything higher is level 4. Don't let it burst.
+The pressure is climbing, and not in a straight line. Some readings are small, some are huge, and the field needs a different strength for each. Two choices aren't enough any more. Your board needs four.
 
-And don't crank the sensor speed. The monitor panics if you talk to it too fast. Ask me how I know.`,
+Next page: how to write that. Then the rules.
+
+P.S. Don't crank the sensor speed. The monitor panics if you talk to it too fast. Ask me how I know.`,
     rules:["The lab sends <code>PRESSURE:47</code>.","Under 30 → <code>LEVEL:1</code>. Under 60 → <code>LEVEL:2</code>. Under 85 → <code>LEVEL:3</code>. Higher → <code>LEVEL:4</code>.","Show the level on your screen too.","20 readings, 600 ms each. 3 wrong and it bursts."],
-    briefExtra:()=>({html:`<div class="glitchbox"><span class="gl">PRESSURE MONITOR · SENSOR SPEED</span><div class="row"><input id="spdIn" style="width:6em" value="10" autocomplete="off"><span>readings a second</span><button class="small" id="spdGo">Set</button></div><div id="spdOut"></div></div>`,
-      wire:()=>{ $("#spdGo").onclick=()=>{ const v=+$("#spdIn").value; if(!(v>0)) return; const out=$("#spdOut");
+    briefExtra:()=>({gate:"Try one reading first", html:`<div class="tryit"><span class="gl">📟 PRESSURE MONITOR · TRY IT</span>
+      <p style="margin:6px 0">Type a pressure. The lab shows the level your board should answer.</p>
+      <div class="row"><input id="prIn" style="width:6em" placeholder="47" autocomplete="off"><button class="small" id="prGo">Read</button></div><div id="prOut"></div>
+      <div class="row" style="margin-top:10px"><span class="fine">Sensor speed</span><input id="spdIn" style="width:6em" value="10" autocomplete="off"><span class="fine">readings a second</span><button class="small" id="spdGo">Set</button></div><div id="spdOut"></div></div>`,
+      wire:unlock=>{ const pr=()=>{ const v=parseFloat($("#prIn").value); if(isNaN(v)) return; unlock();
+          const lv=v<30?1:v<60?2:v<85?3:4; $("#prOut").innerHTML=`<div class="status good">PRESSURE:${v} → your board answers <code>LEVEL:${lv}</code></div>`; };
+        $("#prGo").onclick=pr; $("#prIn").onkeydown=e=>{ if(e.key==="Enter") pr(); };
+        $("#spdGo").onclick=()=>{ const v=+$("#spdIn").value; if(!(v>0)) return; const out=$("#spdOut");
         if(S.glitches&&S.glitches.g3){ out.innerHTML=`<div class="status good">Speed limit active. The line stays clear at any setting.</div>`; return; }
         if(v<500){ out.innerHTML=`<div class="status good">${v} readings a second. The line is clear.</div>`; return; }
         out.innerHTML=`<div class="flood" id="fl"></div>`; let n=0; const iv=setInterval(()=>{ const f=$("#fl"); if(!f) return clearInterval(iv); n++;
@@ -946,7 +972,7 @@ else if (msg == "HEAT?") {
   Serial.println("HEAT:" + String(plasmaHeat));
 }`]],
     pages:ctx=>[
-      msgPage("Before the flare", `Before the flare hits, we need to know the field's limit. Raise the plasma temperature step by step and find the highest the field can hold. Stop at the red line.
+      msgPage("Before the flare", `Before the flare hits, we need to know how much heat the field can take.
 
 And no, turning the brightness past the top won't make it brighter. Try it if you don't believe me.
 
@@ -988,7 +1014,7 @@ else if (msg == "HEAT?") {
         }}]},
   "5-5": {title:"BOSS: Solar Flare", type:"boss2", xp:200, boss:true, hintsAfterFail:true, ach:"flare", ms:650, lives:3, gap:260, family:/^SHIELD:(\d+|ALL)$/,
     enemy:"Solar Flare", winWord:"SHIELDS HELD", loseWord:"FLARE BREACH.", winSay:["FLARE","SHIELDED"],
-    brief:"Here it comes. Plasma surges in flares, and each one hits a different arc. When the lab says FLARE and an arc number, flash that arc white, keep it lit for 300 milliseconds, and answer SHIELD with the number. Flares can overlap. Your code can't wait for one to finish before catching the next.",
+    brief:"Here it comes. Plasma surges in flares, and they hit the dome in different places, sometimes two at once.\n\nYour board can't stop and wait for one flare to fade before it catches the next. It has to keep track of the time for every arc, all at once.\n\nNext page: how to do that. Then the rules.",
     rules:["The lab sends <code>FLARE:7</code>. Flash arc 7 white and answer <code>SHIELD:7</code>.","Twice it sends <code>FLARE:ALL</code>. Answer <code>SHIELD:ALL</code>.","25 flares, faster and overlapping.","3 misses and the shields fail. No progress lost."],
     rounds:()=>{ const R=[], pick=n=>{ const s=new Set(); while(s.size<n) s.add(rnd(1,12)); return [...s]; };
       const add=(arcs,gap,ms)=>R.push({send:arcs.map(a=>"FLARE:"+a), expect:arcs.map(a=>"SHIELD:"+a), arcs, gap, ms});
@@ -1118,7 +1144,7 @@ Object.assign(LEVELS, {
         then:c=>{ $("#spDot")?.classList.add("stillnow"); lookAtDesk(c,"It stopped shrinking. Look at your desk: is the pulse moving inward?","🫀 Pulsing inward"); }})]},
   "6-4": {title:"BOSS: Collapse", type:"boss2", xp:250, boss:true, hintsAfterFail:true, ach:"collapse", ms:600, lives:3, gap:380, family:/^PULL:-?\d+$/,
     enemy:"Collapse", winWord:"COLLAPSE HELD", loseWord:"IT'S PULLING IN.", winSay:["COLLAPSE","HELD"],
-    brief:"The pull is getting stronger. When the lab sends GRAVITY and a number, your heartbeat has to speed up to match it: divide 900 by the gravity. Answer PULL with the same number. Gravity 1 is slow. Gravity 9 is a hummingbird.",
+    brief:"The pull is getting stronger. {SPEC} is collapsing, and the field's heartbeat has to keep up with it. The stronger the gravity, the faster the beat. Gravity 1 is slow. Gravity 9 is a hummingbird.\n\nUp to now your numbers stayed put. This time one has to change while the code runs.\n\nNext page: how. Then the rules.",
     loc:"Location: unkn0wn",
     rules:["The lab sends <code>GRAVITY:4</code>. Set <code>pulseTime = 900 / 4</code> and answer <code>PULL:4</code>.","Somewhere in there is <code>GRAVITY:0</code>. Don't answer it. Don't crash.","13 pulls, rising, with a few dips.","3 misses and it pulls in. No progress lost."],
     rounds:()=>[1,2,3,2,4,5,4,6,0,7,8,6,9].map(g=>g? {send:["GRAVITY:"+g], expect:["PULL:"+g], g} : {send:["GRAVITY:0"], expect:[], none:true, ms:700, g}),
@@ -1223,7 +1249,7 @@ Check your clocks today. Out here, they lie.`, "", {key:"7-1", locHtml:tsLoc()})
     enemy:"Event Horizon", fightTitle:"Hold the Horizon", winWord:"HORIZON HELD", winSay:["CONTAINED","CYGNUS LAB"],
     loseWord:"Containment slipping. Try again, {NAME}. I know you can, because you did.",
     brief:"Everything at once now. Everything you've written this week will be tested. Don't add anything new. Trust your code.",
-    briefExtra:()=>({html:"", wire:()=>{ const l=document.querySelector("#bossArea .loc"); if(l) l.innerHTML=tsLoc(); }}),
+    briefExtra:()=>({html:"", mailWire:()=>{ const l=document.querySelector("#bossArea .loc"); if(l) l.innerHTML=tsLoc(); }}),
     rules:["Three waves. Every command from this week: PING, TEMP, LEAK, PRESSURE, FLARE, GRAVITY.","The lab writes on your screen between waves. No answer needed.","Wave 3 is fast and sends two at once.","4 misses and containment slips. No progress lost."],
     rounds:finalRounds,
     onRound:(R,r,st,hits,scored)=>{ st.f=hits/scored; },
@@ -1323,9 +1349,9 @@ By every equation I know, something this small should be blinding, and gone in a
 You know what that means. Tomorrow I'll tell you everything. Including where I've been this whole time.`, loc:"Location: unkn0wn", next:["horizon","DAY 7 · FINAL","???","Light can't get out. Hold the line."]},
 };
 const GLITCH_NUDGE={
-  g1:["cocoa","Cocoa Bean sits on the thermometer at the start of The Thaw and refuses to move."],
+  g1:["cocoa","Cocoa Bean sits on the thermometer in The Thaw (the “How the fight works” step) and refuses to move."],
   g2:["percy","Percy keeps pressing the − button next to the ripple in Ripple. Over and over."],
-  g3:["cookie","Cookie stares at the sensor speed box at the start of Pressure Spike. Then at you."],
+  g3:["cookie","Cookie stares at the sensor speed in Pressure Spike (the “How the fight works” step). Then at you."],
   g4:["callie","Callie, from under the blanket: \"what happens if the brightness goes past 255...\""],
   g5:["cookie","Cookie sits in the specimen size box in Inward Pulse. Size: zero cats."],
   g6:["cocoa","Cocoa Bean taps on the times at the top of today's messages. Tap. Tap."],
@@ -1869,7 +1895,7 @@ insertPages("2-3", -1, ()=>[{title:"Let the lab check your board", html:()=>`<p>
   ${learn("Why ask the board?",`<p>If the board's answer is right but the desk looks wrong, the code isn't the problem. It must be a wire. That's how you tell them apart.</p>`)}`}]);
 
 // ---- arc roll-call before The Leak: does arc 1 light when the lab says 1? ----
-LEVELS["3-4"].briefExtra=()=>({html:`<div class="glitchbox" style="background:#0f0628"><span class="gl" style="color:var(--cyan)">ARC ROLL-CALL · OPTIONAL WARM-UP</span>
+LEVELS["3-4"].briefExtra=()=>({html:`<div class="tryit"><span class="gl">📣 ARC ROLL-CALL · TRY IT</span> <span class="fine">(optional)</span>
   <p style="margin:4px 0">Once your LEAK code is in: the lab calls arcs 1 to 12, one at a time. Watch your desk. The red arc should match the number.</p>
   <div class="row"><button class="small" id="rcGo">📣 Start roll-call</button></div><div id="rcOut"></div></div>`,
   wire:()=>{ $("#rcGo").onclick=async()=>{ if(!needDeviceRC()) return; $("#rcGo").disabled=true; const out=$("#rcOut");
