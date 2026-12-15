@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Cygnus Lab</title>
 <meta name="claude:search" content="A space-lab adventure game for a young maker that connects to an Arduino over USB. Players clear levels by coding, wiring and 3D printing, earn XP and achievements, and get hints from a crew of cats. Dark starfield interface with neon accents, like an educational puzzle game or coding quest.">
-<meta name="description" content="World 1 of a states-of-matter coding adventure">
+<meta name="description" content="Cygnus Lab: the Arduino astrophysics game. Something is coming. Contain it.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800;900&family=JetBrains+Mono:wght@700;800&display=swap" rel="stylesheet">
 <style>
@@ -173,9 +173,6 @@ button.danger:not(.primary){border-color:#ff6b6b;color:#ff9a9a}
 .specs b{display:block;color:var(--cyan);font-size:14px}
 .didit{display:flex;gap:10px;align-items:center;margin-top:14px;font-weight:600;background:#0f0628;border:1px solid var(--line);border-radius:12px;padding:10px 12px;width:fit-content}
 .didit input{width:20px;height:20px}
-.howfight{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,210px),1fr));gap:10px}
-.howfight>div{display:flex;gap:12px;background:#0f0628;border:1px solid var(--line);border-radius:12px;padding:12px}
-.howfight>div>b{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:#3a1020;color:#ff8a8a}
 .daystats{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin:14px 0}
 .daystats div{background:#0f0628;border:1px solid var(--line);border-radius:14px;padding:12px 14px}
 .daystats b{display:block;font-size:30px;color:#ffdc42}
@@ -1518,28 +1515,34 @@ const RENDER = {
       cleanup.push(off, ()=>{ running=false; });
 
       const BRIEF="The specimen is close enough now to scramble our signals. We don't know how it's doing that. A signal storm is about to hit the lab. Every instrument has to stay in contact through it. If your Arduino loses contact, we lose control of the specimen when it arrives tomorrow.";
-      const brief=()=>{ logMsg(id+"-brief","⚠ ALERT · THE DIRECTOR",BRIEF); area.innerHTML=`${mailHTML(BRIEF,{raw:true, when:"⚠ Alert"})}
-        <h2>How the fight works</h2>
-        <div class="howfight">
-          <div><b>1</b><span>The lab fires a <code>PING</code> with a random number at your Arduino.</span></div>
-          <div><b>2</b><span>Your Arduino has to send back the matching <code>PONG</code> in under <b>250 milliseconds</b> (a quarter of a second).</span></div>
-          <div><b>3</b><span>Fast answer: the storm takes a hit. Slow or missing answer: your shields take a hit.</span></div>
-          <div><b>4</b><span>Answer <b>10</b> fast to win. <b>4</b> misses and the shields fail.</span></div>
-        </div>
-        <h2>How to win</h2>
-        <p style="max-width:68ch">You don't click anything during the fight. <b>Your Arduino fights for you</b>, using the code you wrote in Echo Protocol. If you lose, the problem is in your code. Watch the reply times in the storm log, figure out what's slowing your Arduino down, fix it, upload, and fight again.</p>
-        <h2>Why it matters</h2>
-        <p style="max-width:68ch" class="dim">Tomorrow your Arduino has to run a light animation and listen for your touch at the same time. Code that freezes can't do both. Beat this storm and you'll know how.</p>
-        <div class="row"><button class="primary danger" id="enter">Enter the storm →</button></div>`;
-        $("#enter").onclick=fight; };
+      // Briefing in steps (L2, L9, L12): the message, then how the fight works, then the fight.
+      const brief=(at=0)=>{
+        let body, nav;
+        if(at===0){ logMsg(id+"-brief","⚠ ALERT · THE DIRECTOR",BRIEF);
+          body=mailHTML(BRIEF,{raw:true, when:"⚠ Alert"});
+          nav=`<button id="bkBtn">← Back to lab map</button><button class="primary" id="fwBtn">Continue: how the fight works →</button>`; }
+        else { body=`<ol class="vlist">
+          <li><span>The lab fires a <code>PING</code> with a random number at your Arduino.</span></li>
+          <li><span>Your Arduino has to send back the matching <code>PONG</code> in under <b>250 milliseconds</b> (a quarter of a second).</span></li>
+          <li><span>Fast answer: the storm takes a hit. Slow or missing answer: your shields take a hit.</span></li>
+          <li><span>Answer <b>10</b> fast to win. <b>4</b> misses and the shields fail.</span></li></ol>
+          <h2>How to win</h2>
+          <p style="max-width:68ch">You don't click anything during the fight. <b>Your Arduino fights for you</b>, using the code you wrote in Echo Protocol. If you lose, the problem is in your code. Watch the reply times in the storm log, figure out what's slowing your Arduino down, fix it, upload, and fight again.</p>
+          <h2>Why it matters</h2>
+          <p style="max-width:68ch" class="dim">Tomorrow your Arduino has to run a light animation and listen for your touch at the same time. Code that freezes can't do both. Beat this storm and you'll know how.</p>`;
+          nav=`<button id="bkBtn">← Back: the message</button><button class="primary danger" id="enter">Enter the storm →</button>`; }
+        area.innerHTML=`<div class="pgdots">STEP ${at+1} OF 3 · ${at?"HOW THE FIGHT WORKS":"THE MESSAGE"}</div>${body}<div class="navrow">${nav}</div>`;
+        $("#bkBtn").onclick=()=>{ if(at===0) showMap(); else { brief(0); window.scrollTo(0,0); } };
+        if($("#fwBtn")) $("#fwBtn").onclick=()=>{ brief(1); window.scrollTo(0,0); };
+        if($("#enter")) $("#enter").onclick=fight; };
 
       const fight=()=>{ area.innerHTML=`<h2>The storm</h2>${connectRow()}
         <div class="meters"><div class="meter"><label>Signal Storm</label><div class="bar" id="stormbar"><i style="width:100%"></i></div></div>
         <div class="meter"><label>Lab Shields</label><div class="bar" id="shieldbar"><i style="width:100%"></i></div></div></div>
-        <div class="row"><button class="primary danger" id="fightBtn">${S.done[id]?"⚔ Rematch":"⚔ Start the fight"}</button><button id="rebrief">Read the briefing again</button>${soundButton()}</div>
+        <div class="row"><button class="primary danger" id="fightBtn">${S.done[id]?"⚔ Rematch":"⚔ Start the fight"}</button><button id="rebrief">Read the rules again</button>${soundButton()}</div>
         <div class="log" id="blog" aria-live="polite"><span class="dim">Storm log will appear here.</span></div>
         <div id="bres"></div>`;
-        $("#rebrief").onclick=brief; $("#fightBtn").onclick=run; window.scrollTo(0,0); };
+        $("#rebrief").onclick=()=>{ brief(1); window.scrollTo(0,0); }; $("#fightBtn").onclick=run; window.scrollTo(0,0); };
 
       const log=(h)=>{ const b=$("#blog"); if(!b) return; b.insertAdjacentHTML("beforeend",h+"<br>"); b.scrollTop=b.scrollHeight; };
       // Feedback the moment each hit lands: the bar shakes, a number pops, a blip plays. (Reduced motion turns the movement off.)
@@ -1986,9 +1989,9 @@ function showSignIn(msg){
 }
 </script>
 <!-- Days 2–7: levels, bosses, glitches and the ending live in their own file. -->
-<script src="days27.js?v=9"></script>
+<script src="days27.js?v=10"></script>
 <!-- Tester mode: only switches on for the grown-up's test code. -->
-<script src="tester.js?v=9"></script>
+<script src="tester.js?v=10"></script>
 <script>
 (async function boot(){
   renderHeader();

@@ -485,8 +485,8 @@ Read the manifest. Then put the specimen on the pedestal, flat side down.`, "", 
     {title:"What's inside", nextLabel:"It's on the pedestal →", html:()=>`<div class="scene">${boxSVG()}${callie(2,"right:16%;top:6%")}</div>
       <ul><li>The specimen</li><li>2 crown clips (they hold the arcs where they cross)</li><li>24 hole plugs</li><li>The shipping manifest</li></ul>
       <p class="action">Read the manifest. Then put the specimen on the pedestal, flat side down.</p>`},
-    {title:"Name the specimen", nextLabel:"Enter the Lab →", html:()=>`${dir("Every specimen gets a name. Pick a thing, a noun, like The Pebble or The Marble. You'll be saying it a lot.")}
-      <div class="prefixed"><span>The</span><input id="spIn" maxlength="18" autocomplete="off" placeholder="Pebble" value="${esc(S.specimen||"")}"></div><div id="spMsg"></div>`,
+    {title:"Name the specimen", nextLabel:"Enter the Lab →", html:()=>`${dir("Every specimen gets a name. Pick a thing, a noun, like The Marble or The Comet. You'll be saying it a lot.")}
+      <div class="prefixed"><span>The</span><input id="spIn" maxlength="18" autocomplete="off" placeholder="Marble" value="${esc(S.specimen||"")}"></div><div id="spMsg"></div>`,
       wire:upd=>{ const i=$("#spIn"); i.oninput=()=>{ $("#spMsg").innerHTML=""; upd(); };
         i.onblur=()=>{ if(i.value.trim() && !okNoun(i.value)) $("#spMsg").innerHTML=`<div class="hint">${catSVG("cocoa",52)}<div><b>Cocoa Bean</b>Is that a THING? It has to be a thing. Like me. I'm a thing.</div></div>`; }; },
       ready:()=>okNoun($("#spIn")?.value||""),
@@ -1387,8 +1387,8 @@ function showFinalReport(){
     <h1 class="bigalert" style="margin-top:10px">Lab status: <span class="statusword">${STATUS[7]}</span></h1>
     <div class="daystats"><div><b>${S.xp}</b><span>Research Points</span></div><div><b>${Object.keys(S.ach).length}</b><span>achievements</span></div><div><b>${glitchCount()} of 6</b><span>glitches found</span></div><div><b>${cal} of 7</b><span>times you found Callie</span></div>
       <div><b>${Object.values(S.medals||{}).map(m=>MEDAL_ICON[m]).join("")||"—"}</b><span>boss medals</span></div></div>
-    ${bench()}<p style="text-align:center;margin:6px 0 0"><b>Seven days. The whole crew is on the bench.</b> <span class="dim">Progress saved.</span></p>
-    <div class="row"><button id="plBtn">🐛 Open the glitch log</button><button id="dcShow">🌟 Show the lab to someone</button></div>
+    ${bench()}<p style="text-align:center;margin:6px 0 0"><b>Seven days. The whole crew is on the bench.</b></p>
+    <div class="row"><button id="plBtn">🐛 Open the glitch log</button></div>
     <p class="dim">Every level stays open to replay. Any glitch you missed can still be found.</p>
     <div class="panel" style="margin:18px 0 0;padding:16px 18px;border-color:var(--warn);text-align:left">
       <b>📓 The last page of the Lab Notebook</b><p style="margin:.4em 0">What do you think comes next?</p>
@@ -1396,8 +1396,8 @@ function showFinalReport(){
       <div class="row"><button class="primary" id="dcNb">Open Lab Notebook</button></div></div>
     <div class="hint">${catSVG("cocoa",52)}<div><b>Cocoa Bean</b>The lab has a pad now. You know what to do with a pad. To the BEAT.</div></div>
     <div class="row"><button id="dcMap">Back to lab map</button></div></div>`;
-  $("#plBtn").onclick=()=>openPatchLog(false); $("#dcShow").onclick=showOff; $("#dcNb").onclick=()=>openNotebook("What comes next?"); $("#dcMap").onclick=showMap;
-  window.scrollTo(0,0);
+  $("#plBtn").onclick=()=>openPatchLog(false); $("#dcNb").onclick=()=>openNotebook("What comes next?"); $("#dcMap").onclick=showMap;
+  toast("✓ Progress saved",""); window.scrollTo(0,0);
   if(first) setTimeout(()=>openPatchLog(true), 1500);
 }
 
@@ -1690,10 +1690,10 @@ function showShift(next){
   $("#shGo").onclick=()=>showLevel(next);
   $("#shEnd").onclick=()=>{ clearView(); $("#view").innerHTML=`<div class="panel daydone">
     <h1 class="bigalert">Shift over</h1>${bench()}
-    <p style="text-align:center">The crew settles on the bench. Progress saved. Next shift starts at <b>${esc(L.title)}</b>.</p>
+    <p style="text-align:center">The crew settles on the bench. Next shift starts at <b>${esc(L.title)}</b>.</p>
     <p class="dim" style="text-align:center">Saving today's sketch in the Lab Notebook means it'll be waiting next time, on any computer.</p>
     <div class="row" style="justify-content:center"><button class="primary" id="shNb">📓 Lab Notebook</button><button id="shMap">Back to lab map</button></div></div>`;
-    $("#shNb").onclick=()=>openNotebook(next); $("#shMap").onclick=showMap; window.scrollTo(0,0); };
+    $("#shNb").onclick=()=>openNotebook(next); $("#shMap").onclick=showMap; toast("✓ Progress saved",""); window.scrollTo(0,0); };
   window.scrollTo(0,0);
 }
 { const orig=completeLevel;
