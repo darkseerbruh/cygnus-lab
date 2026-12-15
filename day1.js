@@ -234,10 +234,10 @@ RENDER.station.wire=(id)=>{
 
 // ---------- 1-3 First Contact ----------
 // ---------- WHERE each step happens: one color per place (mockup) ----------
-const AT={ide:`<span class="at ide">IN ARDUINO IDE</span>`, web:`<span class="at web">ON THIS WEBSITE</span>`, board:`<span class="at board">ON YOUR BOARD</span>`};
+const AT={ide:`<span class="where ide">IN ARDUINO IDE</span>`, web:`<span class="where web">ON THIS WEBSITE</span>`, board:`<span class="where board">ON YOUR BOARD</span>`};
 document.head.insertAdjacentHTML("beforeend",`<style>
-.at{display:inline-block;font:800 10.5px/1 ui-monospace,Menlo,monospace;letter-spacing:.08em;padding:4px 7px;border-radius:5px;margin:0 6px 4px 0;vertical-align:2px}
-.at.ide{background:#00979d;color:#fff}.at.web{background:#ff5fd2;color:#1a0630}.at.board{background:#2f6fe0;color:#fff}
+.where{display:inline-block;font:800 10.5px/1 ui-monospace,Menlo,monospace;letter-spacing:.08em;padding:4px 7px;border-radius:5px;margin:0 6px 4px 0;vertical-align:2px}
+.where.ide{background:#00979d;color:#fff}.where.web{background:#ff5fd2;color:#1a0630}.where.board{background:#2f6fe0;color:#fff}
 #devPill .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;background:#ff5d6c;box-shadow:0 0 6px #ff5d6c;animation:dotp 1.2s infinite}
 #devPill.on .dot,#devPill.virtual .dot{background:#b2f16a;box-shadow:0 0 6px #b2f16a;animation:none}
 @keyframes dotp{50%{opacity:.25}}
@@ -276,39 +276,41 @@ RENDER.handshake.wire=(id)=>{
         <li>Click <b>→ Upload</b>. You can leave the Serial Monitor open; Arduino IDE takes care of it.</li></ol>
         <div class="see"><b class="k">WHAT YOU SHOULD SEE</b>TX blinks four times as fast, and your new words scroll past four times a second.</div>
         <p><b>Why it never stops:</b> <code>setup()</code> runs once, when the board turns on. <code>loop()</code> runs over and over, forever: send a line, wait, send a line, wait.</p>`},
-    {title:"Send your messages to this website", nextLabel:"Waiting…", ready:()=>false,
-      html:()=>`<p class="why">So far your board's messages only go to Arduino IDE. For the rest of Cygnus Lab, this website needs to receive them too. That's how the code on your board will control what happens here.</p>
+    {title:"Link this website to your board", nextLabel:"Waiting…", ready:()=>false,
+      html:()=>`<p class="why">So far your board only talks to Arduino IDE. For the rest of Cygnus Lab, this website needs to talk to your board too, in both directions:</p>
+        <ul class="three"><li><b>Your board → this website:</b> messages like <code>LAB:HELLO</code>. This website reads them to check that your code works.</li>
+        <li><b>This website → your board:</b> commands that light up your lights and put words on your board's screen during the story and the boss fights.</li></ul>
         ${cableArt()}
-        <p>Your board's USB cable can deliver messages to one app at a time. Right now Arduino IDE has it, because its Serial Monitor is open. If two apps try at once, nothing breaks: the second one just gets told the port is busy.</p>
+        <p>Your board's USB cable can link to one app at a time. Right now Arduino IDE has it, because its Serial Monitor is open. If two apps try at once, nothing breaks: the second one just gets told the port is busy.</p>
         <p>From now on, every step starts with a tag that says where it happens: ${AT.ide} ${AT.web} ${AT.board}</p>
-        <ol class="do"><li>${AT.ide}Close the Serial Monitor tab (the ✕ on the tab). Now no app is receiving.</li>
-        <li>${AT.web}Click <b>Start receiving</b> below. Chrome shows a list of what's plugged into your laptop. Pick <b>Arduino Uno</b>${OS==="mac"?" (it says <code>cu.usbmodem</code>)":OS==="win"?" (with a COM number)":""}, then click Chrome's <b>Connect</b> button.</li></ol>
+        <ol class="do"><li>${AT.ide}Close the Serial Monitor tab (the ✕ on the tab). That frees the cable.</li>
+        <li>${AT.web}Click <b>Link to board</b> below. Chrome shows a list of what's plugged into your laptop. Pick <b>Arduino Uno</b>${OS==="mac"?" (it says <code>cu.usbmodem</code>)":OS==="win"?" (with a COM number)":""}, then click Chrome's <b>Connect</b> button.</li></ol>
         ${connectRow()}
-        <div class="status" id="hs">Nothing received yet.</div>
-        <div class="see"><b class="k">WHAT YOU SHOULD SEE</b><code>BEEP BOOP</code>, or whatever words you wrote, shows up in the box above.</div>`},
+        <div class="status" id="hs">Nothing from your board yet.</div>
+        <div class="see"><b class="k">WHAT YOU SHOULD SEE</b><code>BEEP BOOP</code>, or whatever words you wrote, shows up in the box above, and the light at the top of this website turns green.</div>`},
   ];
   stepper($("#stp"), pages, ()=>{});
   let got=false, quietFor=0;
   const off=Device.onLine(line=>{
     const hs=$("#hs"), t=line.trim(); if(got || !hs || !t) return;
-    got=true; hs.className="status good"; hs.textContent=`RECEIVED: ${t}\nThis website is receiving from your board.`; $("#stp .dock")?.remove(); markDone(id,"First contact made."); award("hello"); sfx("win");
+    got=true; hs.className="status good"; hs.textContent=`RECEIVED: ${t}\nThis website and your board are linked.`; $("#stp .dock")?.remove(); markDone(id,"First contact made."); award("hello"); sfx("win");
   });
   const quietCheck=setInterval(()=>{ if(got) return clearInterval(quietCheck);
     if(Device.connected && $("#hs")){ quietFor+=1; if(quietFor>=20){ openHints(id); clearInterval(quietCheck); } } },1000);
   cleanup.push(off, ()=>clearInterval(quietCheck));
 };
 
-function cableArt(){ return `<svg viewBox="0 0 360 150" class="pic" role="img" aria-label="Your board sends messages down the USB cable to one app at a time: Arduino IDE or this website">
+function cableArt(){ return `<svg viewBox="0 0 360 150" class="pic" role="img" aria-label="Your board links over the USB cable to one app at a time: Arduino IDE or this website">
   <rect width="360" height="150" fill="#070a18"/>
   <rect x="12" y="48" width="78" height="54" rx="6" fill="#0f6e93"/><text x="51" y="72" text-anchor="middle" font-size="10" fill="#fff" font-weight="700">Your board</text><text x="51" y="86" text-anchor="middle" font-size="8" fill="#cfe">Arduino Uno</text>
   <path d="M90 75 H150" stroke="#aaa" stroke-width="4"/><text x="120" y="66" text-anchor="middle" font-size="8" fill="#aaa">USB cable</text>
   <rect x="150" y="14" width="198" height="122" rx="8" fill="#1a1d2b" stroke="#444"/><text x="249" y="30" text-anchor="middle" font-size="9" fill="#aaa">your laptop</text>
   <rect x="164" y="40" width="80" height="80" rx="5" fill="#1f2229" stroke="#555" stroke-dasharray="4 3"/><text x="204" y="62" text-anchor="middle" font-size="9" fill="#888">Arduino IDE</text><text x="204" y="90" text-anchor="middle" font-size="8" fill="#888">Serial Monitor</text><text x="204" y="102" text-anchor="middle" font-size="8" fill="#888">closed ✕</text>
   <rect x="254" y="40" width="82" height="80" rx="5" fill="#141a3a" stroke="#b2f16a" stroke-width="2"/><text x="295" y="62" text-anchor="middle" font-size="9" fill="#ff7ad9" font-weight="700">This website</text><text x="295" y="92" text-anchor="middle" font-size="8.5" fill="#b2f16a">BEEP BOOP</text>
-  <path d="M150 75 C 200 140, 250 140, 254 96" stroke="#b2f16a" stroke-width="2" fill="none"/><text x="180" y="146" font-size="8" fill="#b2f16a">one app at a time</text></svg>`; }
+  <path d="M150 75 C 200 140, 250 140, 254 96" stroke="#b2f16a" stroke-width="2" fill="none" marker-start="url(#ah)" marker-end="url(#ah)"/><defs><marker id="ah" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10z" fill="#b2f16a"/></marker></defs><text x="180" y="146" font-size="8" fill="#b2f16a">linked to one app at a time</text></svg>`; }
 document.head.insertAdjacentHTML("beforeend",`<style>ul.three{margin:6px 0 12px;padding-left:20px}ul.three li{margin:4px 0}.stepbody h3{margin:18px 0 4px;font-size:17px}</style>`);
 
-// ---------- "connect" is now "receiving": the board is already plugged in; this website starts receiving its messages ----------
+// ---------- "connect" is now "link to board": the board is already plugged in; this website links to it over the cable (two-way) ----------
 connectRow=function(){
   const id="cn"+Math.random().toString(36).slice(2,7);
   setTimeout(()=>{
@@ -319,13 +321,13 @@ connectRow=function(){
     b.onclick=async()=>{ m.textContent=""; try{ await Device.connect(); }catch(e){ if(e.name!=="NotFoundError"){ m.textContent=/open|busy|access/i.test(e.message)?"The port is busy. Close the Serial Monitor in Arduino IDE, then try again.":e.message; if(CUR&&LEVELS[CUR].hintsAfterFail) openHints(CUR); } } sync(); };
     d.onclick=async()=>{ await Device.disconnect(); sync(); };
   });
-  return `<div class="row"><button class="primary" id="${id}" data-cn>🔌 Start receiving</button><button id="${id}d">Stop receiving</button></div>
-  <p class="dim" style="font-size:14px;margin:6px 0 0">Before you upload new code from Arduino IDE, click <b>Stop receiving</b> so the cable is free for Arduino IDE. If you forget, Arduino IDE says the port is busy: click Stop receiving and upload again.</p>
+  return `<div class="row"><button class="primary" id="${id}" data-cn>🔌 Link to board</button><button id="${id}d">Unlink</button></div>
+  <p class="dim" style="font-size:14px;margin:6px 0 0">Before you upload new code from Arduino IDE, click <b>Unlink</b> so the cable is free for Arduino IDE. If you forget, Arduino IDE says the port is busy: click Unlink and upload again.</p>
   <div id="${id}m" style="color:var(--bad);margin-top:6px"></div>`;
 };
-{ const os=syncConnect; syncConnect=function(b){ os(b); b.textContent = Device.connected ? (Device.virtual ? "✓ Receiving from simulator" : "✓ Receiving") : "🔌 Start receiving"; }; }
+{ const os=syncConnect; syncConnect=function(b){ os(b); b.textContent = Device.connected ? (Device.virtual ? "✓ Linked to simulator" : "✓ Linked") : "🔌 Link to board"; }; }
 { const orh=renderHeader; renderHeader=function(){ orh(); const p=$("#devPill"); if(!p) return;
-    p.innerHTML = '<span class="dot"></span>' + esc(Device.connected ? (Device.virtual?"✓ Receiving from simulator":"✓ Receiving from board") : "Not receiving from board"); }; }
+    p.innerHTML = '<span class="dot"></span>' + esc(Device.connected ? (Device.virtual?"Linked to simulator":"Linked to board") : "Not linked to board"); }; }
 
 // ---------- saving: every step is saved as you go, and the header says so ----------
 { const st=stepper; stepper=function(el, pages, finish, startAt=0, onPage){
@@ -345,7 +347,7 @@ if(OS==="mac"){
   LEVELS["1-2"].hints[2]="Okay okay, I'll help, but you owe me pets. Open the board dropdown in Arduino IDE, unplug the board, plug it back in, and watch which port pops up. The one that starts with /dev/cu.usb is yours! Pets. Now.";
 }
 LEVELS["1-3"].hints[2]="Hi hi hi. When the window pops up, pick the SAME port you used in Arduino IDE. The same one! I'm so proud of you. Where are my pets?";
-LEVELS["1-3"].hints[3]="ok ok so it's upload, then close the Serial Monitor, then Start receiving, then pick your port, that's the whole thing, I've been practicing saying it in bed, I'm exhausted now, goodnight";
+LEVELS["1-3"].hints[3]="ok ok so it's upload, then close the Serial Monitor, then Link to board, then pick your port, that's the whole thing, I've been practicing saying it in bed, I'm exhausted now, goodnight";
 
 // ---------- first RP: on the page, not a pop-up ----------
 firstRP=function(n){
@@ -366,3 +368,26 @@ addRP=function(n){
   if(!S.seenRP){ S.seenRP=true; save(); setTimeout(()=>firstRP(n),0); }
 };
 
+
+// ---------- WHERE-TAGS everywhere after 1-3 (where he first learns the cable links to one app at a time) ----------
+const TAGS_FROM_HERE = id => id && !["1-1","1-2","1-3"].includes(id);
+function whereFor(title){
+  const t=title.toLowerCase();
+  if(/upload.*link to board/.test(t)) return AT.ide+AT.web;
+  if(/desk|^wire it|look at/.test(t)) return AT.board;
+  if(/^(ask|send|start the fight|rematch|read the|check|test)/.test(t)) return AT.web;
+  return "";
+}
+{ const oa=acts; acts=function(items,o){ if(TAGS_FROM_HERE(CUR)) items=items.map(([t,h])=>[`${whereFor(t)||(/class="(mq|choices)/.test(h)?AT.web:"")}${t}`,h]); return oa(items,o); }; }
+function tagPage(el, title){
+  if(!TAGS_FROM_HERE(CUR)) return;
+  const b=el.querySelector(":scope > .stepbody"); if(!b || b.querySelector(".where,.acts,.transmission,.dir")) return;
+  const ide = /Install the library|your code goes|^Write /i.test(title) || !!b.querySelector(".codewrap,.fadebox");
+  const board = /^\d+\. |^Wire |^Build|^Safety first|on your desk/i.test(title) || !!b.querySelector(".checks");
+  const web = !ide && !board && (/^Quick check/i.test(title) || !!b.querySelector(".cl,.cage,.choices,.quiz,[data-pr],.mq"));
+  const w=(ide?AT.ide:"")+(board?AT.board:"")+(web?AT.web:"");
+  if(w) b.insertAdjacentHTML("afterbegin",`<div class="wherebar">${w}</div>`);
+}
+{ const st=stepper; stepper=function(el, pages, finish, startAt=0, onPage){
+    return st(el, pages, finish, startAt, (i)=>{ onPage && onPage(i); setTimeout(()=>tagPage(el, pages[i]?.title||""),0); }); }; }
+document.head.insertAdjacentHTML("beforeend",`<style>.wherebar{margin:0 0 8px}.acts .where{font-size:9.5px;padding:3px 6px}</style>`);

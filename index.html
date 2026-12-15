@@ -427,7 +427,7 @@ body:not(.inlevel) #devPill{display:none}
       <div class="xpbar"><i id="xpFill" style="width:0"></i></div>
     </div>
     <div class="hbtns">
-      <span id="devPill" class="pill">Arduino not connected</span>
+      <span id="devPill" class="pill">Not linked to board</span>
       <span id="syncPill" class="pill" hidden></span>
       <button class="small" id="menuBtn" aria-expanded="false" aria-controls="menuPop">☰ Menu</button>
       <div id="menuPop" hidden>
@@ -506,13 +506,13 @@ const STATUS = ["Offline","Online","Solid contained","Liquid contained","Gas con
 // ---------- achievements ----------
 const ACH = {
   notebook:{icon:"📓", name:"Field Notes", desc:"You saved a sketch to your Lab Notebook."},
-  hello:   {icon:"📡", name:"Hello, Universe", desc:"Your Arduino talked to the lab for the first time."},
+  hello:   {icon:"📡", name:"Hello, Universe", desc:"Your board talked to this website for the first time."},
   quiz:    {icon:"🧪", name:"Matter of Fact", desc:"Cleared a briefing without a single wrong answer."},
-  echo:    {icon:"🔁", name:"Echo Location", desc:"Taught your Arduino to answer back."},
+  echo:    {icon:"🔁", name:"Echo Location", desc:"Taught your board to answer back."},
   blink:   {icon:"💡", name:"It's Alive", desc:"Made the board blink."},
   storm:   {icon:"⛈️", name:"Storm Chaser", desc:"Defeated the Signal Storm."},
   nocats:  {icon:"🐾", name:"No Cats Were Consulted", desc:"Beat a boss without asking the crew for hints. (Secret)", secret:true},
-  power:   {icon:"⚡", name:"Power On", desc:"Woke up your Arduino for the first time."},
+  power:   {icon:"⚡", name:"Power On", desc:"Woke up your board for the first time."},
   nametag: {icon:"🏷️", name:"Name Tag", desc:"Taught your board a word nobody asked for. (Stretch)"},
   arson:   {icon:"🔥", name:"Family Tradition: Arson", desc:"A fun activity for the whole family. (Secret)", secret:true},
   goat:    {icon:"🍛", name:"Seasoned Researcher", desc:"Tapped out curry goat rice and peas, to the beat. (Secret)", secret:true},
@@ -524,7 +524,7 @@ const GLITCH_TOTAL = 6;
 // ---------- days ----------
 // Day 1 sets up the lab. Every day after that, the specimen is in a new state.
 const DAYS = [
-  {id:1, tag:"Day 1 · Startup", name:"Power On", blurb:"Bring the lab online and teach your Arduino to talk.", levels:[
+  {id:1, tag:"Day 1 · Startup", name:"Power On", blurb:"Bring the lab online and teach your board to talk.", levels:[
     "1-1","1-2","1-3","1-4","1-5"], stretch:"1-S"},
   {id:2, tag:"Day 2 · State 1", name:"Solid", blurb:"The specimen arrives frozen. Build the cage and contain it.", locked:true},
   {id:3, tag:"Day 3 · State 2", name:"Liquid", blurb:"The specimen starts to melt. Your field has to flow with it.", locked:true},
@@ -536,14 +536,14 @@ const DAYS = [
 
 // ---------- starter code shown in levels ----------
 const CODE_HELLO = `// CYGNUS LAB — workbench program
-// Upload this to your Arduino.
+// Upload this to your board.
 
 void setup() {
-  Serial.begin(115200);        // open the comm channel to the lab
+  Serial.begin(115200);        // start sending over USB, at 115200 baud
 }
 
 void loop() {
-  Serial.println("LAB:HELLO"); // tell the lab "I'm alive"
+  Serial.println("LAB:HELLO"); // send the words LAB:HELLO
   delay(1000);                 // wait one second, then repeat
 }`;
 
@@ -644,19 +644,19 @@ Welcome to Cygnus Lab. First, set up your field station.`},
   "1-3": {title:"First Contact", type:"handshake", xp:60, hintsAfterFail:true,
     hints:[
       "Cookie walks across your keyboard and somehow uploads nothing. Maybe try the Upload button yourself.",
-      "An ancient rule: two programs can't hold the same port at once. Close the Arduino IDE Serial Monitor before you click Connect.",
+      "An ancient rule: one cable, one app at a time. Close the Serial Monitor in Arduino IDE before you click Link to board.",
       "Hi hi hi. When the window pops up, pick the SAME COM port you used in Arduino IDE. The same one! I'm so proud of you. Where are my pets?",
-      "ok ok so it's upload, then close the Serial Monitor, then Connect, then pick your COM port, that's the whole thing, I've been practicing saying it in bed, I'm exhausted now, goodnight"]},
+      "ok ok so it's upload, then close the Serial Monitor, then Link to board, then pick your port, that's the whole thing, I've been practicing saying it in bed, I'm exhausted now, goodnight"]},
   "1-4": {title:"Echo Protocol", type:"echo", xp:80,
     hints:[
-      "Cookie sits next to the Arduino with his ears turned toward it, like he's waiting for it to say something back.",
-      ["Here is the incantation for reading one line from the lab:", CODE_ECHO_HINT],
+      "Cookie sits next to your board with his ears turned toward it, like he's waiting for it to say something back.",
+      ["Here is the incantation for reading one line from this website:", CODE_ECHO_HINT],
       "Okay so, strings have startsWith() and substring(), and substring(4) gives you everything after the first 4 letters. Use them! You can do it! Scratch behind my ears while you type.",
       ["ok I wasn't going to say anything but here's the whole loop!! read it so you actually get it, because the next level is kind of mean, Cocoa Bean said not to tell you that, oops", CODE_ECHO_FULL]]},
   "1-5": {title:"BOSS: Signal Storm", type:"boss", xp:150, boss:true, hintsAfterFail:true,
     hints:[
       "Cookie watches the storm log, unbothered. His eyes follow the reply times as they creep up, one by one.",
-      "delay(1000) is a freezing spell. It stops the WHOLE Arduino for a full second, and a frozen Arduino can't answer anything.",
+      "delay(1000) is a freezing spell. It stops your WHOLE board for a full second, and a frozen board can't answer anything.",
       "Use millis()! It counts milliseconds since the board turned on. Save the time of your last hello, compare, and never freeze. I'll guard the door. You pet me when you win. Deal? Deal.",
       ["the storm is winning and I can't watch, I'm under the blanket, here's a loop that never freezes, ok bye", CODE_STORM_FULL]]},
   // Optional stretch: never needed to finish the day. Opens on the map once Echo Protocol is done.
@@ -674,9 +674,10 @@ Welcome to Cygnus Lab. First, set up your field station.`},
 
 // ---------- Lab Glossary: every term is defined once here, and once where it's first taught ----------
 const GLOSSARY = [
-  ["Arduino IDE", "The program on the laptop where you write code and send it to your Arduino."],
+  ["Arduino IDE", "The app on your laptop where you write code and send it to your board."],
+  ["Link to board", "Lets this website and your board talk over the USB cable, both ways. The cable links to one app at a time, so click Unlink before you upload from Arduino IDE."],
   ["COM port", "The doorway your laptop uses to talk to the board. Each USB device gets its own number, like COM3."],
-  ["sketch", "Arduino's word for a program."],
+  ["sketch", "A program for your board. Arduino IDE calls programs sketches."],
   ["upload", "Sending your sketch from the laptop to the board. The board keeps running it until you upload something else."],
   ["library", "Code someone else wrote that you can use in your own sketch."],
   ["setup()", "The part of a sketch that runs once, when the board turns on."],
@@ -910,8 +911,8 @@ function renderHeader(){
   $("#todayLbl").textContent = all ? "Every day contained" : `${d.tag.split(" · ")[0]} · ${n} of ${d.levels.length} levels done`;
   $("#xpFill").style.width = (100*n/d.levels.length)+"%";
   const p=$("#devPill");
-  if(Device.connected){ p.className="pill "+(Device.virtual?"virtual":"on"); p.textContent = Device.virtual?"Simulator connected":"✓ Arduino connected"; }
-  else { p.className="pill"; p.textContent="Arduino not connected"; }
+  if(Device.connected){ p.className="pill "+(Device.virtual?"virtual":"on"); p.textContent = Device.virtual?"Linked to simulator":"Linked to board"; }
+  else { p.className="pill"; p.textContent="Not linked to board"; }
   document.querySelectorAll("[data-cn]").forEach(syncConnect);
 }
 
@@ -926,7 +927,7 @@ const Device = {
   emit(line){ this.ready=true; for(const fn of [...this.listeners]) fn(line); },
   async connect(){
     if(S.virtual) return this.connectVirtual();
-    if(!this.supported()) throw new Error("This browser can't talk to USB devices. Open the lab in Google Chrome or Microsoft Edge.");
+    if(!this.supported()) throw new Error("This browser can't talk to USB devices. Open this website in Google Chrome or Microsoft Edge.");
     const port = await navigator.serial.requestPort();
     try { await port.open({baudRate:115200}); }
     catch(e){ throw new Error("Couldn't open that port. Is the Arduino IDE Serial Monitor open? Close it and try again."); }
@@ -984,7 +985,7 @@ const Device = {
     try{ if(this.port) await this.port.close(); }catch(e){}
     this.port=null; this.writer=null; this.reader=null; renderHeader();
   },
-  handleLost(){ this.connected=false; this.port=null; this.writer=null; renderHeader(); toast("LINK LOST","The Arduino disconnected. Plug it back in and click Connect."); },
+  handleLost(){ this.connected=false; this.port=null; this.writer=null; renderHeader(); toast("LINK LOST","Your board unplugged. Plug it back in and click Link to board."); },
   // ---- virtual device: lets a grown-up preview the game without hardware ----
   connectVirtual(){
     this.connected=true; this.virtual=true; this.ready=true; renderHeader();
@@ -1024,7 +1025,7 @@ function syncConnect(b){
   const d=document.getElementById(b.id+"d"); if(!d) return;
   b.disabled=Device.connected; d.disabled=!Device.connected;
   b.classList.toggle("primary", !Device.connected);
-  b.textContent = Device.connected ? (Device.virtual ? "✓ Simulator connected" : "✓ Connected") : "🔌 Connect Arduino";
+  b.textContent = Device.connected ? (Device.virtual ? "✓ Linked to simulator" : "✓ Linked") : "🔌 Link to board";
   const scope=b.closest(".stepbody,#bossArea");
   if(scope && !b.closest(".acts")) scope.querySelectorAll("button.primary,button[data-acn]").forEach(x=>{ if(x===b||x.hasAttribute("data-cn")||x.closest(".dock,#lvDone")) return;
     if(!Device.connected && x.classList.contains("primary")){ x.classList.remove("primary"); x.dataset.acn=1; }
@@ -1048,7 +1049,7 @@ function connectRow(){
     b.onclick=async()=>{ m.textContent=""; try{ await Device.connect(); }catch(e){ if(e.name!=="NotFoundError"){ m.textContent=e.message; if(CUR&&LEVELS[CUR].hintsAfterFail) openHints(CUR); } } sync(); };
     d.onclick=async()=>{ await Device.disconnect(); sync(); };
   });
-  return `<div class="row"><button class="primary" id="${id}" data-cn>🔌 Connect Arduino</button><button id="${id}d">Disconnect</button>
+  return `<div class="row"><button class="primary" id="${id}" data-cn>🔌 Link to board</button><button id="${id}d">Unlink</button>
   <span class="dim" style="font-size:14px">Disconnect before you upload new code from Arduino IDE.</span></div>
   <div id="${id}m" style="color:var(--bad);margin-top:6px"></div>`;
 }
@@ -1246,7 +1247,7 @@ function extraArt(kind){
     <rect x="172" y="14" width="150" height="116" fill="#1f2229"/><text x="247" y="32" text-anchor="middle" font-size="10" fill="#5ef1ff" font-weight="700">Arduino IDE</text>
     <rect x="182" y="42" width="100" height="6" rx="3" fill="#5ef1ff" opacity=".6"/><rect x="182" y="54" width="128" height="6" rx="3" fill="#555"/><rect x="190" y="66" width="100" height="6" rx="3" fill="#555"/>
     <rect x="120" y="140" width="100" height="16" rx="4" fill="#1c2440" stroke="#ff5fd2" stroke-width="2" class="hl"/><text x="170" y="152" text-anchor="middle" font-size="9.5" fill="#fff">⊞ Windows + ←</text></svg>`;
-  if(kind==="plug") return `<svg viewBox="0 0 340 150" class="pic" role="img" aria-label="A USB cable plugged into the Arduino, with the green ON light lit">
+  if(kind==="plug") return `<svg viewBox="0 0 340 150" class="pic" role="img" aria-label="A USB cable plugged into your board, with the green ON light lit">
     <rect width="340" height="150" fill="#070a18"/><rect x="130" y="22" width="180" height="108" rx="8" fill="#0f6e93"/>
     <rect x="116" y="38" width="34" height="28" rx="3" fill="#c9ccd6"/><rect x="40" y="45" width="76" height="14" rx="4" fill="#9aa3bf"/><rect x="10" y="49" width="32" height="6" rx="3" fill="#555"/>
     <rect x="270" y="104" width="10" height="7" fill="#b2f16a"><animate attributeName="opacity" values="1;.4;1" dur="1.6s" repeatCount="indefinite"/></rect><text x="284" y="111" font-size="9" fill="#fff" font-weight="700">ON</text>
@@ -1474,15 +1475,15 @@ const RENDER = {
     wire:(id)=>{
       const pages=[
         {title:"The mission",
-          html:()=>`<p>A lab that only talks isn't much use. It has to <b>listen</b> too.</p>
-            <p class="action">The lab sends <code>PING 4821</code>. Your Arduino answers <code>PONG 4821</code>: the word PONG, <b>one space</b>, then the same number.</p>
+          html:()=>`<p>So far your board only sends. Now it has to <b>read</b> messages from this website and answer them.</p>
+            <p class="action">This website sends <code>PING 4821</code>. Your board answers <code>PONG 4821</code>: the word PONG, <b>one space</b>, then the same number.</p>
             <p>The number changes every time, so your board has to read it and send it back.</p>
             ${learn("Reading messages",`<ul><li><code>Serial.available()</code> checks the board's inbox. More than 0 means a message is waiting.</li><li><code>Serial.readStringUntil('\\n')</code> reads one whole message.</li><li>A message is a <b>String</b>. If <code>msg</code> is <code>"COLOR red"</code>, then <code>msg.startsWith("COLOR")</code> is true and <code>msg.substring(6)</code> is <code>"red"</code>. (Counting starts at 0.)</li></ul>`)}`},
         {title:"Where your code goes",
-          html:()=>`${learn("Adding to your sketch",`<p>Don't start a new sketch. Add your new code to the First Contact sketch, inside <code>loop()</code>: after the hello lines, before loop's closing <code>}</code>. Then your board keeps saying hello and also listens.</p>`)}
-            <p class="action">Write it, then click <b>Disconnect</b> on the next screen before you upload. Connect again after.</p>`},
+          html:()=>`${learn("Adding to your sketch",`<p>Don't start a new sketch. Add your new code to the First Contact sketch, inside <code>loop()</code>: after the hello lines, before loop's closing <code>}</code>. Then your board keeps saying hello and also reads messages.</p>`)}
+            <p class="action">Write it, then click <b>Unlink</b> on the next screen before you upload. Click <b>Link to board</b> again after.</p>`},
         {title:"Test it", ready:()=>false,
-          html:()=>acts([["Upload your code, then connect",connectRow()],["Send a ping",`<div class="row"><button id="pingBtn" data-main>📡 Send a ping</button></div>
+          html:()=>acts([["Upload your code, then link to board",connectRow()],["Send a ping",`<div class="row"><button id="pingBtn" data-main>📡 Send a ping</button></div>
             <div class="status" id="es"></div>`]],{conn:1}),
           wire:()=>{ $("#pingBtn").onclick=sendPing; }},
       ];
@@ -1496,12 +1497,12 @@ const RENDER = {
       });
       cleanup.push(off, ()=>wait&&clearTimeout(wait.to));
       const sendPing=async()=>{
-        if(!Device.connected){ $("#es").className="status bad"; $("#es").textContent="Connect your Arduino first."; return; }
+        if(!Device.connected){ $("#es").className="status bad"; $("#es").textContent="Link to board first: click 🔌 Link to board."; return; }
         const n=String(1000+Math.floor(Math.random()*9000));
         if(wait) clearTimeout(wait.to);
         wait={n,t:performance.now()};
         $("#es").className="status"; $("#es").textContent=`SENT: PING ${n}\nWaiting for an answer...`;
-        wait.to=setTimeout(()=>{ if(!wait) return; wait=null; const es=$("#es"); if(!es) return; es.className="status bad"; es.textContent=`SENT: PING ${n}\nNo answer after 2.5 seconds.\nIs your code reading what the lab sends? (Ask the crew if you're stuck.)`; },2500);
+        wait.to=setTimeout(()=>{ if(!wait) return; wait=null; const es=$("#es"); if(!es) return; es.className="status bad"; es.textContent=`SENT: PING ${n}\nNo answer after 2.5 seconds.\nIs your code reading what this website sends? (Ask the crew if you're stuck.)`; },2500);
         await Device.send(`PING ${n}`);
       };
       stepper($("#stp"), pages, ()=>{});
@@ -1514,7 +1515,7 @@ const RENDER = {
       const off=Device.onLine(line=>{ if(waiting && line.trim()===`PONG ${waiting.n}`){ waiting.res(performance.now()-waiting.t); } });
       cleanup.push(off, ()=>{ running=false; });
 
-      const BRIEF="The specimen is close enough now to scramble our signals. We don't know how it's doing that. A signal storm is about to hit the lab. Every instrument has to stay in contact through it. If your Arduino loses contact, we lose control of the specimen when it arrives tomorrow.";
+      const BRIEF="The specimen is close enough now to scramble our signals. We don't know how it's doing that. A signal storm is about to hit the lab. Every instrument has to stay in contact through it. If your board loses contact, we lose control of the specimen when it arrives tomorrow.";
       // Briefing in steps (L2, L9, L12): the message, then how the fight works, then the fight.
       const brief=(at=0)=>{
         let body, nav;
@@ -1522,14 +1523,14 @@ const RENDER = {
           body=mailHTML(BRIEF,{raw:true, when:"⚠ Alert"});
           nav=`<button id="bkBtn">← Back to lab map</button><button class="primary" id="fwBtn">Continue: how the fight works →</button>`; }
         else { body=`<ol class="vlist">
-          <li><span>The lab fires a <code>PING</code> with a random number at your Arduino.</span></li>
-          <li><span>Your Arduino has to send back the matching <code>PONG</code> in under <b>250 milliseconds</b> (a quarter of a second).</span></li>
+          <li><span>This website fires a <code>PING</code> with a random number at your board.</span></li>
+          <li><span>Your board has to send back the matching <code>PONG</code> in under <b>250 milliseconds</b> (a quarter of a second).</span></li>
           <li><span>Fast answer: the storm takes a hit. Slow or missing answer: your shields take a hit.</span></li>
           <li><span>Answer <b>10</b> fast to win. <b>4</b> misses and the shields fail.</span></li></ol>
           <h2>How to win</h2>
-          <p style="max-width:68ch">You don't click anything during the fight. <b>Your Arduino fights for you</b>, using the code you wrote in Echo Protocol. If you lose, the problem is in your code. Watch the reply times in the storm log, figure out what's slowing your Arduino down, fix it, upload, and fight again.</p>
+          <p style="max-width:68ch">You don't click anything during the fight. <b>Your board fights for you</b>, using the code you wrote in Echo Protocol. If you lose, the problem is in your code. Watch the reply times in the storm log, figure out what's slowing your Arduino down, fix it, upload, and fight again.</p>
           <h2>Why it matters</h2>
-          <p style="max-width:68ch" class="dim">Tomorrow your Arduino has to run a light animation and listen for your touch at the same time. Code that freezes can't do both. Beat this storm and you'll know how.</p>`;
+          <p style="max-width:68ch" class="dim">Tomorrow your board has to run a light animation and listen for your touch at the same time. Code that freezes can't do both. Beat this storm and you'll know how.</p>`;
           nav=`<button id="bkBtn">← Back: the message</button><button class="primary danger" id="enter">Enter the storm →</button>`; }
         area.innerHTML=`<div class="pgdots">STEP ${at+1} OF 3 · ${at?"HOW THE FIGHT WORKS":"THE MESSAGE"}</div>${body}<div class="navrow">${nav}</div>`;
         $("#bkBtn").onclick=()=>{ if(at===0) showMap(); else { brief(0); window.scrollTo(0,0); } };
@@ -1551,7 +1552,7 @@ const RENDER = {
       const flash=()=>{ const pn=area.closest(".panel"); pn.classList.remove("flashred"); void pn.offsetWidth; pn.classList.add("flashred"); };
       const ask=(n)=>new Promise(res=>{ const t=performance.now(); waiting={n,t,res}; setTimeout(()=>res(null),1500); Device.send(`PING ${n}`); });
       const run=async()=>{
-        if(!Device.connected){ $("#bres").innerHTML=`<div class="status bad">Connect your Arduino first.</div>`; return; }
+        if(!Device.connected){ $("#bres").innerHTML=`<div class="status bad">Link to board first: click 🔌 Link to board.</div>`; return; }
         if(running) return; running=true; $("#fightBtn").disabled=true; $("#bres").innerHTML="";
         $("#blog").innerHTML=""; let hits=0, miss=0; const times=[];
         $("#stormbar i").style.width="100%"; $("#shieldbar i").style.width="100%";
@@ -1581,8 +1582,8 @@ const RENDER = {
           $("#fightBtn").textContent="⚔ Rematch"; $("#bres").scrollIntoView({behavior:"smooth", block:"start"});
           $("#toDebrief").onclick=()=>debrief(avg);
         } else {
-          $("#bres").innerHTML=`<div class="status bad">SHIELDS DOWN. ${avg!==null?`Your Arduino's average reply took ${avg} ms. The storm needs under ${LIMIT} ms.`:"Your Arduino didn't answer."}
-Something in your code is making the Arduino wait. Find it, fix it, upload the new code, reconnect, and fight again. The crew can help.</div>
+          $("#bres").innerHTML=`<div class="status bad">SHIELDS DOWN. ${avg!==null?`Your board's average reply took ${avg} ms. The storm needs under ${LIMIT} ms.`:"Your board didn't answer."}
+Something in your code is making your board wait. Find it, fix it, upload the new code, click Link to board again, and fight again. The crew can help.</div>
           ${learn("Waiting without freezing",`<ul><li><code>delay(1000)</code> stops the whole board for one second. While it waits, it can't read its inbox, so pings go unanswered.</li><li><code>millis()</code> tells you how many milliseconds have passed since the board turned on. Checking it doesn't stop anything.</li></ul><p>To do something once a second without freezing, check the clock every time through <code>loop()</code>: has it been 1000 ms since last time? If so, do it, and remember the new time.</p>${codeBlock("unsigned long now = millis();  // 5230 = 5.23 seconds")}`)}
           ${Device.virtual && !Device.vFast ? `<div class="row"><button id="pretendFix" class="small">Preview only: pretend ${PLAYER} fixed the code</button></div>`:""}`;
           openHints(id); $("#bres").scrollIntoView({behavior:"smooth", block:"start"});
@@ -1592,7 +1593,7 @@ Something in your code is making the Arduino wait. Find it, fix it, upload the n
 
       const debrief=(avg)=>{ const T=`Storm cleared, ${PLAYER}. Every ping answered, about ${avg} milliseconds each. That's faster than you can blink.
 
-Here's what you just figured out. delay() freezes the whole Arduino. While it's frozen, it can't hear anything. millis() lets your Arduino keep checking the clock while it does other things, so it never stops listening.
+Here's what you just figured out. delay() freezes your whole board. While it's frozen, it can't read any messages. millis() lets your board keep checking the clock while it does other things, so it never stops listening.
 
 You'll need that tomorrow.`; logMsg(id+"-debrief","INCOMING · THE DIRECTOR",T);
         area.innerHTML=`${mailHTML(T,{raw:true})}
@@ -1604,15 +1605,15 @@ You'll need that tomorrow.`; logMsg(id+"-debrief","INCOMING · THE DIRECTOR",T);
   stretch:{
     html:(id,L)=>`<p><b>Optional.</b> Nothing depends on this one. It's here if you want more.</p>
       ${mailHTML("Every instrument in this lab has a name tag. Yours doesn't. Frankly it's embarrassing for all of us.",{from:"Cocoa Bean", sub:"Lab Manager"})}
-      <p class="action">Teach your board a new word. When the lab sends <code>NAME?</code>, your board answers <code>NAME:</code> and then a name, like <code>NAME:${esc(S.station||"Nova")}</code>.</p>
+      <p class="action">Teach your board a new word. When this website sends <code>NAME?</code>, your board answers <code>NAME:</code> and then a name, like <code>NAME:${esc(S.station||"Nova")}</code>.</p>
       <p class="dim">You already know everything you need from Echo Protocol. Keep PING working too.</p>
-      ${acts([["Upload your code, then connect",connectRow()],["Ask for its name",`<div class="row"><button id="nameBtn" data-main>🏷️ Ask for its name</button></div>
+      ${acts([["Upload your code, then link to board",connectRow()],["Ask for its name",`<div class="row"><button id="nameBtn" data-main>🏷️ Ask for its name</button></div>
       <div class="status" id="ns"></div>`]],{conn:1})}`,
     wire:(id,L)=>{
       logMsg(id,"FROM · COCOA BEAN · LAB MANAGER","Every instrument in this lab has a name tag. Yours doesn't. Frankly it's embarrassing for all of us.");
       $("#nameBtn").onclick=async()=>{
         const ns=$("#ns");
-        if(!Device.connected){ ns.className="status bad"; ns.textContent="Connect your Arduino first."; return; }
+        if(!Device.connected){ ns.className="status bad"; ns.textContent="Link to board first: click 🔌 Link to board."; return; }
         ns.className="status"; ns.textContent="SENT: NAME?\nWaiting for an answer...";
         const r=await Device.ask("NAME?", l=>l.startsWith("NAME"), 400, 2000);
         if(!$("#ns")) return;
@@ -1630,7 +1631,7 @@ You'll need that tomorrow.`; logMsg(id+"-debrief","INCOMING · THE DIRECTOR",T);
 };
 
 // ---------- end of day ----------
-const DAY1_END=`The lab is online. Your Arduino talks, listens, and doesn't freeze under pressure. Your crew is... present.
+const DAY1_END=`The lab is online. Your board talks, answers, and doesn't freeze under pressure. Your crew is... present.
 
 The specimen arrives tomorrow. It will be frozen solid when it gets here, colder than almost anything in the universe. It won't stay that way for long. Tomorrow you build the containment cage.
 
@@ -1757,9 +1758,9 @@ function showIntro(step=0){
   } else if(step===1){
     // A real win in the first minute: most Unos arrive already running a blink program.
     v.innerHTML=`<div class="panel"><div class="dim" style="font-family:var(--mono);font-size:13px;letter-spacing:.1em">FIELD EQUIPMENT CHECK</div>
-      <h1 style="margin-top:8px">Wake up your Arduino</h1>
+      <h1 style="margin-top:8px">Wake up your board</h1>
       ${extraArt("plug")}
-      <p class="action">Plug your Arduino into this laptop with its USB cable.</p>
+      <p class="action">Plug your board (the Arduino Uno) into this laptop with its USB cable.</p>
       <p>A green <b>ON</b> light should turn on. Most boards also arrive with a tiny program already on them that blinks the light marked <b>L</b>.</p>
       <div class="row"><button class="primary" id="wakeYes">⚡ It's on!</button><button id="wakeNo">Nothing happened</button></div>
       <div id="wakeMsg"></div></div>`;
@@ -1787,7 +1788,7 @@ function showIntro(step=0){
     $("#introNext").onclick=()=>{ S.seenIntro=true; save(); showMap(); };
   } else {
     const tiles=[
-      ["desk","Your desk is the controller","Plug your Arduino into this laptop. When a level asks your equipment to do something, the lab checks it for real."],
+      ["desk","Your desk is the controller","Plug your board into this laptop. When a level asks your equipment to do something, this website checks it for real."],
       ["days","One state a day","Every day, the specimen changes into a new state. Clear all of that day's levels to contain it. Each day starts with a briefing on that day's state. Day 1 gets your lab ready."],
       ["rp","Earn Research Points","RP is your score. Get briefing questions right on the first try, clear levels, and beat bosses to earn it. Every level shows how many RP it's worth."],
       ["status","Contain each state","Your lab status goes up at the end of each day, when the specimen is actually contained. Offline, Online, Solid contained, and so on."],
@@ -1870,8 +1871,8 @@ $("#glossBtn").onclick=()=>modal(`<h2>📖 Lab Glossary</h2><p class="dim" style
 $("#setBtn").onclick=()=>modal(`<h2>⚙️ Settings</h2>
   ${Cloud.code?`<h3>Station code</h3><p style="margin-top:0"><b style="font-family:var(--mono)">${esc(Cloud.code)}</b><br><span class="dim">Type this on any computer to load your lab.</span></p>`:""}
   <h3>Lab simulator</h3>
-  <label style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="virt" ${S.virtual?"checked":""}> Use the lab simulator instead of the real Arduino</label>
-  <p class="dim" style="font-size:13px;margin:6px 0 0">If a part breaks, or the Arduino is somewhere else, turn this on to keep going. The simulator answers like the lab's working sketch. Your real field won't light up, and you still earn RP. Turn it off when your hardware is back.</p>
+  <label style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="virt" ${S.virtual?"checked":""}> Use the simulator instead of your real board</label>
+  <p class="dim" style="font-size:13px;margin:6px 0 0">If a part breaks, or your board is somewhere else, turn this on to keep going. The simulator answers like the lab's working sketch. Your real field won't light up, and you still earn RP. Turn it off when your hardware is back.</p>
   <h3 style="margin-top:22px">Sound</h3>
   <p style="margin-top:0">${soundButton()} <span class="dim" style="font-size:13px">Short blips in boss fights and when you unlock something.</span></p>
   <h3 style="margin-top:22px">Danger zone</h3>
@@ -1932,7 +1933,7 @@ if(navigator.serial) navigator.serial.addEventListener("disconnect",()=>{ if(Dev
   requestAnimationFrame(draw);
 })();
 
-if(PREVIEW) $("#app").insertAdjacentHTML("afterbegin",`<div class="status warn" style="margin:0 0 12px">Grown-up preview: a pretend Arduino is plugged in, so you can play every level. On Morgan's laptop, the game talks to the real board.</div>`);
+if(PREVIEW) $("#app").insertAdjacentHTML("afterbegin",`<div class="status warn" style="margin:0 0 12px">Grown-up preview: a pretend board is plugged in, so you can play every level. On Morgan's laptop, the game talks to the real board.</div>`);
 function startLab(){ document.body.classList.remove("signedout"); renderHeader(); Cloud.set(Cloud.state); S.seenIntro ? showMap() : showIntro(); }
 function adopt(remote){
   // Keep whichever copy is newer: this browser's or the lab network's.
