@@ -315,19 +315,42 @@ body:not(.inlevel) #devPill{display:none}
 .track .st.cur,.track .st.cur em{color:var(--pink)}
 .track .st.lock{opacity:.55}.track .st.lock em{color:var(--dim)}
 .world.today .bignext{margin:12px 0 8px}
-.rail{display:grid;gap:12px}
-@media(max-width:999px){.rail{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.rail .msg{grid-column:1/-1}}
-@media(max-width:460px){.rail{grid-template-columns:minmax(0,1fr)}}
+.rail{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:521px) and (max-width:999px){.rail{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+  .rail .tile{padding:12px}.rail .tile h3{flex-direction:column;gap:2px}
+  .rail .ilist>li>button,.rail .ilist>li>div{padding:7px 9px;font-size:13px}
+  .rail .inbox .top{flex-direction:column;gap:0}
+  .rail .ilist .ach-row{gap:7px}.rail .ilist .ach-row .ic{font-size:18px}.rail .ilist .ach-row .d{display:none}
+  .rail .tile>button.small{width:100%;padding-left:6px;padding-right:6px}}
+.ilist>li{min-width:0}
+#glList{max-height:none}
+.inbox .from{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .tile{border:1px solid var(--line);border-radius:14px;background:rgba(23,28,58,.7);padding:14px 16px}
 .tile h3{margin:0 0 6px;font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim);display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.tile h3 .cnt{text-transform:none;letter-spacing:0;font-size:13px;color:var(--dim);font-weight:600}
+.tile>button.small{margin-top:10px}
+.ilist{list-style:none;margin:0;padding:0;display:grid;gap:6px;max-height:320px;overflow-y:auto;overscroll-behavior:contain}
+.ilist>li>button,.ilist>li>div{box-sizing:border-box;min-width:0;display:flex;flex-direction:column;align-items:stretch;gap:2px;width:100%;text-align:left;background:#0f0628;border:1px solid var(--line);border-radius:10px;padding:8px 12px;min-height:0;box-shadow:none;text-transform:none;letter-spacing:0;font-weight:400;font-size:14px;color:var(--text)}
+.inbox button .top{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.inbox button .when{font-size:12px;color:var(--dim);white-space:nowrap}
+.inbox button .prev{color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.inbox button.unread{border-color:var(--pink)}
+.inbox button.unread .prev{color:#fff}
+.inbox button.unread .from:before{content:"● ";color:var(--pink)}
+.ilist .ach-row{flex-direction:row;gap:10px;align-items:center}
+.ilist .ach-row .ic{font-size:22px;flex:none}
+.ilist .ach-row b,.ilist .gl b{display:block;font-size:14px}
+.ilist .d{display:block;color:var(--dim);font-size:13px;line-height:1.3}
+.ilist .gl{flex-direction:row;gap:10px;align-items:center}
+.ilist .gl .ic{flex:none;width:22px;text-align:center;font-weight:800;color:var(--good)}
+.ilist .gl.miss{opacity:.6}.ilist .gl.miss .ic{color:var(--dim)}
+.ilist .gl.today{opacity:1;border-color:#ff8a8a}.ilist .gl.today .ic,.ilist .gl.today .d{color:#ff8a8a}
+.ilist .gl code{font-size:12px}
+.ilist .gl.miss b,.ilist .gl.miss .d{display:inline}.ilist .gl.miss b:after{content:" · "}
+.ilist .gl>span:last-child{min-width:0}
 .tile h3 button{background:none;border:0;padding:0;min-height:0;box-shadow:none;color:var(--cyan,#7fe7ff);text-decoration:underline;text-transform:none;letter-spacing:0;font-size:14px;font-weight:700}
 .tile .from{font:600 12px var(--mono);color:var(--pink);letter-spacing:.06em}
 .tile p{margin:4px 0 0;font-size:15px}
-.tile.msg p{display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden;white-space:pre-line}
-.tile .badges{display:flex;flex-wrap:wrap;gap:6px;font-size:26px;margin:4px 0}
-.tile .big{font-size:26px;font-weight:800;color:#ffb3b3}
-.tile .sub{font-size:14px;color:var(--dim)}
-.tile .gnew{color:#ff8a8a;font-weight:700}
 .crewgrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 @media(max-width:460px){.crewgrid{grid-template-columns:1fr}}
 .crewcard{gap:10px;padding:10px;align-items:flex-start}
@@ -997,6 +1020,14 @@ function levelsHTML(d){
       <span>${open?"":"🔒 "}${id} · ${L.title}</span><span class="tag">${S.done[id]?"✓ done":isNext?"next":rpTag(L)}</span></button></li>`;
   }).join("")}${d.stretch && S.done[LEVELS[d.stretch].after] ? `<li><button data-lv="${d.stretch}" class="stretch ${S.done[d.stretch]?"done":""}"><span>★ ${LEVELS[d.stretch].title}</span><span class="tag">${S.done[d.stretch]?"✓ done":"optional · "+rpTag(LEVELS[d.stretch])}</span></button></li>`:""}</ul>`;
 }
+function shortWhen(t){ const d=new Date(t), now=new Date();
+  if(d.toDateString()===now.toDateString()) return d.toLocaleTimeString([], {hour:"numeric", minute:"2-digit"});
+  return d.toLocaleDateString([], {weekday:"short", month:"short", day:"numeric"}); }
+function openMsg(k){ const m=(S.tlog||{})[k]; if(!m) return;
+  S.read=S.read||{}; S.read[k]=1; save();
+  const b=document.querySelector(`[data-msg="${CSS.escape(k)}"]`); if(b) b.classList.remove("unread");
+  const n=Object.keys(S.tlog).filter(x=>!S.read[x]).length, c=document.querySelector(".tile.msg .cnt"); if(c) c.textContent = n?`${n} new`:`${Object.keys(S.tlog).length} messages`;
+  modal(`<div class="transmission"><div class="from">${esc(m.from)}</div><div class="loc">Received ${esc(new Date(m.at).toLocaleString([], {weekday:"short", month:"short", day:"numeric", hour:"numeric", minute:"2-digit"}))}</div>${esc(m.text)}</div>`); }
 function showMap(){
   if(typeof beforeMap==="function") beforeMap();
   clearView();
@@ -1015,7 +1046,8 @@ function showMap(){
   else if(cur) card=`<div class="world today"><div class="num">${cur.tag.toUpperCase()}</div><h2>${cur.name}</h2><p class="dim">${cur.blurb}</p><div id="nextCard"><p>This day arrives soon. Check back tomorrow.</p></div></div>`;
   else card=`<div class="world today"><div class="num">ALL 7 DAYS</div><h2>Every day contained</h2><p class="dim">Tap any day above to replay it, or make something of your own.</p>
       <div id="nextCard">${typeof showFreeLab==="function"?`<button class="primary bignext" id="flBtn"><small>Your lab, your rules</small>🎨 Open Free Lab →</button>`:""}</div></div>`;
-  const msgs=Object.values(S.tlog||{}).sort((a,b)=>b.at-a.at), m=msgs[0];
+  const msgs=Object.entries(S.tlog||{}).sort((a,b)=>b[1].at-a[1].at); S.read=S.read||{};
+  const unread=msgs.filter(([k])=>!S.read[k]).length;
   const got=Object.keys(S.ach||{}).filter(k=>ACH[k]).sort((a,b)=>S.ach[b]-S.ach[a]);
   v.innerHTML = `<div class="home">
   <div class="panel mappanel">
@@ -1023,13 +1055,14 @@ function showMap(){
     ${card}
   </div>
   <div class="rail">
-    <div class="tile msg"><h3><span>📡 Latest message</span>${msgs.length>1?`<button id="allMsgBtn">All ${msgs.length}</button>`:""}</h3>
-      ${m?`<div class="from">${esc(m.from)}</div><p>${esc(m.text)}</p>`:`<p class="dim">Nothing yet. The lab will write to you soon.</p>`}</div>
-    <div class="tile"><h3><span>🏆 Badges</span><button id="achBtn">All</button></h3>
-      ${got.length?`<div class="badges">${got.slice(0,5).map(k=>`<span title="${esc(ACH[k].name)}">${ACH[k].icon}</span>`).join("")}</div>`:`<p class="dim">None yet. Your first one is close.</p>`}
-      <div class="sub">${got.length} of ${Object.keys(ACH).length} · ${S.xp||0} RP</div></div>
-    <div class="tile"><h3><span>🐛 Glitch log</span><button id="glBtn">Open</button></h3>
-      <div class="big" id="glN">${Object.keys(S.glitches||{}).length} of ${GLITCH_TOTAL}</div><div class="sub" id="glNote">Hidden bugs in the lab. Find and patch them.</div></div>
+    <div class="tile msg"><h3><span>📡 Inbox</span><span class="cnt">${unread?`${unread} new`:msgs.length?`${msgs.length} messages`:""}</span></h3>
+      ${msgs.length?`<ul class="ilist inbox">${msgs.map(([k,m])=>`<li><button data-msg="${esc(k)}" class="${S.read[k]?"":"unread"}"><span class="top"><span class="from">${esc(m.from)}</span><span class="when">${shortWhen(m.at)}</span></span><span class="prev">${esc(m.text)}</span></button></li>`).join("")}</ul>`
+        :`<p class="dim">Nothing yet. The lab will write to you soon.</p>`}</div>
+    <div class="tile"><h3><span>🏆 Badges</span><span class="cnt">${got.length} of ${Object.keys(ACH).length} · ${S.xp||0} RP</span></h3>
+      ${got.length?`<ul class="ilist">${got.map(k=>`<li><div class="ach-row" title="${esc(ACH[k].desc)}"><span class="ic">${ACH[k].icon}</span><span><b>${esc(ACH[k].name)}</b><span class="d">${esc(ACH[k].desc.replace(/ \((Secret|Stretch)\)$/,""))}</span></span></div></li>`).join("")}</ul>`:`<p class="dim">None yet. Your first one is close.</p>`}
+      <button class="small" id="achBtn">See all ${Object.keys(ACH).length} badges</button></div>
+    <div class="tile"><h3><span>🐛 Glitch log</span><span class="cnt" id="glN">${Object.keys(S.glitches||{}).length} of ${GLITCH_TOTAL} found</span></h3>
+      <ul class="ilist" id="glList"></ul><button class="small" id="glBtn">Open the glitch log</button></div>
   </div></div>`;
   v.querySelectorAll("[data-lv]").forEach(b=>b.onclick=()=>showLevel(b.dataset.lv));
   v.querySelectorAll(".st.done").forEach(b=>b.onclick=()=>{ const d=DAYS[+b.dataset.day]; if(!d.levels) return;
@@ -1037,7 +1070,7 @@ function showMap(){
       close=>document.querySelectorAll("#modalRoot [data-lv]").forEach(x=>x.onclick=()=>{ close(); showLevel(x.dataset.lv); })); });
   if($("#nextBtn")) $("#nextBtn").onclick=()=>showLevel(nid);
   if($("#flBtn")) $("#flBtn").onclick=showFreeLab;
-  if($("#allMsgBtn")) $("#allMsgBtn").onclick=openLog;
+  v.querySelectorAll("[data-msg]").forEach(b=>b.onclick=()=>openMsg(b.dataset.msg));
   $("#achBtn").onclick=openAch;
   $("#glBtn").onclick=()=>{ if(typeof openPatchLog==="function") openPatchLog(false); };
   if(typeof afterMap==="function") afterMap();
@@ -1850,9 +1883,9 @@ function showSignIn(msg){
 }
 </script>
 <!-- Days 2–7: levels, bosses, glitches and the ending live in their own file. -->
-<script src="days27.js?v=6"></script>
+<script src="days27.js?v=7"></script>
 <!-- Tester mode: only switches on for the grown-up's test code. -->
-<script src="tester.js?v=6"></script>
+<script src="tester.js?v=7"></script>
 <script>
 (async function boot(){
   renderHeader();

@@ -1403,10 +1403,13 @@ function beforeMap(){
   DAYS[6].blurb = dayDone(DAYS[5]) ? "Light can't get out. Hold the line." : "???";
 }
 function afterMap(){
-  const n=$("#glN"); if(!n) return; n.textContent=`${glitchCount()} of 6`;
-  // Side quest: a small badge when today's level hides a glitch he hasn't patched yet.
-  { const cur=DAYS.findIndex((d,i)=>i>=1 && !dayDone(d)); const gid=cur>=1 && Object.keys(GLITCHES).find(k=>GLITCHES[k].day===cur+1);
-    if(gid && !(S.glitches||{})[gid]) $("#glNote").innerHTML=`<span class="gnew">1 is hiding in today's levels</span>`; }
+  const list=$("#glList"); if(!list) return; $("#glN").textContent=`${glitchCount()} of 6 found`;
+  // Today's day (2..7) may hide a glitch; every other unfound one stays a mystery.
+  const ti=DAYS.findIndex(d=>d.levels && !dayDone(d)), today= ti<0 ? 99 : ti+1;
+  list.innerHTML=Object.entries(GLITCHES).map(([k,G])=>{ const f=(S.glitches||{})[k];
+    if(f) return `<li><div class="gl"><span class="ic">✓</span><span><b>${esc(G.name)}</b><span class="d">Day ${G.day} · <code>${esc(f.code)}</code></span></span></div></li>`;
+    const now = G.day===today;
+    return `<li><div class="gl miss ${now?"today":""}"><span class="ic">?</span><span><b>???</b><span class="d">Day ${G.day} · ${now?"Hiding today":G.day<today?"Missed. Replay to find it":"Locked"}</span></span></div></li>`; }).join("");
   if(dayDone(DAYS[5]) && !S.done["7-4"]) $("#nextCard").insertAdjacentHTML("afterend",`<p class="mapnote">⚠ Station clock drift detected. Cause unknown.</p>`);
 }
 
