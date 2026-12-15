@@ -147,7 +147,7 @@ function glitchFound(gid, el, done){
 function openPatchLog(flip){
   const rows=Object.entries(GLITCHES).map(([k,G])=>{ const f=(S.glitches||{})[k];
     return `<div class="pl"><b>${f?esc(G.name):"??? Not found yet"}</b> <span class="dim">· Day ${G.day}</span><br>${f?`<code>${esc(f.code)}</code> <span class="author" data-k="${k}">Author: ${S.done["7-4"]&&!flip?"M. Stoneson":"Director"}</span>`:`<span class="dim">Hidden somewhere in level ${G.where}.</span>`}</div>`; }).join("");
-  modal(`<h2>🐛 Patch log</h2><p class="dim" style="margin-top:0">Glitches found: ${glitchCount()} of 6. Every patch in the lab, and who wrote it.</p><div class="patchlog">${rows}</div>`);
+  modal(`<h2>🐛 Glitch log</h2><p class="dim" style="margin-top:0">Glitches found: ${glitchCount()} of 6. Every patch in the lab, and who wrote it.</p><div class="patchlog">${rows}</div>`);
   if(flip){ [...document.querySelectorAll(".author")].forEach((a,i)=>setTimeout(()=>{ a.textContent="Author: M. Stoneson"; a.style.color="var(--pink)"; sfx("ding"); }, 1200+i*700)); }
 }
 
@@ -1337,7 +1337,7 @@ function dayPS(dayId){
   const boss=DAYS[dayId-1].levels.slice(-1)[0], gid=Object.keys(GLITCHES).find(k=>GLITCHES[k].day===dayId);
   const c=[];
   if(dayId===5 && S.ach.arson) c.push("P.S. Cookie has asked me to tell you he is not angry about the fire. Only disappointed.");
-  if(gid && (S.glitches||{})[gid]) c.push(`P.S. I read your patch log. "${GLITCHES[gid].name}." That one has been in the lab since the day I built it. Nobody else ever noticed.`);
+  if(gid && (S.glitches||{})[gid]) c.push(`P.S. I read your glitch log. "${GLITCHES[gid].name}." That one has been in the lab since the day I built it. Nobody else ever noticed.`);
   if((S.medals||{})[boss]==="gold") c.push(`P.S. Gold on ${LEVELS[boss].title.replace(/^(FINAL )?BOSS: /,"")}. I watched the readings come in. Not one slipped.`);
   if((S.callie||{})[dayId]) c.push(["P.S. Callie says you found her today. She says it doesn't count because she sneezed. It counts.","P.S. Callie wants it on the record that she was hiding somewhere much harder before you came in.","P.S. I don't know how Callie keeps getting into the lab. I've stopped asking."][dayId%3]);
   return c.length ? "\n\n"+c[dayId % c.length] : "";
@@ -1380,7 +1380,7 @@ function showFinalReport(){
     <div class="daystats"><div><b>${S.xp}</b><span>Research Points</span></div><div><b>${Object.keys(S.ach).length}</b><span>achievements</span></div><div><b>${glitchCount()} of 6</b><span>glitches found</span></div><div><b>${cal} of 7</b><span>times you found Callie</span></div>
       <div><b>${Object.values(S.medals||{}).map(m=>MEDAL_ICON[m]).join("")||"—"}</b><span>boss medals</span></div></div>
     ${bench()}<p style="text-align:center;margin:6px 0 0"><b>Seven days. The whole crew is on the bench.</b> <span class="dim">Progress saved.</span></p>
-    <div class="row"><button id="plBtn">🐛 Open the patch log</button><button id="dcShow">🌟 Show the lab to someone</button></div>
+    <div class="row"><button id="plBtn">🐛 Open the glitch log</button><button id="dcShow">🌟 Show the lab to someone</button></div>
     <p class="dim">Every level stays open to replay. Any glitch you missed can still be found.</p>
     <div class="panel" style="margin:18px 0 0;padding:16px 18px;border-color:var(--warn);text-align:left">
       <b>📓 The last page of the Lab Notebook</b><p style="margin:.4em 0">What do you think comes next?</p>
@@ -1406,7 +1406,7 @@ function afterMap(){
   const n=$("#glN"); if(!n) return; n.textContent=`${glitchCount()} of 6`;
   // Side quest: a small badge when today's level hides a glitch he hasn't patched yet.
   { const cur=DAYS.findIndex((d,i)=>i>=1 && !dayDone(d)); const gid=cur>=1 && Object.keys(GLITCHES).find(k=>GLITCHES[k].day===cur+1);
-    if(gid && !(S.glitches||{})[gid]) $("#glPill").insertAdjacentHTML("beforeend",`<span class="gnew" title="One glitch is hiding in today's levels">1 today</span>`); }
+    if(gid && !(S.glitches||{})[gid]) $("#glNote").innerHTML=`<span class="gnew">1 is hiding in today's levels</span>`; }
   if(dayDone(DAYS[5]) && !S.done["7-4"]) $("#nextCard").insertAdjacentHTML("afterend",`<p class="mapnote">⚠ Station clock drift detected. Cause unknown.</p>`);
 }
 

@@ -297,27 +297,43 @@ body:not(.inlevel) #devPill{display:none}
 .world.today h2{margin:2px 0}
 .levels button.isnext{border-color:var(--good)}
 .levels button.isnext .tag{color:var(--good);font-weight:800}
-.dayrows{display:grid;gap:6px;margin-top:14px}
-.dayrow{display:block;border:1px solid var(--line);border-radius:12px;background:rgba(23,28,58,.5);padding:0}
-.dayrow>summary,.dayrow.locked{display:flex;gap:10px;align-items:baseline;padding:9px 14px;flex-wrap:wrap}
-.dayrow>summary{cursor:pointer;list-style:none}.dayrow>summary::-webkit-details-marker{display:none}
-.dayrow .dn{font:700 13px var(--mono);letter-spacing:.08em;color:var(--dim);min-width:5.5em}
-.dayrow.done .dn{color:var(--good)}
-.dayrow>summary .dim:last-child,.dayrow.locked .dim{margin-left:auto;font-size:13px}
-.dayrow.locked{opacity:.55}
-.dayrow.done>summary b{color:var(--dim)}
-.dayrow[open]{padding-bottom:8px}.dayrow[open] .levels{padding:0 12px}
+.home{display:grid;gap:16px;grid-template-columns:minmax(0,1fr);align-items:start}
+@media(min-width:1000px){.home{grid-template-columns:minmax(0,1.7fr) minmax(0,1fr)}}
+.home>.panel{margin:0}
+.track{display:flex;align-items:flex-start;margin:2px 0 18px;position:relative}
+.track:before,.track .fill{content:"";position:absolute;left:7%;top:17px;height:3px;background:var(--line)}
+.track:before{right:7%}.track .fill{background:var(--good)}
+.track .st{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;gap:2px;position:relative;font:600 12px var(--mono);letter-spacing:.04em;color:var(--dim);background:none;border:0;padding:0;min-height:0;box-shadow:none;text-align:center;text-transform:none}
+.track .st:disabled{cursor:default}
+.track .st i{font-style:normal;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;border:2px solid var(--line);background:#0b0f26;font-size:15px;margin-bottom:3px}
+.track .st em{font:700 15px/1.15 Inter,system-ui,"Segoe UI",sans-serif;font-style:normal;letter-spacing:0;color:#fff}
+@media(max-width:560px){.track .st{font-size:0;gap:0}.track .st i{font-size:14px;width:30px;height:30px}.track:before,.track .fill{top:15px}
+  .track .st em{display:none}.track .st.cur em{display:block;font-size:13px;margin-top:2px;white-space:nowrap}}
+.track .st.done i{border-color:var(--good);color:var(--good)}
+.track .st.done:hover i{background:#123}
+.track .st.cur i{border-color:var(--pink);background:var(--pink);color:#160616}
+.track .st.cur,.track .st.cur em{color:var(--pink)}
+.track .st.lock{opacity:.55}.track .st.lock em{color:var(--dim)}
+.world.today .bignext{margin:12px 0 8px}
+.rail{display:grid;gap:12px}
+@media(max-width:999px){.rail{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.rail .msg{grid-column:1/-1}}
+@media(max-width:460px){.rail{grid-template-columns:minmax(0,1fr)}}
+.tile{border:1px solid var(--line);border-radius:14px;background:rgba(23,28,58,.7);padding:14px 16px}
+.tile h3{margin:0 0 6px;font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim);display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.tile h3 button{background:none;border:0;padding:0;min-height:0;box-shadow:none;color:var(--cyan,#7fe7ff);text-decoration:underline;text-transform:none;letter-spacing:0;font-size:14px;font-weight:700}
+.tile .from{font:600 12px var(--mono);color:var(--pink);letter-spacing:.06em}
+.tile p{margin:4px 0 0;font-size:15px}
+.tile.msg p{display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden;white-space:pre-line}
+.tile .badges{display:flex;flex-wrap:wrap;gap:6px;font-size:26px;margin:4px 0}
+.tile .big{font-size:26px;font-weight:800;color:#ffb3b3}
+.tile .sub{font-size:14px;color:var(--dim)}
+.tile .gnew{color:#ff8a8a;font-weight:700}
 .crewgrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 @media(max-width:460px){.crewgrid{grid-template-columns:1fr}}
 .crewcard{gap:10px;padding:10px;align-items:flex-start}
 .crewcard svg{flex:none}
 .crewcard b{font-size:16px}.crewcard .role{font-size:13px;margin-left:4px;text-transform:none;letter-spacing:0;white-space:nowrap}
-.mappanel{padding-bottom:64px}
 .crewcard p{margin:4px 0 0;font-size:14px;line-height:1.35}
-.glpill{position:fixed;right:16px;bottom:16px;z-index:35;border:1.5px dashed #ff8a8a;background:#1a0d14;color:#ffb3b3;border-radius:999px;padding:8px 14px;font-size:14px;text-transform:none;letter-spacing:0;box-shadow:0 6px 18px rgba(0,0,0,.5)}
-.glpill b{color:#ff8a8a}
-.glpill .gnew{display:inline-block;margin-left:6px;background:#ff5f5f;color:#1b0306;border-radius:999px;padding:0 7px;font:800 12px var(--mono)}
-body.tester .glpill{bottom:76px}
 .mapnote{font:700 13px var(--mono);color:#ff8a8a;margin:10px 0 0}
 .home{padding:28px 4px 20px;width:min(1180px,calc(100vw - 60px));margin-left:calc(50% - min(590px,50vw - 30px))}
 .home .tag{font:800 13px var(--mono);letter-spacing:.22em;color:var(--cyan)}
@@ -355,11 +371,9 @@ body.tester .glpill{bottom:76px}
       <button class="small" id="menuBtn" aria-expanded="false" aria-controls="menuPop">☰ Menu</button>
       <div id="menuPop" hidden>
         <div class="mhead"><b id="xpNum">0 RP</b> <span>Research Points</span><div class="dim">Lab status: <b id="rankName">Offline</b></div></div>
+        <button id="crewBtn"><i>🐾</i><span><b>Your crew</b>Meet the four lab cats</span></button>
         <button id="nbBtn"><i>📓</i><span><b>Lab Notebook</b>Save and reload your code</span></button>
-        <button id="logBtn"><i>📡</i><span><b>Messages</b>Re-read every message from the lab</span></button>
         <button id="glossBtn"><i>📖</i><span><b>Glossary</b>Words you've learned, and the bug checklist</span></button>
-        <button id="achBtn"><i>🏆</i><span><b>Achievements</b>Badges you've earned</span></button>
-        <button id="plBtn"><i>🐛</i><span><b>Patch log</b>Glitches you've found and fixed</span></button>
         <button id="helpBtn"><i>❓</i><span><b>How this works</b>The quick tour again</span></button>
         <button id="setBtn"><i>⚙️</i><span><b>Settings</b>Station code, simulator, sound</span></button>
       </div>
@@ -702,7 +716,7 @@ function addRP(n){
 function firstRP(n){
   modal(`<div class="celebrate"><div class="burst">+${n} RP</div>
     <h2>Your first Research Points!</h2>
-    <p>Research Points (RP) are your lab's score. Your total is in ☰ Menu, at the top right.</p>
+    <p>Research Points (RP) are your lab's score. Your total shows on the lab map, under Badges.</p>
     <div class="rpways">
       <div><b>+10</b><span>each briefing question you get right (+5 if you get it on the second try)</span></div>
       <div><b>+40 to +80</b><span>each level you clear (the amount is on the level's button)</span></div>
@@ -987,31 +1001,45 @@ function showMap(){
   if(typeof beforeMap==="function") beforeMap();
   clearView();
   const v=$("#view");
-  const nid=nextLevelId(); const cur=nid ? DAYS.find(d=>d.levels && d.levels.includes(nid)) : null;
-  const allDone=DAYS.filter(d=>d.levels).every(dayDone);
-  const next = nid ? `<button class="primary bignext" id="nextBtn"><small>${S.done[DAYS[0].levels[0]]?"Keep going":"Start here"}</small>${nid} · ${LEVELS[nid].title} →</button>`
-    : allDone && typeof showFreeLab==="function" ? `<button class="primary bignext" id="flBtn"><small>Every day contained</small>🎨 Open Free Lab →</button>` : `<p class="dim">The next day arrives soon.</p>`;
-  const row=d=>{ const i=DAYS.indexOf(d);
-    if(d===cur) return "";
-    if(d.levels && dayDone(d)) return `<details class="dayrow done"><summary><span class="dn">✓ ${d.tag.split(" · ")[0]}</span><b>${d.name}</b><span class="dim">Replay</span></summary>${levelsHTML(d)}</details>`;
-    const prev=DAYS[i-1]; const why=(!d.levels && prev && prev.levels && dayDone(prev)) ? "Arriving soon" : prev ? `Finish ${prev.tag.split(" · ")[0]} to open it` : "";
-    return `<div class="dayrow locked"><span class="dn">🔒 ${d.tag.split(" · ")[0]}</span><b>${d.name}</b><span class="dim">${why}</span></div>`; };
-  v.innerHTML = `
+  const nid=nextLevelId();
+  const ci=DAYS.findIndex(d=>!d.levels || !dayDone(d));   // today's day; -1 when every day is done
+  const cur=ci<0 ? null : DAYS[ci];
+  const dn=d=>d.tag.split(" · ")[0];
+  const stops=DAYS.map((d,i)=>{ const k = ci<0||i<ci ? "done" : i===ci ? "cur" : "lock";
+    const tip = k==="done" ? `Replay ${dn(d)}` : k==="lock" ? `Finish ${dn(DAYS[i-1])} to open it` : "Today";
+    return `<button class="st ${k}" data-day="${i}" title="${tip}" ${k==="lock"?"disabled":""}><i>${k==="done"?"✓":d.id}</i>${k==="cur"?"TODAY":dn(d)}<em>${d.name}</em></button>`; }).join("");
+  const fill = (ci<0 ? 1 : ci/(DAYS.length-1))*86;
+  let card;
+  if(cur && cur.levels && nid) card=`<div class="world today"><div class="num">${cur.tag.toUpperCase()}</div><h2>${cur.name}</h2><p class="dim">${cur.blurb}</p>
+      <div id="nextCard"><button class="primary bignext" id="nextBtn"><small>${S.done[DAYS[0].levels[0]]?"Keep going":"Start here"}</small>${nid} · ${LEVELS[nid].title} →</button></div>${levelsHTML(cur)}</div>`;
+  else if(cur) card=`<div class="world today"><div class="num">${cur.tag.toUpperCase()}</div><h2>${cur.name}</h2><p class="dim">${cur.blurb}</p><div id="nextCard"><p>This day arrives soon. Check back tomorrow.</p></div></div>`;
+  else card=`<div class="world today"><div class="num">ALL 7 DAYS</div><h2>Every day contained</h2><p class="dim">Tap any day above to replay it, or make something of your own.</p>
+      <div id="nextCard">${typeof showFreeLab==="function"?`<button class="primary bignext" id="flBtn"><small>Your lab, your rules</small>🎨 Open Free Lab →</button>`:""}</div></div>`;
+  const msgs=Object.values(S.tlog||{}).sort((a,b)=>b.at-a.at), m=msgs[0];
+  const got=Object.keys(S.ach||{}).filter(k=>ACH[k]).sort((a,b)=>S.ach[b]-S.ach[a]);
+  v.innerHTML = `<div class="home">
   <div class="panel mappanel">
-    <div id="nextCard">${next}</div>
-    ${cur?`<div class="world today"><div class="num">${cur.tag.toUpperCase()}</div><h2>${cur.name}</h2><p class="dim">${cur.blurb}</p>${levelsHTML(cur)}</div>`:""}
-    <div class="dayrows">${DAYS.map(row).join("")}</div>
+    <div class="track" role="list" aria-label="Your 7 days"><span class="fill" style="width:${fill}%"></span>${stops}</div>
+    ${card}
   </div>
-  <div class="panel">
-    <h2>Your crew</h2>
-    <p class="dim" style="margin-top:0">Stuck on a level? Press 🐾 Ask the crew at the bottom of it.</p>
-    <div class="crewgrid">${HINT_ORDER.map(k=>`<div class="crewcard">${catSVG(k,56)}<div><b>${CREW[k].name}</b> <span class="role">${CREW[k].role}</span><p>${CREW[k].bio}</p></div></div>`).join("")}</div>
-  </div>
-  <button class="glpill" id="glPill" title="Side quest: find the glitches"><span>🐛 Glitches</span> <b id="glN">${Object.keys(S.glitches||{}).length} of ${GLITCH_TOTAL}</b></button>`;
+  <div class="rail">
+    <div class="tile msg"><h3><span>📡 Latest message</span>${msgs.length>1?`<button id="allMsgBtn">All ${msgs.length}</button>`:""}</h3>
+      ${m?`<div class="from">${esc(m.from)}</div><p>${esc(m.text)}</p>`:`<p class="dim">Nothing yet. The lab will write to you soon.</p>`}</div>
+    <div class="tile"><h3><span>🏆 Badges</span><button id="achBtn">All</button></h3>
+      ${got.length?`<div class="badges">${got.slice(0,5).map(k=>`<span title="${esc(ACH[k].name)}">${ACH[k].icon}</span>`).join("")}</div>`:`<p class="dim">None yet. Your first one is close.</p>`}
+      <div class="sub">${got.length} of ${Object.keys(ACH).length} · ${S.xp||0} RP</div></div>
+    <div class="tile"><h3><span>🐛 Glitch log</span><button id="glBtn">Open</button></h3>
+      <div class="big" id="glN">${Object.keys(S.glitches||{}).length} of ${GLITCH_TOTAL}</div><div class="sub" id="glNote">Hidden bugs in the lab. Find and patch them.</div></div>
+  </div></div>`;
   v.querySelectorAll("[data-lv]").forEach(b=>b.onclick=()=>showLevel(b.dataset.lv));
+  v.querySelectorAll(".st.done").forEach(b=>b.onclick=()=>{ const d=DAYS[+b.dataset.day]; if(!d.levels) return;
+    modal(`<div class="num" style="font:600 13px var(--mono);color:var(--pink);letter-spacing:.1em">${d.tag.toUpperCase()} · REPLAY</div><h2 style="margin-top:2px">${d.name}</h2>${levelsHTML(d)}`,
+      close=>document.querySelectorAll("#modalRoot [data-lv]").forEach(x=>x.onclick=()=>{ close(); showLevel(x.dataset.lv); })); });
   if($("#nextBtn")) $("#nextBtn").onclick=()=>showLevel(nid);
   if($("#flBtn")) $("#flBtn").onclick=showFreeLab;
-  $("#glPill").onclick=()=>{ if(typeof openPatchLog==="function") openPatchLog(false); };
+  if($("#allMsgBtn")) $("#allMsgBtn").onclick=openLog;
+  $("#achBtn").onclick=openAch;
+  $("#glBtn").onclick=()=>{ if(typeof openPatchLog==="function") openPatchLog(false); };
   if(typeof afterMap==="function") afterMap();
   window.scrollTo(0,0);
 }
@@ -1691,13 +1719,14 @@ $("#nbBtn").onclick=()=>openNotebook();
   mp.addEventListener("click",()=>setOpen(false));
   document.addEventListener("click",e=>{ if(!mp.hidden && !mp.contains(e.target)) setOpen(false); });
   document.addEventListener("keydown",e=>{ if(e.key==="Escape") setOpen(false); }); }
-$("#plBtn").onclick=()=>{ if(typeof openPatchLog==="function") openPatchLog(false); };
 $("#helpBtn").onclick=()=>showIntro(3);
-$("#logBtn").onclick=openLog;
-$("#achBtn").onclick=()=>modal(`<h2>🏆 Achievements</h2><div class="achs">${Object.entries(ACH).map(([k,a])=>{
+$("#crewBtn").onclick=openCrew;
+function openCrew(){ modal(`<h2>🐾 Your crew</h2><p class="dim" style="margin-top:0">Stuck on a level? Press 🐾 Ask the crew at the bottom of it.</p>
+  <div class="crewgrid">${HINT_ORDER.map(k=>`<div class="crewcard">${catSVG(k,56)}<div><b>${CREW[k].name}</b> <span class="role">${CREW[k].role}</span><p>${CREW[k].bio}</p></div></div>`).join("")}</div>`); }
+function openAch(){ modal(`<h2>🏆 Achievements</h2><div class="achs">${Object.entries(ACH).map(([k,a])=>{
   const got=S.ach[k]; if(a.secret && !got) return `<div class="ach locked"><div class="ic">❔</div><div><b>Secret achievement</b><br><span class="dim">Keep exploring.</span></div></div>`;
   return `<div class="ach ${got?"":"locked"}"><div class="ic">${a.icon}</div><div><b>${a.name}</b><br><span class="dim">${a.desc}</span></div></div>`;
-}).join("")}</div>`);
+}).join("")}</div>`); }
 $("#glossBtn").onclick=()=>modal(`<h2>📖 Lab Glossary</h2><p class="dim" style="margin-top:0">Every word the lab has taught you so far.</p><dl class="gloss">${GLOSSARY.map(([t,d])=>`<dt>${esc(t)}</dt><dd>${esc(d)}</dd>`).join("")}</dl>`);
 $("#setBtn").onclick=()=>modal(`<h2>⚙️ Settings</h2>
   ${Cloud.code?`<h3>Station code</h3><p style="margin-top:0"><b style="font-family:var(--mono)">${esc(Cloud.code)}</b><br><span class="dim">Type this on any computer to load your lab.</span></p>`:""}
@@ -1821,9 +1850,9 @@ function showSignIn(msg){
 }
 </script>
 <!-- Days 2–7: levels, bosses, glitches and the ending live in their own file. -->
-<script src="days27.js?v=5"></script>
+<script src="days27.js?v=6"></script>
 <!-- Tester mode: only switches on for the grown-up's test code. -->
-<script src="tester.js?v=5"></script>
+<script src="tester.js?v=6"></script>
 <script>
 (async function boot(){
   renderHeader();
