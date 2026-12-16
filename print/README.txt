@@ -1,6 +1,9 @@
-CYGNUS LAB – PRINT FILES (Dec 15, 2026)
+CYGNUS LAB – PRINT FILES (Dec 16, 2026)
 Printer: Bambu P2S, textured PEI plate. All sizes in mm. Bambu Studio shows the real print time for each part.
 Every file in this folder is current. Print these, not older copies anywhere else.
+CHECKED Dec 16: every STL is one closed solid with 0 open edges, 0 non-manifold edges, no reversed faces,
+no empty layers and no floating regions. (The Dec 15 body file was broken; this one replaces it.)
+The STL files are all you need. The STEP folder has the same parts, only if your slicer asks for STEP.
 
 PRINT ORDER
 1. cygnus-volcano-body-v5-FIXED-dec16 (longest print; start here, read BODY PRINT SETTINGS first)
