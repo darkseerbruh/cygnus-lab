@@ -1664,7 +1664,8 @@ const TEACH={
 for(const [id,c] of Object.entries(TEACH)){
   // Insert from the back so earlier positions stay right.
   [...(c.concepts||[])].sort((a,b)=>(b[0]<0?99:b[0])-(a[0]<0?99:a[0])).forEach(([at,keys,title])=>insertPages(id, at, ()=>keys.map(k=>conceptPage([k],title))));
-  if(c.predict){ const L=LEVELS[id], orig=L.pages; L.pages=ctx=>{ const p=orig(ctx); const i=p.findIndex(x=>x.title==="New idea"||/^New ideas/.test(x.title)); const last=[...p.keys()].filter(k=>/^New idea/.test(p[k].title)).pop(); p.splice((last!=null?last:i)+1,0,predictPage(id,c.predict)); return p; }; }
+  // Predict pages removed Dec 16 (user: no guessing questions before an upload/type-in). predictPage() kept unused.
+  if(false && c.predict){ const L=LEVELS[id], orig=L.pages; L.pages=ctx=>{ const p=orig(ctx); const i=p.findIndex(x=>x.title==="New idea"||/^New ideas/.test(x.title)); const last=[...p.keys()].filter(k=>/^New idea/.test(p[k].title)).pop(); p.splice((last!=null?last:i)+1,0,predictPage(id,c.predict)); return p; }; }
   if(c.skip) LEVELS[id].skip=c.skip;
 }
 // Concepts for the bosses go in their briefings.
