@@ -393,7 +393,7 @@ RENDER.boss2 = {
         const next= medal==="gold" ? "Nothing in your code is wasting time." : medal==="silver" ? `Gold needs an average under ${g} ms.` : `Silver needs under ${sv} ms, gold under ${g} ms. Is something in your loop waiting?`;
         $("#bres").innerHTML=`<div class="celebrate" style="margin-top:14px"><div class="burst" style="font-size:28px">${esc(L.winWord||"CONTAINED")}</div></div>
           ${L.emotes?`<p class="dim" style="text-align:center">${esc(L.emotes)}</p>`:""}
-          <div class="medal"><div class="mi">${MEDAL_ICON[medal]}</div><div><b>${medal[0].toUpperCase()+medal.slice(1)} · ${avg} ms average</b><small>${next}${better?" New best!":best!==medal?` Your best: ${MEDAL_ICON[best]}`:""}</small></div></div>
+          <div class="medal"><div class="mi">${MEDAL_ICON[medal]}</div><div><b>${medal[0].toUpperCase()+medal.slice(1)} · ${avg} ms average</b><small>${next}${better?" New best!":best!==medal?` Your best: ${MEDAL_ICON[best]}`:""}</small></div></div>${typeof learnedHTML==="function"?learnedHTML(id):""}
           <div class="row"><button class="primary" id="toNext">Continue →</button>${medal!=="gold"?`<span class="dim" style="font-size:14px">Or improve your code and press Rematch.</span>`:""}</div>`;
         $("#fightBtn").textContent="⚔ Rematch"; $("#fightBtn").removeAttribute("data-main"); actAt(3);
         $("#toNext").onclick=()=>{ const {day:d,next:n}=nextOf(id); n ? showLevel(n) : showDayComplete(d.id); };

@@ -77,7 +77,8 @@ function unlinkRow(){ const id="ul"+Math.random().toString(36).slice(2,7); let w
 // ---- Code pages follow the code-teaching rules (notes, section 15) ----
 // Learn page: each new piece of code on its own, its explanation right under it. Nothing to do on the board.
 // Do page: the whole program inside the step that uses it, Unlink inside step 1, error help on step 3.
-function pieceLabel(B, blk){ for(const k of blk.lines){ const m=B[k].match(/^\s*\/\/\s*(.+)$/); if(m) return m[1].replace(/^NEW:\s*/,""); } return null; }
+function pieceLabel(B, blk){ for(const k of blk.lines){ const m=B[k].match(/^\s*\/\/\s*(.+)$/); if(m) return m[1].replace(/^NEW:\s*/,""); }
+  for(let k=blk.start-1;k>=Math.max(0,blk.start-4);k--){ const m=B[k].match(/^\s*\/\/\s*(.+)$/); if(m) return m[1]; } return null; }
 function dedent(ls){ const n=Math.min(...ls.filter(l=>l.trim()).map(l=>l.match(/^ */)[0].length)); return ls.map(l=>l.slice(n)); }
 // A big piece (more than 5 code lines) is split at its comments: each part shows its comment as a label and only its own lines.
 function subParts(ls){ const isC=l=>/^\s*\/\//.test(l), parts=[]; let cur=null;
@@ -96,8 +97,11 @@ function walkHTML(id, C){
     const base=Math.min(...ls.filter(l=>l.trim()).map(l=>l.match(/^ */)[0].length));
     const parts=subParts(ls);
     // An explanation written in parts ("<b>Touch:</b> … <b>Frame:</b> …") is split, and each part goes under the code it explains.
-    const segs=txt.split(/(?=<b>[A-Z][A-Za-z ]*:<\/b>)/), intro=/^<b>[A-Z][A-Za-z ]*:<\/b>/.test(segs[0])?"":segs.shift(), at={};
-    segs.forEach(sg=>{ const w=sg.match(/^<b>([A-Za-z ]+):/)[1].toLowerCase(); const L=pt=>pt.lab.join(" ").toLowerCase(); let k=parts.findIndex(pt=>new RegExp("^\\d+\\.\\s*(the\\s+)?"+w).test(L(pt))); if(k<0) k=parts.findIndex(pt=>L(pt).includes(w)); if(k>=0) at[k]=sg; else intro+=" "+sg; });
+    let segs=txt.split(/(?=<b>[A-Z][A-Za-z ]*:<\/b>)/), intro=/^<b>[A-Z][A-Za-z ]*:<\/b>/.test(segs[0])?"":segs.shift(), at={};
+    let last=-1; const L=pt=>pt.lab.join(" ").toLowerCase();
+    segs.forEach(sg=>{ const w=sg.match(/^<b>([A-Za-z ]+):/)[1].toLowerCase().split(" ")[0]; const from=f=>{ for(let k=last+1;k<parts.length;k++) if(f(L(parts[k]))) return k; return -1; };
+      let k=from(l=>new RegExp("^\\d+\\.\\s*(the\\s+)?"+w).test(l)); if(k<0) k=from(l=>l.startsWith(w)); if(k<0) k=from(l=>l.includes(w));
+      if(k>=0){ at[k]=(at[k]?at[k]+" ":"")+sg; last=k; } else intro+=" "+sg; });
     return `<li>${head}${intro.trim()?`<p class="sum">${intro}</p>`:""}<ol class="subp">${parts.map((pt,k)=>`<li>${pt.lab.length&&!(k===0&&lab&&pt.lab.join(" ").startsWith(lab))?`<div class="sl">${esc(pt.lab.join(" "))}</div>`:""}<pre class="code wcode">${pt.code.map(l=>esc(l.slice(base))).join("\n")}</pre>${at[k]?`<p class="sx">${at[k]}</p>`:""}</li>`).join("")}</ol></li>`; }).join("")}</ol>`;
 }
 function learnPage(id, C){
@@ -194,7 +198,7 @@ const CL={
    explain:[`Two more libraries. <code>Wire</code> talks over the screen's two data wires (SDA and SCL). <code>LiquidCrystal_I2C</code> knows how to draw letters.`,
     `<code>screen</code> is your screen: address <code>0x27</code>, 16 letters across, 2 lines. (If it stays blank, some screens use <code>0x3F</code>.)`,
     `In <code>setup()</code>: wake the screen, turn its light on, write <code>STATE: GAS</code>. Then <code>setCursor(0, 1)</code> jumps to line 2 (column 0, line 1, counting from 0) and writes <code>FIELD LEVEL 1</code>.`,
-    `<code>SAY:HELLO|NOVA</code>: take everything after <code>SAY:</code>, find where the <code>|</code> is with <code>indexOf</code>, then write the part before it on line 1 and the part after it on line 2.`],
+    `A new command: <code>SAY:HELLO|NOVA</code>. <b>Read:</b> <code>substring(4)</code> takes everything after <code>SAY:</code>. <b>Split:</b> <code>indexOf("|")</code> finds where the <code>|</code> is. <b>Show:</b> the part before it goes on line 1, the part after it on line 2.`],
    see:"The screen lights up: <code>STATE: GAS</code> on line 1, <code>FIELD LEVEL 1</code> on line 2. Both domes still spin.",
    checkSee:"<code>HELLO</code> on line 1 of your screen and your station's name on line 2. You type both lines here."},
  "5-2":{goal:"Make the arcs crackle like plasma: dim violet, with bright sparks jumping around.",
@@ -311,22 +315,22 @@ const fixClues=(id,boss)=>{ const L=LEVELS[id]; if(!L||!L.hints) return;
 // ---------- bosses: the goal up front, then the WHOLE fight code, explained, before the rules ----------
 const BOSS={
  "2-4":{goal:"Your board answers 20 temperature readings right: <code>THAW</code> or <code>HOLD</code>.",
-   explain:[`When Cygnus Lab sends <code>TEMP:-231</code>: <code>substring(5)</code> cuts off <code>TEMP:</code>, and <code>toInt()</code> turns the letters <code>-231</code> into a real number. Then <code>if</code> decides: warmer than −200 answers <code>THAW</code>, anything else answers <code>HOLD</code>.`],
+   explain:[`A new answer, for <code>TEMP:</code>. <b>Read:</b> when Cygnus Lab sends <code>TEMP:-231</code>, <code>substring(5)</code> cuts off <code>TEMP:</code>, and <code>toInt()</code> turns the letters <code>-231</code> into a real number. <b>Decide:</b> <code>if</code> picks one: warmer than −200 answers <code>THAW</code>, anything else answers <code>HOLD</code>.`],
    see:"Nothing new on your desk: the core stays icy blue. This code only answers readings."},
  "3-4":{goal:"Seal 15 leaks: every time, answer <code>SEALED:</code> with the right arc.",
-   explain:[`When Cygnus Lab sends <code>LEAK:4</code>: read the number, take 1 away (Cygnus Lab counts arcs from 1, the code counts from 0), color that arc's 4 lights red, and answer <code>SEALED:4</code>. The ripple paints over the red a moment later. That's fine: Cygnus Lab checks your answer.`],
+   explain:[`A new answer, for <code>LEAK:</code>. <b>Read:</b> the arc number after <code>LEAK:</code>. <b>Counts:</b> Cygnus Lab counts arcs from 1, the code counts from 0, so take 1 away. <b>Do:</b> color that arc's 4 lights red. The ripple paints over the red a moment later. That's fine: Cygnus Lab checks your answer. <b>Answer:</b> send <code>SEALED:</code> and the same number back.`],
    see:"The ripple keeps going. Nothing else changes until a leak comes in."},
  "4-4":{goal:"Answer 20 pressure readings with the right field level, 1 to 4.",
-   explain:[`<code>PRESSURE:47</code>: read the number, then check the limits from the smallest up. The first one that's true wins: under 30 is level 1, under 60 is 2, under 85 is 3, anything else is 4. Answer <code>LEVEL:</code> and the level, and show it on line 2. The spaces at the end wipe old letters.`],
+   explain:[`A new answer, for <code>PRESSURE:</code>. <b>Read:</b> <code>substring(9)</code> and <code>toInt()</code> turn <code>PRESSURE:47</code> into the number 47. <b>Decide:</b> check the limits from the smallest up. The first one that's true wins: under 30 is level 1, under 60 is 2, under 85 is 3, anything else is 4. <b>Answer:</b> send <code>LEVEL:</code> and the level, and show it on line 2. <b>Spaces:</b> the spaces at the end wipe old letters.`],
    see:"Same as before: both domes spin, and the screen says <code>STATE: GAS</code> / <code>FIELD LEVEL 1</code>."},
  "5-5":{goal:"Answer 25 solar flares, some of them at the same time, without missing one.",
    explain:[`<code>plasmaHeat</code> is 7: the limit you found in Stress Test.`,
     `<code>flareUntil</code> is an array of 12 timers, one per arc. Each holds the moment its arc's flare should end.`,
-    `<code>FLARE:7</code> starts arc 7's timer: now + 300 ms. <code>FLARE:ALL</code> starts all 12. Then answer <code>SHIELD:</code> and the same thing. Nothing waits: the board answers at once and the lights catch up.`,
+    `A new answer, for <code>FLARE:</code>. <b>Read:</b> an arc number, or <code>ALL</code>. <b>Do:</b> <code>FLARE:7</code> starts arc 7's timer: now + 300 ms. <code>FLARE:ALL</code> starts all 12. <b>Answer:</b> <code>SHIELD:</code> and the same thing, straight away. Nothing waits: the lights catch up.`,
     `When drawing, every arc whose timer is still running is painted white, on top of everything else. When its time runs out, it goes back to normal by itself.`],
    see:"Crackle at heat 7, the hottest safe heat: almost-white sparks."},
  "6-4":{goal:"Keep the heartbeat in step with 13 gravity pulls, and ignore <code>GRAVITY:0</code> without crashing.",
-   explain:[`<code>GRAVITY:4</code>: read the number. If it's bigger than 0, the heartbeat gets shorter: <code>pulseTime = 900 / 4</code>, which is 225 ms. Answer <code>PULL:4</code>. If it's 0, do nothing at all: dividing by 0 would break the code. The beat speeds up at once, because the frame uses <code>pulseTime</code> every time round the loop.`],
+   explain:[`A new answer, for <code>GRAVITY:</code>. <b>Read:</b> the number after <code>GRAVITY:</code>. <b>Decide:</b> if it's 0, do nothing at all: dividing by 0 would break the code. <b>Do:</b> <code>pulseTime = 900 / 4</code> is 225 ms: a shorter beat. It speeds up at once, because the frame uses <code>pulseTime</code> every time round the loop. <b>Answer:</b> send <code>PULL:</code> and the same number.`],
    see:"The same white pulse. It only speeds up when Cygnus Lab sends gravity."},
  "7-3":{goal:"Answer every command from the whole week, in three waves. Your code from The Horizon already knows all of them.",
    see:"The ring orbits the dark core. Nothing new: this is the same code as The Horizon."},
@@ -508,3 +512,39 @@ document.head.insertAdjacentHTML("beforeend",`<style>
 ol.walk p.sum{margin:0 0 8px}ol.subp{list-style:none;padding:0;margin:0}ol.subp>li{margin:8px 0 0}
 ol.subp .sl{font-size:14px;color:#b2f16a;margin:0 0 3px}ol.subp .sl::before{content:"→ ";color:var(--dim)}ol.subp .wcode{margin:0}ol.subp p.sx{margin:6px 0 0}
 </style>`);
+
+// ---------- C7: every success card says what was learned ----------
+const LEARNED={
+ "1-2":"Arduino IDE puts code on your board, and Cygnus Lab can link to it over the same cable, one at a time.",
+ "1-3":"<code>Serial.println</code> sends words from your board to your laptop, and both sides have to use the same speed (baud).",
+ "1-4":"your board can read a message while its program runs, and decide how to answer it.",
+ "1-5":"<code>delay()</code> freezes your board. Checking <code>millis()</code> lets it wait without freezing, so it can still answer straight away.",
+ "1-S":"<code>else if</code> lets your board answer a second kind of question.",
+ "2-2":"how the strand's three wires (power, ground, data) connect the lights to your board.",
+ "2-3":"a library adds new powers to your code, and <code>field.show()</code> is what actually changes the lights.",
+ "2-4":"<code>if</code> / <code>else</code> picks between two answers, and <code>toInt()</code> turns text into a number you can compare.",
+ "2-S":"a number that counts up and down over time can make the lights breathe, still without <code>delay()</code>.",
+ "3-2":"every light has a number, starting at 0, and a little maths finds any light on any arc.",
+ "3-3":"a frame number from <code>millis()</code> moves the lights, and the quiet rule keeps the lights from talking over Cygnus Lab.",
+ "3-4":"to change one counting system into another (1 to 12 into 0 to 11) by taking 1 away.",
+ "3-S":"an array keeps a list of things, like colors, in numbered boxes.",
+ "4-2":"two layers can move against each other: <code>3 - step</code> runs the same count backwards.",
+ "4-3":"a screen on two wires (I2C), and how to write words on it from your code.",
+ "4-4":"<code>else if</code> chains check limits from the smallest up, and the first one that's true wins.",
+ "4-S":"<code>millis() / 1000</code> turns the board's clock into seconds.",
+ "5-2":"<code>random()</code> makes each frame different, which is what makes plasma crackle.",
+ "5-3":"a tap counts only when the pad changes from not touched to touched, and <code>% 4</code> loops a count back round to 0.",
+ "5-4":"to find a safe limit by testing, a step at a time, before something breaks.",
+ "5-5":"an array of timers lets many things happen at once without any waiting.",
+ "5-S":"a time in the future (<code>millis() + 80</code>) can switch something off by itself.",
+ "6-2":"a function gives a piece of code a name, so you can use it again with one line.",
+ "6-3":"a value like <code>pulseTime</code> can control how fast an animation runs.",
+ "6-4":"to check a number isn't 0 before you divide by it.",
+ "6-S":"splitting each step into smaller steps, and dimming the color a little each time, makes light fade instead of blink.",
+ "7-2":"<code>% 12</code> wraps a position round in a circle, so one ring of light can orbit forever.",
+ "7-3":"one program can answer everything you built this week, all at once.",
+ "7-S":"you can add your own state to a program by changing a few numbers and adding one more part."};
+function learnedHTML(id){ return LEARNED[id]?`<p class="learned"><b>You learned:</b> ${LEARNED[id]}</p>`:""; }
+{ const md=markDone; markDone=function(id,msg,o={}){ const r=md(id,msg,o); const w=$("#lvDone .wincard"); if(w && LEARNED[id] && !/You learned/.test(w.innerHTML)) w.insertAdjacentHTML("beforeend",learnedHTML(id)); return r; }; }
+{ const sd=stretchDone; stretchDone=function(id){ sd(id); const w=$("#lvDone .wincard"); if(w) w.insertAdjacentHTML("beforeend",learnedHTML(id)); }; }
+document.head.insertAdjacentHTML("beforeend",`<style>p.learned{border-top:1px solid var(--line,#2a2550);padding-top:8px;margin-top:8px}</style>`);
