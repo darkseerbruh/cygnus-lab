@@ -381,3 +381,55 @@ skipBox=function(ctx, Q, jump){ const box=$("#skipBox"); if(!box) return;
     "Wire the touch pad":"Plug the USB cable back in, then touch the pad: its little light glows while your finger is on it."};
   Object.entries(LEVELS).forEach(([id,L])=>{ if(L.type!=="seq"||!L.pages) return; const orig=L.pages;
     L.pages=ctx=>orig(ctx).map(x=>!SEE_W[x.title]?x:Object.assign({},x,{html:()=>x.html().replace(/(<div class="row"><button id="wiredBtn")/, `<div class="see"><b class="k">WHAT YOU SHOULD SEE</b>${AT.board}${SEE_W[x.title]}</div>$1`)})); }); }
+
+// =====================================================================
+// Link status where you need it, never in the header.
+// - The header "Board linked" light is gone. Each step that needs the cable says its own state.
+// - The "Before you upload… If you forget…" paragraph is gone from the Link row.
+//   The port-busy tip sits on the Upload step, where it happens.
+// - No answer? Say what Cygnus Lab can see, what that means, and the steps to fix it.
+// =====================================================================
+document.head.insertAdjacentHTML("beforeend",`<style>
+#devPill{display:none!important}
+.linkline{font-size:14px;margin:6px 0 0;color:var(--dim)} .linkline.on{color:#b2f16a}
+.busytip{display:block;font-size:14px;color:var(--dim);margin-top:4px}
+.fixbox{border:1px solid #ffb347;border-radius:10px;padding:12px 14px;margin:10px 0;background:#1d1409}
+.fixbox .k{color:#ffb347;display:block;font-size:12px;letter-spacing:.12em;margin:8px 0 4px}
+.fixbox .k:first-child{margin-top:0} .fixbox p{margin:4px 0} .fixbox ol{margin:4px 0 0;padding-left:22px} .fixbox li{margin:4px 0}
+</style>`);
+const BUSY_TIP=`<span class="busytip">Arduino IDE says the port is busy? Cygnus Lab still has the cable: click Unlink, then Upload again.</span>`;
+{ const oe=Device.emit; Device.emit=function(line){ this.lastLine=line; this.lastAt=performance.now(); return oe.call(this,line); }; }
+{ const ocr=connectRow; connectRow=function(){
+    const lid="ll"+Math.random().toString(36).slice(2,7);
+    const h=ocr().replace(/<p class="dim"[^>]*>Before you upload[\s\S]*?<\/p>/,"");
+    let last="";
+    const draw=()=>{ const el=document.getElementById(lid); if(!el) return false;
+      let t="", on=false;
+      if(Device.connected){ on=true; const fresh=Device.lastAt && performance.now()-Device.lastAt<4000;
+        t = fresh ? `✓ Linked. Your board just said: <code>${esc(Device.lastLine)}</code>` : `✓ Linked. Cygnus Lab can talk to your board now.`; }
+      const k=t+on; if(k!==last){ last=k; el.className="linkline"+(on?" on":""); el.innerHTML=t; } return true; };
+    setTimeout(()=>{ draw(); const iv=setInterval(()=>{ if(!draw()) clearInterval(iv); },500); cleanup.push(()=>clearInterval(iv)); });
+    return h+`<div id="${lid}" class="linkline"></div>`; }; }
+// Upload step: the busy tip goes on step 3.
+{ const ous=uploadSteps; uploadSteps=function(id,see){ return ous(id,see).replace("wait for <b>Done uploading.</b></li>","wait for <b>Done uploading.</b> "+BUSY_TIP+"</li>"); }; }
+// Jump back to this level's code page.
+async function toCodePage(){ for(let k=0;k<12;k++){ const h=$("#stp h2"); if(!h || /code/i.test(h.textContent)) break; const b=$("#stBack"); if(!b||b.hidden) break; const was=h.textContent; b.click();
+    for(let t=0;t<20 && $("#stp h2") && $("#stp h2").textContent===was;t++) await new Promise(r=>setTimeout(r,50)); } window.scrollTo(0,0); }
+// What to show when the board doesn't answer.
+function noAnswerFix(sent, o={}){
+  const fresh=Device.lastAt && performance.now()-Device.lastAt<4000;
+  let see, means;
+  if(fresh){ see=`Your board is linked and running. It just said <code>${esc(Device.lastLine)}</code>, but it didn't answer <code>${esc(sent)}</code>.`;
+    means=`Your board is still running older code. This level's new code isn't on it yet.`; }
+  else if(o.day1){ see=`Your board is linked, but it isn't saying anything. The new code sends <code>LAB:HELLO</code> every second, so you'd see that.`;
+    means=`The new code isn't on your board, or the upload didn't finish.`; }
+  else { see=`Your board is linked, but it didn't answer <code>${esc(sent)}</code>.`;
+    means=`Most likely this level's new code isn't on your board yet, or the upload didn't finish.`; }
+  const bid="tc"+Math.random().toString(36).slice(2,7);
+  setTimeout(()=>{ const b=document.getElementById(bid); if(b) b.onclick=toCodePage; });
+  return `<div class="fixbox"><b class="k">WHAT CYGNUS LAB CAN SEE</b><p>${see}</p>
+    <b class="k">WHAT THAT MEANS</b><p>${means}</p>
+    <b class="k">FIX IT</b><ol><li>Go back to the code page. <button class="small" id="${bid}">← Back to the code</button></li>
+    <li>Follow its steps: Unlink, paste the code, Upload, wait for <b>Done uploading.</b></li>
+    <li>Come back here, Link, and try again.</li></ol></div>`;
+}

@@ -205,7 +205,7 @@ function askCheck(ctx, o){
       if(!$("#ck")) return;
       if(r===o.expect){ status("good", `SENT: ${o.send}\nGOT:  ${r}\n${o.ok||"Correct."}`); if($("#ckTip")) $("#ckTip").innerHTML=""; actAt(3); o.then ? o.then(ctx) : ctx.pass(); }
       else if(r){ status("warn", `SENT: ${o.send}\nGOT:  ${r}\n${o.close||"Close. The lab wanted "+o.expect+"."}`); openHints(ctx.id); }
-      else { status("bad", `SENT: ${o.send}\nNo answer.\n${o.none||"Did the upload finish? Is your new code inside the if (Serial.available() > 0) part?"}`); openHints(ctx.id); if($("#ckTip")) $("#ckTip").innerHTML=bugTip(2); }
+      else { status("bad", `SENT: ${o.send}\nNo answer.`); openHints(ctx.id); if($("#ckTip")) $("#ckTip").innerHTML=(typeof noAnswerFix==="function"?noAnswerFix(o.send):bugTip(2)); }
     }; }};
 }
 // After a check passes: "look at your desk" and a button.

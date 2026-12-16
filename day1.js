@@ -232,10 +232,10 @@ RENDER.station.wire=(id)=>{
         <p>Your board's USB cable can link to one app at a time. Arduino IDE needs it to upload code. Cygnus Lab needs it to talk to your board. So you'll switch it back and forth, and it's quick.</p>
         <p>From now on, every step starts with a tag that says where it happens: ${AT.ide} ${AT.web} ${AT.board}</p>
         <ol class="do"><li>${AT.web}Click <b>Link board to Cygnus Lab</b> below. ${pickTip()}</li>
-        <li>${AT.web}Look at the light at the top of Cygnus Lab. It turns green: <b>Board linked</b>.</li>
+        <li>${AT.web}Under the button it now says <b>✓ Linked</b>.</li>
         <li>${AT.web}Now click <b>Unlink</b>. You'll do this before every upload, so Arduino IDE can use the cable.</li></ol>
         ${connectRow()}
-        <div class="see"><b class="k">WHAT YOU SHOULD SEE</b>The light turns green when you link, and back to red when you unlink. That's the whole routine: <b>unlink, upload, link</b>.</div>`,
+        <div class="see"><b class="k">WHAT YOU SHOULD SEE</b><b>✓ Linked</b> under the button when you link. When you unlink, the button goes back to <b>Link board to Cygnus Lab</b>. That's the whole routine: <b>unlink, upload, link</b>.</div>`,
       wire:(upd)=>{ const t=setInterval(()=>{ if(!$("#stp")) return clearInterval(t); if(Device.connected && !S.choices.linkedOnce){ S.choices.linkedOnce=true; save(); } upd(); },300); cleanup.push(()=>clearInterval(t)); }}
   ];
   const ps=pages.map((p,k)=>Object.assign({nextLabel: k===pages.length-1 ? "Finish setup ✓" : "I did it →"},p,{
@@ -580,7 +580,7 @@ RENDER.echo={ html:()=>`<div id="stp"></div>`,
           <p>It works like ping-pong. Cygnus Lab sends <code>PING</code> and a number. Your board sends back <code>PONG</code> and the <b>same</b> number. The number is different every time, so your board can only get it right by reading the message.</p>
           <p>(Uploading code is different. When you upload, Arduino IDE replaces your board's whole program. Here, your board reads a message while its program is running.)</p>
           <div class="see"><b class="k">WHAT YOU'LL DO</b>1. Put new code on your board. 2. Send it a ping from Cygnus Lab. 3. Watch it answer.</div>`},
-      {title:"Put the answering code on your board",
+      {title:"Put the answering code on your board", nextLabel:"✓ Done uploading. Next →",
         html:()=>`<p class="why">This is your First Contact code with new lines at the bottom (under <b>NEW</b>). They make your board check for a message, read it, and answer it.</p>
           ${codeBlock(CODE_ECHO_START)}
           <h3>What the new lines do</h3>
@@ -590,18 +590,16 @@ RENDER.echo={ html:()=>`<div id="stp"></div>`,
           <li><code>msg.trim();</code> cuts invisible extra characters off the end, so the words compare cleanly.</li>
           <li><code>msg.startsWith("PING")</code> checks the first 4 letters. Only answer PINGs.</li>
           <li><code>msg.substring(4)</code> means "everything after the first 4 letters". For <code>PING 4821</code> that's <code> 4821</code>, with the space. So the board sends <code>PONG 4821</code>.</li></ul>
-          <ol class="do"><li>${AT.web}Click <b>Unlink</b>, so Arduino IDE can use the cable.</li>
+          <h3>Put it on your board</h3>
+          <ol class="do"><li>${AT.web}Unlink, so Arduino IDE can use the cable. ${unlinkRow()}</li>
           <li>${AT.ide}Select all the code in your sketch and delete it. Click <b>Copy</b> above and paste.</li>
-          <li>${AT.ide}Click <b>→ Upload</b> and wait for <b>Done uploading.</b></li></ol>
-          ${connectRow()}
+          <li>${AT.ide}Click <b>→ Upload</b> and wait for <b>Done uploading.</b> ${BUSY_TIP}</li></ol>
           <div class="see"><b class="k">WHAT YOU SHOULD SEE</b><b>Done uploading.</b> in Arduino IDE, and TX blinking once a second again. Want your own words back instead of LAB:HELLO? Change them like last time.</div>`},
       {title:"Send your board a ping", nextLabel:"Waiting…", ready:()=>false,
-        html:()=>`<p class="why">Your board is running the new code. Now Cygnus Lab sends it a ping and waits for the answer.</p>
-          <ol class="do"><li>${AT.web}Click <b>Link board to Cygnus Lab</b>.</li>
-          <li>${AT.web}Click <b>Send a ping</b>.</li></ol>
-          ${connectRow()}
-          <div class="row"><button id="pingBtn" class="primary">📡 Send a ping</button></div>
-          <div class="msgin" id="es"><span class="lbl">Ping and answer</span><span class="body">Nothing sent yet.</span></div>
+        html:()=>`<p class="why">You put the answering code on your board on the last page. Now link your board to Cygnus Lab, so Cygnus Lab can send it a ping.</p>
+          <ol class="do"><li>${AT.web}Link your board to Cygnus Lab. ${connectRow()}</li>
+          <li>${AT.web}Send a ping. <div class="row"><button id="pingBtn" class="primary">📡 Send a ping</button></div></li></ol>
+          <div class="msgin" id="es"><span class="lbl">Ping and answer</span><span class="body">Nothing sent yet.</span></div><div id="esFix"></div>
           <div class="see"><b class="k">WHAT YOU SHOULD SEE</b>Within a second: your board's answer, <code>PONG</code> with the same number Cygnus Lab sent.</div>`,
         wire:()=>{ $("#pingBtn").onclick=sendPing; }},
     ];
@@ -617,11 +615,11 @@ RENDER.echo={ html:()=>`<div id="stp"></div>`,
     });
     cleanup.push(off, ()=>wait&&clearTimeout(wait.to));
     const sendPing=async()=>{
-      if(!Device.connected) return show("",'First click "Link board to Cygnus Lab" above.');
+      if(!Device.connected) return show("","Your board isn't linked yet. Do step 1 first: Link board to Cygnus Lab.");
       const n=String(1000+Math.floor(Math.random()*9000));
       if(wait) clearTimeout(wait.to);
-      wait={n,t:performance.now()}; show("",`Sent:     PING ${n}\nWaiting for your board's answer…`);
-      wait.to=setTimeout(()=>{ if(!wait) return; wait=null; show("warn",`Sent:     PING ${n}\nNo answer after 2.5 seconds.\nDid the upload finish? Is the new code on your board? Ask the crew if you're stuck.`); },2500);
+      wait={n,t:performance.now()}; if($("#esFix")) $("#esFix").innerHTML=""; show("",`Sent:     PING ${n}\nWaiting for your board's answer…`);
+      wait.to=setTimeout(()=>{ if(!wait) return; wait=null; show("warn",`Sent:     PING ${n}\nNo answer after 2.5 seconds.`); const f=$("#esFix"); if(f) f.innerHTML=noAnswerFix("PING",{day1:true}); },2500);
       await Device.send(`PING ${n}`);
     };
     stepper($("#stp"), pages, ()=>{});
