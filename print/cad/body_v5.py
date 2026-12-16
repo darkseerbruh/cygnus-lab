@@ -88,7 +88,13 @@ hexp=[(0,0)]+[(5*math.sin(math.radians(60*k)),5*math.cos(math.radians(60*k))) fo
 mic=grille(1,hexp)
 slots=[(z,y) for z in (-5,0,5) for y in (-6,-2,2,6)]
 buz=grille(-1,slots)
-shell=shell.cut(mic).cut(buz)
+# Dec 16 fix: the outer wall was one 360-degree face; with the grille holes cut into it, the STL mesher
+# skipped that face entirely (Bambu: 2238 open edges, empty layers). Split the round faces into 45-degree
+# pieces first, then cut the grilles without re-merging them (clean=False). Result: one watertight solid.
+from OCP.ShapeUpgrade import ShapeUpgrade_ShapeDivideAngle
+_d=ShapeUpgrade_ShapeDivideAngle(math.pi/4, shell.val().wrapped); _d.Perform()
+shell=cq.Workplane().add(cq.Shape.cast(_d.Result()))
+shell=shell.cut(mic,clean=False).cut(buz,clean=False)
 # ===== knob for the encoder's D shaft (6 mm, flat at 4.5)
 kn=cq.Workplane("XY").circle(11).extrude(14).faces(">Z").edges().fillet(2)
 for k in range(24):
@@ -110,8 +116,8 @@ YB=96; uno=[(13.97,2.54),(15.24,50.8),(66.04,7.62),(66.04,35.56)]
 peg=[(uy-26.67,YB-ux) for ux,uy in uno]
 cover=cover.union(cq.Workplane("XY").pushPoints(peg).circle(3).extrude(5)).union(cq.Workplane("XY").workplane(offset=5).pushPoints(peg).circle(1.45).extrude(3))
 cover=cover.cut(cq.Workplane("XY").box(26,12,6).translate((60,-60,-2.4)))
-out="/tmp/claude-0/s/014534361041/scratchpad/v3/v5_"
-cq.exporters.export(shell,out+"body.stl",tolerance=0.1,angularTolerance=0.2)
+import os; out=os.environ.get("OUT","/tmp/claude-0/s/014534361041/scratchpad/v3/v5_")
+cq.exporters.export(shell,out+"body.stl",tolerance=0.05,angularTolerance=0.1)
 cq.exporters.export(kn,out+"knob.stl",tolerance=0.05,angularTolerance=0.1)
 bb=shell.val().BoundingBox(); print("body",round(bb.xlen,1),round(bb.ylen,1),round(bb.zlen,1),"valid",shell.val().isValid(),"solids",len(shell.solids().vals()))
 print("knob valid",kn.val().isValid())

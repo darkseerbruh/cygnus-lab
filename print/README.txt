@@ -3,7 +3,7 @@ Printer: Bambu P2S, textured PEI plate. All sizes in mm. Bambu Studio shows the 
 Every file in this folder is current. Print these, not older copies anywhere else.
 
 PRINT ORDER
-1. cygnus-volcano-body-v5-dec15   (longest print; start here, read BODY PRINT SETTINGS first)
+1. cygnus-volcano-body-v5-FIXED-dec16 (longest print; start here, read BODY PRINT SETTINGS first)
 2. cygnus-top-deck
 3. cygnus-bottom-cover-v5-dec15
 4. cygnus-core-cup                 (white)
@@ -14,7 +14,7 @@ PRINT ORDER
 
 PART                       FILAMENT         COUNT  HOW TO PRINT
 cygnus-bottom-cover-v5-dec15 Black            1      Flat side down, no supports.
-cygnus-volcano-body-v5-dec15 Black            1      Open bottom down. NO supports, NO brim (see BODY PRINT SETTINGS). 15% infill.
+cygnus-volcano-body-v5-FIXED-dec16 Black  1      Open bottom down. NO supports, NO brim (see BODY PRINT SETTINGS). 15% infill.
 cygnus-knob                Black            1      Shaft-hole end down, no supports.
 cygnus-top-deck            Black            1      Flat side down, NO supports. No color change.
 cygnus-core-cup            White            1      Flat bottom down (as it loads), no supports. 45-degree shoulder needs none.
