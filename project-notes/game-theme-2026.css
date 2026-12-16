@@ -1,0 +1,21 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800;900&family=JetBrains+Mono:wght@700;800&display=swap');
+:root{
+  --bg:#0a0320; --panel:#120632; --panel2:#1b0b45; --line:#3b2478;
+  --text:#ffffff; --dim:#d9c6ff; --cyan:#5ef1ff; --pink:#ff5fd2; --violet:#a13cff;
+  --lime:#b2f16a; --yellow:#ffdc42;
+  --good:#b2f16a; --bad:#ff5f7e; --warn:#ffdc42;
+  --mono:"JetBrains Mono",ui-monospace,Consolas,monospace;
+  --neon:0 0 6px #ff5fd2,0 0 18px #ff5fd2,0 0 36px #a13cff;
+}
+html,body{background:radial-gradient(circle at 70% 20%,rgba(161,60,255,.35),transparent 55%),radial-gradient(circle at 15% 85%,rgba(255,95,210,.18),transparent 50%),#0a0320 fixed;font:16px/1.5 Inter,system-ui,sans-serif}
+h1,h2{font-weight:900;text-transform:uppercase;letter-spacing:-.01em}
+
+h3{font-weight:900;color:var(--cyan);text-transform:uppercase;letter-spacing:.06em;font-size:15px}
+header{background:rgba(10,3,32,.88);border:1.5px solid var(--cyan);box-shadow:0 0 18px rgba(94,241,255,.25)}
+.brand{font-weight:900;font-size:18px;letter-spacing:-.01em;text-shadow:var(--neon)}
+.brand small{font-weight:900;font-size:11px;letter-spacing:.06em;color:var(--cyan);text-shadow:0 0 8px rgba(94,241,255,.7);text-transform:uppercase}
+.panel{background:rgba(10,3,32,.88);border:1.5px solid var(--line);border-radius:14px}
+button{border-radius:10px;font-weight:700}
+button.primary{background:var(--lime);color:#0a0320;font-weight:900;text-transform:uppercase;letter-spacing:.04em;box-shadow:0 0 14px rgba(178,241,106,.45)}
+.xpbar i{background:linear-gradient(90deg,#5ef1ff,#a13cff,#ff5fd2,#ffdc42,#b2f16a)}
+.pill{font-weight:700}

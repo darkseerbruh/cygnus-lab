@@ -1,0 +1,21 @@
+const {chromium}=require('playwright');(async()=>{
+const W=640,H=760;const b=await chromium.launch();const p=await b.newPage({viewport:{width:W,height:H}});
+const errs=[];p.on('pageerror',e=>errs.push(e.message));
+await p.setContent(`<style>body{margin:0}</style><iframe src="http://localhost:8765/index.html" style="border:0;width:${W}px;height:${H}px"></iframe>`);
+await p.waitForTimeout(1200);let f=p.frames()[1];
+const done={};["1-1","1-2","1-3","1-4","1-5","2-1","2-B","2-2","2-3","2-4","3-1","3-B","3-2","3-3","3-4","4-1","4-B","4-2","4-3","4-4","5-1","5-B","5-2","5-3","5-4","5-5","6-1","6-B","6-2","6-3","6-4","7-1","7-B","7-2","7-3","7-4"].forEach(k=>done[k]=1);
+await f.evaluate(d=>{localStorage.clear(); localStorage.setItem("cygnus-save-v1", JSON.stringify({seenIntro:true, seenRP:true, flipped:true, station:"Nova", xp:500, done:d, ach:{}, hints:{}, sound:false, last:{id:"7-3",t:Date.now()-3600e3}}));},done);
+await f.evaluate(()=>location.reload());await p.waitForTimeout(1500);f=p.frames()[1];
+const W8=ms=>p.waitForTimeout(ms);const D='/tmp/claude-0/s/014534361041/scratchpad/gd/fl';
+const ck=async s=>{ await f.evaluate(s=>document.querySelector(s).dispatchEvent(new MouseEvent('click',{bubbles:true})),s); await W8(200); };
+await f.evaluate(()=>showMap()); await W8(500); await p.screenshot({path:D+'-map.png'});
+await f.evaluate(()=>{ delete S.done['2-3']; showLevel('2-2'); document.querySelector('#lvDone').innerHTML=continueButtons('2-2'); }); await W8(200); await ck('#contBtn'); await p.screenshot({path:D+'-shift.png'});
+await ck('#shEnd'); await p.screenshot({path:D+'-shiftend.png'});
+await f.evaluate(()=>showFreeLab()); await W8(300);
+await ck('.flc[data-c="#ffdc42"]'); await ck('#flSvg [data-arc="3"]'); await ck('#flSvg [data-arc="0"]'); await ck('#flAdd'); await ck('.flc[data-c="#28b8ff"]'); await ck('#flSvg [data-arc="9"]');
+await p.screenshot({path:D+'-free.png'}); await ck('#flReal'); console.log('msg:',await f.evaluate(()=>document.querySelector('#flMsg').innerText), 'frames', await f.evaluate(()=>S.freelab.frames.length));
+await ck('#flPlay'); await W8(700); await ck('#flPlay');
+const ov=await f.evaluate(()=>document.documentElement.scrollWidth>innerWidth); console.log('overflow',ov);
+require('fs').writeFileSync(D+'-painting.ino', await f.evaluate(()=>flSketch(S.freelab)));
+await f.evaluate(()=>window.scrollTo(0,700)); await W8(200); await p.screenshot({path:D+'-free2.png'});
+console.log('ERR',JSON.stringify(errs)); await b.close();})();

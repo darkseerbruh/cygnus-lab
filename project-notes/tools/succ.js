@@ -1,0 +1,12 @@
+const {chromium}=require('playwright');
+(async()=>{const b=await chromium.launch();const ctx=await b.newContext({viewport:{width:640,height:900}});
+await ctx.addInitScript(()=>{Object.defineProperty(Navigator.prototype,'platform',{get:()=>'MacIntel',configurable:true});Object.defineProperty(Navigator.prototype,'userAgentData',{get:()=>({platform:'macOS'}),configurable:true});});
+const p=await ctx.newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));
+await p.goto('http://localhost:8765/index.html');await p.waitForTimeout(700);
+await p.evaluate(()=>{localStorage.setItem("cygnus-save-v1",JSON.stringify({seenIntro:true,seenRP:true,station:"Nova",xp:120,done:{"1-1":1,"1-2":1},ach:{},hints:{},sound:false,stepAt:{"1-3":4}}));});
+await p.reload();await p.waitForTimeout(700);
+await p.evaluate(()=>{document.body.classList.remove('signedout');document.querySelector('#modalRoot').innerHTML='';showLevel('1-3');});
+await p.waitForTimeout(400);
+await p.evaluate(()=>{Device.connected=true;renderHeader();document.querySelectorAll('[data-cn]').forEach(syncConnect);Device.listeners.forEach(f=>f('BEEP BOOP'));});
+await p.waitForTimeout(800);await p.screenshot({path:'d1/mac-25-1-3-success.png',fullPage:true});
+console.log(errs);await b.close();})();
