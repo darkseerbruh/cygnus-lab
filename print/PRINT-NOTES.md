@@ -17,7 +17,7 @@ Printer: Bambu P2S, textured PEI plate, matte PLA. All sizes in mm.
 | File | Filament | Count | How to print |
 |---|---|---|---|
 | `cygnus-volcano-body` | Black | 1 | Open bottom down. Supports OFF, brim OFF, 15% infill. See §2. |
-| `cygnus-top-deck` | Black | 1 | Flat side down, no supports. |
+| `cygnus-top-deck-v2-dec16` | Black | 1 | Flat side down, supports OFF, "Avoid crossing walls" ON. See §2b. |
 | `cygnus-bottom-cover` | Black | 1 | Flat side down, no supports. |
 | `cygnus-core-cup` | White | 1 | Flat bottom down, no supports. |
 | `cygnus-spoke-insert-CLEAR` | Clear | 1 | Flat, no supports. |
@@ -37,6 +37,16 @@ The Drive copies for the printer are named with `-v5-dec15` on the body and cove
 - Wash the plate with dish soap and hot water, dry it, thin coat of glue stick where the ring sits.
 - Bed **65 °C**. Otherwise Bambu defaults. Watch the first 3 layers.
 - If the ring still lifts: add a **3-layer raft**.
+
+## 2b. Top deck print settings (Dec 16)
+
+The first deck print failed: rim and pedestal stopped at infill, the centre around the light window turned to spaghetti, and strings ran over the holes. Cause: v1's pedestal was a hollow ring (two 2.4 mm walls) under a 45° peaked roof that started 3.4 mm up. Black PLA curled on that roof, the nozzle snagged it, and the print stopped (likely Bambu's spaghetti detection).
+
+- **v2 pedestal is solid.** Same outside size, 24 holes, light window and spoke-insert ledge. Infill keeps it light. 0 mm² over 45°.
+- Supports **OFF**, flat side down.
+- **"Avoid crossing walls" ON** (stops stringing over the holes).
+- Dry the black filament if it has been out (55 °C, 6 h).
+- Watch the first 5 layers and the start of the pedestal.
 
 ## 3. Sizes and specifications
 
@@ -134,7 +144,8 @@ All are CadQuery (`pip install cadquery`). Output paths inside the scripts point
 | Script | Makes |
 |---|---|
 | `cad/body_v5.py` | Volcano body v5, bottom cover v5, knob |
-| `cad/deck_cup_split.py` | Top deck, core cup (also the old Dec 14 body and cover) |
+| `cad/top_deck_v2.py` | Top deck v2 (Dec 16): solid pedestal |
+| `cad/deck_cup_split.py` | Core cup; the old v1 top deck with the hollow pedestal (also the old Dec 14 body and cover) |
 | `cad/hole_plug.py` | Hole plug |
 | `cad/crown_clip.py` | Crown clip |
 | `cad/overhang.py` | Checks an STL for steep overhangs: `TH=0.77 python overhang.py part.stl` |

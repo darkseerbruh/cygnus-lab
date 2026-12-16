@@ -7,7 +7,7 @@ The STL files are all you need. The STEP folder has the same parts, only if your
 
 PRINT ORDER
 1. cygnus-volcano-body-v5-FIXED-dec16 (longest print; start here, read BODY PRINT SETTINGS first)
-2. cygnus-top-deck
+2. cygnus-top-deck-v2-dec16      (read TOP DECK PRINT SETTINGS first)
 3. cygnus-bottom-cover-v5-dec15
 4. cygnus-core-cup                 (white)
 5. cygnus-spoke-insert-CLEAR       (clear)
@@ -19,7 +19,7 @@ PART                       FILAMENT         COUNT  HOW TO PRINT
 cygnus-bottom-cover-v5-dec15 Black            1      Flat side down, no supports.
 cygnus-volcano-body-v5-FIXED-dec16 Black  1      Open bottom down. NO supports, NO brim (see BODY PRINT SETTINGS). 15% infill.
 cygnus-knob                Black            1      Shaft-hole end down, no supports.
-cygnus-top-deck            Black            1      Flat side down, NO supports. No color change.
+cygnus-top-deck-v2-dec16   Black            1      Flat side down, NO supports. See TOP DECK PRINT SETTINGS.
 cygnus-core-cup            White            1      Flat bottom down (as it loads), no supports. 45-degree shoulder needs none.
 cygnus-spoke-insert-CLEAR  Clear            1      Flat, no supports. Drops into the ledge in the pedestal window.
 cygnus-crown-clip-CLEAR    Clear            2 (+1) Cap down, no supports. One for the top of each dome.
@@ -36,6 +36,16 @@ BODY PRINT SETTINGS (from the Dec 14 failures: ring ends lifted at the USB gap, 
 - Wash the textured plate with dish soap and hot water, dry it, then a thin coat of glue stick where the ring sits.
 - Bed 65 C. Matte PLA otherwise on Bambu defaults. Watch the first 3 layers.
 - If the ring still lifts: add a 3-layer raft.
+
+TOP DECK PRINT SETTINGS (from the Dec 16 failure: the centre turned to spaghetti and the print stopped)
+- v2 fixes the part itself: the round pedestal in the middle is now solid. The old one was hollow with a
+  peaked roof that started 3 mm up; black PLA curled there, the nozzle caught it, and it pulled loose.
+  Now every wall goes straight up, so nothing hangs in the air.
+- Supports OFF. Flat side down.
+- In Bambu Studio, Others (or Quality) tab: turn ON "Avoid crossing walls". That cuts the stringing over the 24 holes.
+- If the black spool has been sitting out for a few days, dry it first (Bambu filament dryer or 55 C for 6 h).
+  Wet PLA strings and curls.
+- Watch the first 5 layers and the moment the pedestal starts.
 
 SIZES THE BODY WAS DRAWN FOR (no need to wait on these; each has an easy fix)
 - Knob's dial: 7.4 mm hole for its threaded collar. If tight, open it up with a drill bit or a round file.
