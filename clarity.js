@@ -33,6 +33,8 @@ PHASES.unshift(["Goal",/^Your goal/]);
 // ---------- the code, with the new lines marked ----------
 const PREV_SK={"1-5":"1-4","1-S":"1-4","2-3":"1-5","2-4":"2-3","2-S":"2-3","3-2":"2-4","3-3":"3-2","3-4":"3-3","3-S":"3-3","4-2":"3-4","4-3":"4-2","4-4":"4-3","4-S":"4-3",
   "5-2":"4-4","5-3":"5-2","5-4":"5-3","5-5":"5-4","5-S":"5-3","6-2":"5-5","6-3":"6-2","6-4":"6-3","6-S":"6-3","7-2":"6-4","7-3":"7-2","7-S":"7-2"};
+// 1-4's "before" code: the same program without its NEW block, so the new lines show green.
+SK["1-3"]=(()=>{ const L=SK["1-4"].split("\n"), a=L.findIndex(l=>/\/\/ NEW:/.test(l)); return [...L.slice(0,a>0&&!L[a-1].trim()?a-1:a),"}"].join("\n"); })(); PREV_SK["1-4"]="1-3";
 function skParts(id){
   const prev=PREV_SK[id], B=SK[id].split("\n");
   const isNew=new Array(B.length).fill(!prev);
@@ -72,21 +74,53 @@ function unlinkRow(){ const id="ul"+Math.random().toString(36).slice(2,7); let w
   setTimeout(()=>{ draw(); const iv=setInterval(()=>{ if(!draw()) clearInterval(iv); },600); cleanup.push(()=>clearInterval(iv)); });
   return `<div class="row unlinkrow" id="${id}"></div>`; }
 // The upload steps + what you should see. Used on every code page and in every boss briefing.
-function uploadSteps(id, see){
-  return `<h3>Put it on your board</h3><ol class="do"><li>${AT.web}Unlink, so Arduino IDE can use the cable. (Already says Board not linked? Skip this one.)</li>
-    <li>${AT.ide}Click inside your sketch, press <kbd>${MOD}</kbd>+<kbd>A</kbd> to select all of it, and delete it. Then copy this level's code and paste it in. ${copyAllBtn(id)}</li>
-    <li>${AT.ide}Click <b>→ Upload</b> and wait for <b>Done uploading.</b></li></ol>
-    ${unlinkRow()}
+// ---- Code pages follow the code-teaching rules (notes, section 15) ----
+// Learn page: each new piece of code on its own, its explanation right under it. Nothing to do on the board.
+// Do page: the whole program inside the step that uses it, Unlink inside step 1, error help on step 3.
+function pieceLabel(B, blk){ for(const k of blk.lines){ const m=B[k].match(/^\s*\/\/\s*(.+)$/); if(m) return m[1].replace(/^NEW:\s*/,""); } return null; }
+function dedent(ls){ const n=Math.min(...ls.filter(l=>l.trim()).map(l=>l.match(/^ */)[0].length)); return ls.map(l=>l.slice(n)); }
+function walkHTML(id, C){
+  if(C.pieces) return `<ol class="walk">${C.pieces.map(([lab,code,txt],i)=>`<li><div class="wk"><i class="kn">${i+1}</i>${esc(lab)}</div><pre class="code wcode">${esc(code)}</pre><p>${txt}</p></li>`).join("")}</ol>`;
+  const {B,numbered}=skParts(id);
+  return `<ol class="walk">${numbered.map((blk,i)=>{ const lab=pieceLabel(B,blk);
+    const code=dedent(B.slice(blk.start,blk.end+1)).map(esc).join("\n");
+    return `<li><div class="wk"><i class="kn">${i+1}</i>${lab?esc(lab.charAt(0).toUpperCase()+lab.slice(1)):"New lines"}</div><pre class="code wcode">${code}</pre><p>${(C.explain||[])[i]||""}</p></li>`; }).join("")}</ol>`;
+}
+function learnPage(id, C){
+  return {title:C.learnTitle||"Understand the new code", nextLabel:"Got it. Put it on my board →", html:()=>`${RO}
+    <p class="why">${C.learnWhy||`Here is each new piece of code, one at a time, with what it does right under it. On the next page you'll copy the whole program in one go.`}</p>
+    ${walkHTML(id,C)}`};
+}
+const ERRS=[
+  [/busy|access is denied|resource busy|can't open device|cannot open port/i,"The port is busy","Cygnus Lab still has the cable. Click <b>Unlink</b> in step 1, then click <b>→ Upload</b> again."],
+  [/not in sync|programmer is not responding|no device found|board at .* is not available|select.*port/i,"Arduino IDE can't find your board","In Arduino IDE, open the board menu at the top and pick <b>Arduino Uno</b> on its USB port. Check the cable is plugged in. Then Upload again."],
+  [/no such file|\.h: no such/i,"A library is missing","Install the library the error names (Tools → Manage Libraries). For the lights it's <b>Adafruit NeoPixel</b>; for the screen, <b>LiquidCrystal I2C</b>. Then Upload again."],
+  [/was not declared|expected|stray|before|does not name a type|redefinition/i,"The code got mixed up","Some of the code is missing or doubled. Click inside your sketch, press <kbd>"+MOD+"</kbd>+<kbd>A</kbd>, delete everything, copy all the code again from step 2, paste, and Upload."]];
+function errHelp(){ const id="eh"+Math.random().toString(36).slice(2,7);
+  setTimeout(()=>{ const b=document.getElementById(id+"b"), box=document.getElementById(id), ta=document.getElementById(id+"t"), out=document.getElementById(id+"o"); if(!b) return;
+    b.onclick=()=>{ box.hidden=!box.hidden; if(!box.hidden) ta.focus(); };
+    ta.oninput=()=>{ const t=ta.value; const hit=ERRS.find(e=>e[0].test(t));
+      out.innerHTML=!t.trim()?"":hit?`<div class="see"><b class="k">FIX IT: ${hit[1].toUpperCase()}</b>${hit[2]}</div>`:`<p class="dim">Cygnus Lab doesn't know this one. Ask the crew below, or show a grown-up the orange text.</p>`; }; });
+  const list=ERRS.map(e=>`<li><b>${e[1]}.</b> ${e[2]}</li>`).join("");
+  return `<button class="small errbtn" id="${id}b">Arduino IDE showed an orange error?</button>
+    <div class="errbox" id="${id}" hidden><p>Copy the orange text from the bottom of Arduino IDE and paste it here:</p>
+    <textarea id="${id}t" rows="3" placeholder="Paste the error here"></textarea><div id="${id}o"></div>
+    <details><summary>Or pick from the usual ones</summary><ul>${list}</ul></details></div>`;
+}
+function uploadSteps(id, see, o={}){
+  return `<ol class="do"><li>${AT.web}Unlink, so Arduino IDE can use the cable. ${unlinkRow()}</li>
+    <li>${AT.ide}Click inside your sketch, press <kbd>${MOD}</kbd>+<kbd>A</kbd> to select all of it, and delete it. Then copy all of this code and paste it in.${o.code?`<p class="dim" style="margin:6px 0 0">${o.code}</p>`:""}${fullCodeHTML(id)}</li>
+    <li>${AT.ide}Click <b>→ Upload</b> and wait for <b>Done uploading.</b> ${errHelp()}</li></ol>
     <div class="see"><b class="k">WHAT YOU SHOULD SEE</b>${AT.board}${see}</div>`;
 }
+const CODE_NOTE=`This is your board's <b>whole</b> program. The <span class="nwk">green</span> lines are the new pieces. You don't need to find where they go: you replace everything.`;
 function codeSection(id, C){
   const n=skParts(id).numbered.length;
-  return `<p class="why">${C.why||`This is your board's <b>whole</b> program for this level. The <span class="nwk">green</span> lines are new. You don't need to find where they go: you'll replace everything.`}</p>
-    ${fullCodeHTML(id)}
-    ${n?`<h3>What the new lines do</h3><ol class="newlist">${C.explain.map((t,i)=>`<li><i class="kn">${i+1}</i><span>${t}</span></li>`).join("")}</ol>`:""}
-    ${uploadSteps(id, C.see)}`;
+  return `${n?`<h3>The new code, one piece at a time</h3>${walkHTML(id,C)}`:""}<h3>Put it on your board</h3>${uploadSteps(id,C.see,{code:C.why||CODE_NOTE})}`;
 }
-const codeUpPage=(id,C)=>({title:C.title||"Put the new code on your board", nextLabel:C.nextLabel, html:()=>codeSection(id,C)});
+const codeUpPage=(id,C)=>({title:C.title||"Put the new code on your board", nextLabel:C.nextLabel||"✓ Done uploading. Next →", html:()=>uploadSteps(id,C.see,{code:CODE_NOTE})});
+// Learn page goes right before its Do page.
+const codePages=(id,C)=>{ const d=codeUpPage(id,C); return skParts(id).numbered.length&&C.explain&&C.explain.length?[learnPage(id,C),d]:[d]; };
 const RO=`<div class="ro">📖 Read this page. Nothing to do on your board yet.</div>`;
 function goalPage(G){
   return {title:"Your goal", nextLabel:"Let's go →", html:()=>`${RO}
@@ -229,7 +263,7 @@ for(const [id,C] of Object.entries(CL)){
   L.pages=ctx=>{
     let p=orig(ctx).filter(x=>!(C.drop||[]).includes(x.title));
     p=p.map(x=>(C.ro||[]).includes(x.title)?roPage(x):x);
-    if(C.see){ const cp=codeUpPage(id,C); const at=p.findIndex(isCheck); if(at<0) p.push(cp); else p.splice(at,0,cp); }
+    if(C.see){ const cp=codePages(id,C); const at=p.findIndex(isCheck); if(at<0) p.push(...cp); else p.splice(at,0,...cp); }
     return [goalPage(C), ...p];
   };
 }
@@ -324,7 +358,7 @@ for(const [id,G] of Object.entries(STRETCH)){ const L=LEVELS[id]; if(!L) continu
   const mail=()=>{ try{ const d=document.createElement("div"); d.innerHTML=old({id})[0].html(); const m=d.querySelector(".mail,.mailcard,[class*=mail]"); return m?m.outerHTML:""; }catch(e){ return ""; } };
   L.pages=ctx=>[goalPage({goal:G.goal, art:G.art, anim:G.anim, wide:G.wide, get extra(){ return `<p class="dim" style="margin:8px 0 0"><b>Optional.</b> Nothing depends on this one.</p>${mail()}`; },
       do:[`${AT.ide}Put the stretch code on your board.`,`${AT.board}Look at your desk. No lab check for this one.`]}),
-    Object.assign(codeUpPage(id,{explain:G.explain, see:G.see}), {nextLabel:"✓ I see it on my desk"})];
+    ...(()=>{ const cp=codePages(id,{explain:G.explain, see:G.see}); cp[cp.length-1].nextLabel="✓ I see it on my desk"; return cp; })()];
 }
 // The stretch success card: same card, back to the map.
 function stretchDone(id){ completeLevel(id); document.body.classList.add("lvwon");
@@ -411,7 +445,6 @@ const BUSY_TIP=`<span class="busytip">Arduino IDE says the port is busy? Cygnus 
     setTimeout(()=>{ draw(); const iv=setInterval(()=>{ if(!draw()) clearInterval(iv); },500); cleanup.push(()=>clearInterval(iv)); });
     return h+`<div id="${lid}" class="linkline"></div>`; }; }
 // Upload step: the busy tip goes on step 3.
-{ const ous=uploadSteps; uploadSteps=function(id,see){ return ous(id,see).replace("wait for <b>Done uploading.</b></li>","wait for <b>Done uploading.</b> "+BUSY_TIP+"</li>"); }; }
 // Jump back to this level's code page.
 async function toCodePage(){ for(let k=0;k<12;k++){ const h=$("#stp h2"); if(!h || /code/i.test(h.textContent)) break; const b=$("#stBack"); if(!b||b.hidden) break; const was=h.textContent; b.click();
     for(let t=0;t<20 && $("#stp h2") && $("#stp h2").textContent===was;t++) await new Promise(r=>setTimeout(r,50)); } window.scrollTo(0,0); }
@@ -433,3 +466,17 @@ function noAnswerFix(sent, o={}){
     <li>Follow its steps: Unlink, paste the code, Upload, wait for <b>Done uploading.</b></li>
     <li>Come back here, Link, and try again.</li></ol></div>`;
 }
+
+document.head.insertAdjacentHTML("beforeend",`<style>
+ol.walk{list-style:none;padding:0;margin:8px 0}ol.walk>li{border:1px solid var(--line,#2a2550);border-radius:10px;padding:10px 12px;margin:10px 0;background:#0d0b22}
+ol.walk .wk{font-weight:700;display:flex;gap:8px;align-items:center;margin-bottom:6px}ol.walk .wcode{margin:0 0 8px;border-left:3px solid #b2f16a;white-space:pre-wrap}ol.walk p{margin:0}
+ol.do .unlinkrow{margin:6px 0 0} ol.do .fullcode{margin:8px 0 0}
+.errbtn{margin-top:8px;display:block}.errbox{border:1px solid #ffb347;border-radius:10px;padding:10px 12px;margin-top:8px}.errbox textarea{width:100%;box-sizing:border-box;background:#070a18;color:#fff;border:1px solid #444;border-radius:6px;font-family:var(--mono,monospace);font-size:13px;padding:6px}
+.errbox details{margin-top:8px}.errbox li{margin:6px 0}
+</style>`);
+document.head.insertAdjacentHTML("beforeend",`<style>
+details.hintd{border:1px solid var(--line,#2a2550);border-radius:10px;padding:8px 12px;margin:8px 0;background:#0d0b22}details.hintd summary{cursor:pointer;font-weight:700}
+details.hintd pre.code{margin:8px 0 0;white-space:pre-wrap}.practice .log{min-height:40px;margin-top:8px}
+</style>`);
+// Code shows exactly what to type: no ligatures (>= must not turn into ≥).
+document.head.insertAdjacentHTML("beforeend",`<style>pre,code,.code,kbd,textarea{font-variant-ligatures:none;font-feature-settings:"liga" 0,"calt" 0}</style>`);

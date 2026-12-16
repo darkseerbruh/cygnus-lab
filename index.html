@@ -1516,32 +1516,61 @@ const RENDER = {
       cleanup.push(off, ()=>{ running=false; });
 
       const BRIEF="The specimen is close enough now to scramble our signals. We don't know how it's doing that. A signal storm is about to hit the lab. Every instrument has to stay in contact through it. If your board loses contact, we lose control of the specimen when it arrives tomorrow.";
-      // Briefing in steps (L2, L9, L12): the message, then how the fight works, then the fight.
+      // Boss = Modify, not copy (notes section 15): practice with the code you have, learn the trick,
+      // change your own code (hints if stuck, answer last), practice again, then the real fight.
+      const NAMES=["THE MESSAGE","PRACTICE RUN","THE TRICK","CHANGE YOUR CODE","THE REAL FIGHT"], N=NAMES.length;
+      const practiceBox=(tag)=>`<div class="practice"><div class="row"><button class="${tag==="p1"?"primary":""}" id="pr${tag}">▶ Practice run: 6 pings</button><span class="dim" style="font-size:14px">Nothing counts. Run it as often as you like.</span></div><div class="log" id="pl${tag}"><span class="dim">Practice log appears here.</span></div><div id="pr${tag}o"></div></div>`;
+      const practice=async(tag)=>{ const lg=$("#pl"+tag), out=$("#pr"+tag+"o"), btn=$("#pr"+tag); if(!lg) return;
+        if(!Device.connected){ out.innerHTML=`<div class="status bad">Your board isn't linked. Do step 1 first: Link board to Cygnus Lab.</div>`; return; }
+        btn.disabled=true; lg.innerHTML=""; out.innerHTML=""; const ts=[];
+        for(let k=0;k<6 && $("#pl"+tag);k++){ await new Promise(r=>setTimeout(r,300)); const n=String(1000+Math.floor(Math.random()*9000)); const ms=await ask(n); waiting=null; ts.push(ms);
+          lg.insertAdjacentHTML("beforeend",`<span class="${ms!==null&&ms<=LIMIT?"ok":"no"}">PING ${n} → ${ms===null?"no answer":Math.round(ms)+" ms"} ${ms!==null&&ms<=LIMIT?"✓ fast enough":"✗ too slow"}</span><br>`); }
+        if(!$("#pl"+tag)) return; btn.disabled=false;
+        const got=ts.filter(x=>x!==null), fast=got.filter(x=>x<=LIMIT).length, worst=got.length?Math.round(Math.max(...got)):null;
+        out.innerHTML = fast===6 ? `<div class="see"><b class="k">READY</b>6 of 6 fast enough. Your code is ready for the real storm.</div>`
+          : got.length ? `<div class="see"><b class="k">WHAT HAPPENED</b>${fast} of 6 were fast enough. The slowest took ${worst} ms, and the storm needs under ${LIMIT} ms. ${tag==="p1"?"That's expected with this code. The next page shows why.":"Something in your loop still makes your board wait."}</div>`
+          : `<div class="status bad">Your board didn't answer any pings. Is your Echo Protocol code on it?</div>`; };
+      const hint=(n,t)=>`<details class="hintd"><summary>${n}</summary><div>${t}</div></details>`;
       const brief=(at=0)=>{
-        let body, nav; const N=3, names=["THE MESSAGE","THE FIGHT CODE","HOW THE FIGHT WORKS"];
+        let body, nav;
         if(at===0){ logMsg(id+"-brief","⚠ ALERT · THE DIRECTOR",BRIEF);
-          body=`<div class="goalcard"><b class="k">GOAL</b><p class="gl">Your board answers 10 pings in under 250 ms each, a quarter of a second, while it still says hello every second.</p></div>
-          <div class="see"><b class="k">WHAT YOU'LL DO</b><ol><li>Read the message.</li><li>${AT.ide}Put the fight code on your board.</li><li>Learn how the fight works.</li><li>${AT.web}Fight. Your board answers by itself. Watch the storm log.</li></ol></div>`+mailHTML(BRIEF,{raw:true, when:"⚠ Alert"});
-          nav=`<button id="bkBtn">← Back to lab map</button><button class="primary" id="fwBtn">Continue: the fight code →</button>`; }
-        else if(at===1){ body=`<p class="why">Your Echo Protocol code says hello, then <code>delay(1000)</code> freezes the whole board for a second. A frozen board can't read its messages, so in a storm its answers come far too late. This code never freezes.</p>`
-            +(typeof codeSection==="function"?codeSection("1-5",{explain:[
-              `<code>lastHello</code> is a box that remembers <b>when</b> your board last said hello, in milliseconds.`,
-              `<code>delay(1000)</code> is gone. Instead, every time round the loop, your board checks the clock: has it been 1000 ms since the last hello? If yes, say hello and write down the time. If not, carry straight on. Checking the clock takes no time at all, so the board never freezes, and it answers a ping the moment one arrives.`],
-              see:"<b>Done uploading.</b> in Arduino IDE, and TX still blinks once a second. It looks the same as before. The difference only shows in the storm."}):codeBlock(CODE_STORM_FULL));
-          nav=`<button id="bkBtn">← Back: the message</button><button class="primary" id="fwBtn">Continue: how the fight works →</button>`; }
+          body=`<div class="goalcard"><b class="k">GOAL</b><p class="gl">Change your code so your board answers a ping in under 250 ms, a quarter of a second, while it still says hello every second.</p></div>
+          <div class="see"><b class="k">WHAT YOU'LL DO</b><ol><li>${AT.web}Practice run: try the storm with the code you have. Nothing counts.</li><li>Learn a trick for waiting without freezing.</li><li>${AT.ide}Change your own code with the trick. Hints if you get stuck.</li><li>${AT.web}Practice again, then fight the real storm.</li></ol></div>`+mailHTML(BRIEF,{raw:true, when:"⚠ Alert"});
+          nav=`<button id="bkBtn">← Back to lab map</button><button class="primary" id="fwBtn">Continue: practice run →</button>`; }
+        else if(at===1){ body=`<p class="why">Try the storm with the Echo Protocol code that's on your board right now. It's only practice: nothing counts, and you can't lose.</p>
+          <ol class="do"><li>${AT.web}Link your board to Cygnus Lab. ${connectRow()}</li><li>${AT.web}Start the practice run. ${practiceBox("p1")}</li></ol>`;
+          nav=`<button id="bkBtn">← Back: the message</button><button class="primary" id="fwBtn">Continue: the trick →</button>`; }
+        else if(at===2){ body=`${typeof RO!=="undefined"?RO:""}<p class="why">Your code says hello, then <code>delay(1000)</code> freezes the whole board for a second. A frozen board can't read its inbox, so a ping waits up to a whole second for its answer.</p>
+          <p>The trick: don't wait. Check the clock instead. <code>millis()</code> tells you how many milliseconds have passed since your board turned on. Reading it takes no time at all. Here's the trick on its own, making a light blink every half second without freezing:</p>
+          ${walkHTML("1-5",{pieces:[
+            ["A box that remembers when",`unsigned long lastBlink = 0;`,`Goes above <code>setup()</code>. It remembers <b>when</b> the light last blinked, in milliseconds. <code>unsigned long</code> is a box for big whole numbers. Clock numbers get big fast.`],
+            ["Has it been long enough?",`if (millis() - lastBlink >= 500) {`,`Now minus then = how long it's been. If it's been 500 ms or more, do the thing. If not, skip it and carry straight on.`],
+            ["Do the thing, and write down the time",`  // blink the light here\n  lastBlink = millis();\n}`,`After doing it, write the time in the box, so the next check counts from now.`]]})}
+          <div class="see"><b class="k">YOUR TURN NEXT</b>On the next page you'll use this trick to make your board say hello once a second, without <code>delay()</code>.</div>`;
+          nav=`<button id="bkBtn">← Back: practice run</button><button class="primary" id="fwBtn">Continue: change your code →</button>`; }
+        else if(at===3){ body=`<p class="why">Your turn. Change your own code so hello happens once a second <b>without</b> <code>delay()</code>. Then practice again to test it.</p>
+          <ol class="do"><li>${AT.web}Unlink, so Arduino IDE can use the cable. ${unlinkRow()}</li>
+          <li>${AT.ide}In your sketch, delete the line <code>delay(1000);</code></li>
+          <li>${AT.ide}Use the trick from the last page: add a box above <code>setup()</code>, and only say hello when 1000 ms have passed.
+            ${hint("💡 Hint 1: the box",`Above <code>void setup()</code>, add:<pre class="code">unsigned long lastHello = 0;</pre>`)}
+            ${hint("💡 Hint 2: the check",`Put your hello line inside a clock check:<pre class="code">if (millis() - lastHello >= 1000) {\n  Serial.println("LAB:HELLO");\n  lastHello = millis();\n}</pre>`)}
+            ${hint("🔓 Show me the whole answer",`It's fine to use it. Read it and find the two hints in it.${fullCodeHTML("1-5")}`)}</li>
+          <li>${AT.ide}Click <b>→ Upload</b> and wait for <b>Done uploading.</b> ${typeof errHelp==="function"?errHelp():""}</li>
+          <li>${AT.web}Link your board again. ${connectRow()}</li>
+          <li>${AT.web}Practice run to test your change. ${practiceBox("p2")}</li></ol>
+          ${Device.virtual && !Device.vFast ? `<div class="row"><button id="pretendFix2" class="small">Preview only: pretend ${PLAYER} changed the code</button></div>`:""}`;
+          nav=`<button id="bkBtn">← Back: the trick</button><button class="primary" id="fwBtn">Continue: the real fight →</button>`; }
         else { body=`<ol class="vlist">
           <li><span>Cygnus Lab fires a <code>PING</code> with a random number at your board.</span></li>
-          <li><span>Your board has to send back the matching <code>PONG</code> in under <b>250 milliseconds</b> (a quarter of a second).</span></li>
-          <li><span>Fast answer: the storm takes a hit. Slow or missing answer: your shields take a hit.</span></li>
-          <li><span>Answer <b>10</b> fast to win. <b>4</b> misses and the shields fail.</span></li></ol>
-          <h2>How to win</h2>
-          <p style="max-width:68ch">You don't click anything during the fight. <b>Your board fights for you</b>, using the fight code you just uploaded. Watch the reply times in the storm log.</p>
-          <h2>Why it matters</h2>
-          <p style="max-width:68ch" class="dim">Tomorrow your board has to run a light animation and read messages at the same time. Code that freezes can't do both.</p>`;
-          nav=`<button id="bkBtn">← Back: the fight code</button><button class="primary danger" id="enter">Enter the storm →</button>`; }
-        area.innerHTML=`<div class="pgdots">STEP ${at+1} OF ${N+1} · ${names[at]}</div>${body}<div class="navrow">${nav}</div>`;
+          <li><span>Your board sends back the matching <code>PONG</code>. Under <b>250 ms</b>: the storm takes a hit. Slower or missing: your shields take a hit.</span></li>
+          <li><span>Answer <b>10</b> fast to win. <b>4</b> misses and the shields fail. Lose, and you just fix it and try again. Nothing is lost.</span></li></ol>
+          <p style="max-width:68ch">You don't click anything during the fight. <b>Your board fights for you</b>, with the code you wrote.</p>`;
+          nav=`<button id="bkBtn">← Back: change your code</button><button class="primary danger" id="enter">Enter the storm →</button>`; }
+        area.innerHTML=`<div class="pgdots">STEP ${at+1} OF ${N} · ${NAMES[at]}</div>${body}<div class="navrow">${nav}</div>`;
         $("#bkBtn").onclick=()=>{ if(at===0) showMap(); else { brief(at-1); window.scrollTo(0,0); } };
         if($("#fwBtn")) $("#fwBtn").onclick=()=>{ brief(at+1); window.scrollTo(0,0); };
+        ["p1","p2"].forEach(t=>{ const b=$("#pr"+t); if(b) b.onclick=()=>practice(t); });
+        const pf2=$("#pretendFix2"); if(pf2) pf2.onclick=()=>{ Device.vFast=true; pf2.textContent="Pretend change applied. Run the practice again."; pf2.disabled=true; };
         if($("#enter")) $("#enter").onclick=fight; };
 
       const fight=()=>{ area.innerHTML=`<h2>The storm</h2>${connectRow()}
@@ -1550,7 +1579,7 @@ const RENDER = {
         <div class="row"><button class="primary danger" id="fightBtn">${S.done[id]?"⚔ Rematch":"⚔ Start the fight"}</button><button id="rebrief">Read the rules again</button>${soundButton()}</div>
         <div class="log" id="blog" aria-live="polite"><span class="dim">Storm log will appear here.</span></div>
         <div id="bres"></div>`;
-        $("#rebrief").onclick=()=>{ brief(2); window.scrollTo(0,0); }; $("#fightBtn").onclick=run; window.scrollTo(0,0); };
+        $("#rebrief").onclick=()=>{ brief(4); window.scrollTo(0,0); }; $("#fightBtn").onclick=run; window.scrollTo(0,0); };
 
       const log=(h)=>{ const b=$("#blog"); if(!b) return; b.insertAdjacentHTML("beforeend",h+"<br>"); b.scrollTop=b.scrollHeight; };
       // Feedback the moment each hit lands: the bar shakes, a number pops, a blip plays. (Reduced motion turns the movement off.)
@@ -1590,7 +1619,7 @@ const RENDER = {
           $("#toDebrief").onclick=()=>debrief(avg);
         } else {
           $("#bres").innerHTML=`<div class="status bad">SHIELDS DOWN. ${avg!==null?`Your board's average reply took ${avg} ms. The storm needs under ${LIMIT} ms.`:"Your board didn't answer."}
-Something is making your board wait. Is the fight code on your board? Press <b>Read the rules again</b>, then <b>← Back</b> to the fight code. Copy all of it again, upload, link, and fight again.</div>
+Something is making your board wait. Press <b>Read the rules again</b>, then <b>← Back</b> to "Change your code". The hints are there. Fix it, practice, and fight again. Nothing is lost.</div>
           ${learn("Waiting without freezing",`<ul><li><code>delay(1000)</code> stops the whole board for one second. While it waits, it can't read its inbox, so pings go unanswered.</li><li><code>millis()</code> tells you how many milliseconds have passed since the board turned on. Checking it doesn't stop anything.</li></ul><p>To do something once a second without freezing, check the clock every time through <code>loop()</code>: has it been 1000 ms since last time? If so, do it, and remember the new time.</p>${codeBlock("unsigned long now = millis();  // 5230 = 5.23 seconds")}`)}
           ${Device.virtual && !Device.vFast ? `<div class="row"><button id="pretendFix" class="small">Preview only: pretend ${PLAYER} fixed the code</button></div>`:""}`;
           openHints(id); $("#bres").scrollIntoView({behavior:"smooth", block:"start"});
@@ -2000,9 +2029,9 @@ function showSignIn(msg){
 <script src="days27.js?v=17"></script>
 <!-- Tester mode: only switches on for the grown-up's test code. -->
 <script src="tester.js?v=12"></script>
-<script src="day1.js?v=7"></script>
+<script src="day1.js?v=8"></script>
 <script src="levelcode.js?v=1"></script>
-<script src="clarity.js?v=2"></script>
+<script src="clarity.js?v=3"></script>
 <script>
 (async function boot(){
   renderHeader();

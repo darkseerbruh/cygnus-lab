@@ -261,7 +261,8 @@ RENDER.handshake.wire=(id)=>{
     {title:"Send your first message",
       html:()=>`<p class="why">So far your board only blinks a light. This code makes it send words to your laptop instead: <code>LAB:HELLO</code>, once every second.</p>
         ${codeBlock(CODE_HELLO)}
-        <ol class="do"><li>${AT.ide}In your sketch window, select all the code and delete it.</li><li>${AT.web}${AT.ide}Click <b>Copy</b> above, then paste the code into your sketch window.</li><li>${AT.ide}Click <b>→ Upload</b> and wait for <b>Done uploading.</b></li></ol>
+        <p class="dim" style="margin:6px 0 12px">Lines that start with <code>//</code> are <b>comments</b>: notes for people. Your board skips them.</p>
+        <ol class="do"><li>${AT.ide}In your sketch window, select all the code and delete it.</li><li>${AT.web}${AT.ide}Click <b>Copy</b> above, then paste the code into your sketch window.</li><li>${AT.ide}Click <b>→ Upload</b> and wait for <b>Done uploading.</b> ${errHelp()}</li></ol>
         <div class="see"><b class="k">WHAT YOU SHOULD SEE</b>The Output at the bottom of Arduino IDE says <b>Done uploading.</b></div>`},
     {title:"See your message two ways",
       html:()=>`<p class="why">Your board is sending <code>LAB:HELLO</code> right now. There are two places to watch it happen.</p>
@@ -575,26 +576,21 @@ RENDER.echo={ html:()=>`<div id="stp"></div>`,
   wire:(id)=>{
     const pages=[
       {title:"Teach your board to answer", nextLabel:"Show me the code →",
-        html:()=>`<p class="why">Right now your board only sends. It never reads a message while it runs. It sends <code>BEEP BOOP</code> over and over, no matter what. In this level, Cygnus Lab sends your board a message, and your board answers it.</p>
+        html:()=>`<p class="why">Your First Contact code sends messages out. It can't read a message coming in. In this level, Cygnus Lab sends your board a message, and your board reads it and answers.</p>
           ${exchangeArt([["lab","PING 4821"],["board","PONG 4821"]])}
           <p>It works like ping-pong. Cygnus Lab sends <code>PING</code> and a number. Your board sends back <code>PONG</code> and the <b>same</b> number. The number is different every time, so your board can only get it right by reading the message.</p>
           <p>(Uploading code is different. When you upload, Arduino IDE replaces your board's whole program. Here, your board reads a message while its program is running.)</p>
-          <div class="see"><b class="k">WHAT YOU'LL DO</b>1. Put new code on your board. 2. Send it a ping from Cygnus Lab. 3. Watch it answer.</div>`},
+          <div class="see"><b class="k">WHAT YOU'LL DO</b><ol><li>Read the new code, one piece at a time.</li><li>${AT.ide}Put it on your board.</li><li>${AT.web}Send your board a ping and watch it answer.</li></ol></div>`},
+      {title:"Understand the new code", nextLabel:"Got it. Put it on my board →",
+        html:()=>`${RO}<p class="why">Four new pieces make your board read a message and answer it. Here they are one at a time, with what each one does right under it.</p>
+          <div class="see"><b class="k">HOW TO READ CODE</b>A line that starts with <code>//</code> is a <b>comment</b>: a note for people. Your board skips it. In Cygnus Lab code, the comment above each piece says what that piece does.</div>
+          ${walkHTML("1-4",{pieces:[
+            ["Is a message waiting?",`if (Serial.available() > 0) {`,`<code>Serial.available()</code> counts the messages waiting in a little inbox on your board. <code>&gt; 0</code> means "more than zero". So this asks: has a message arrived?`],
+            ["Read it into a box called msg",`String msg = Serial.readStringUntil('\\n');`,`Reads the message up to the end of the line and keeps it in a box called <code>msg</code>. A <span class="term">String</span> is a piece of text.`],
+            ["Cut off invisible extras at the end",`msg.trim();`,`Messages end with invisible characters. <code>trim()</code> cuts them off, so the words compare cleanly.`],
+            ["Is it a PING? Then answer PONG + the number",`if (msg.startsWith("PING")) {\n  Serial.println("PONG" + msg.substring(4));\n}`,`<code>startsWith("PING")</code> checks the first 4 letters, so your board only answers PINGs. <code>substring(4)</code> means "everything after the first 4 letters". For <code>PING 4821</code> that's <code> 4821</code>, with the space. So your board sends <code>PONG 4821</code>.`]]})}`},
       {title:"Put the answering code on your board", nextLabel:"✓ Done uploading. Next →",
-        html:()=>`<p class="why">This is your First Contact code with new lines at the bottom (under <b>NEW</b>). They make your board check for a message, read it, and answer it.</p>
-          ${codeBlock(CODE_ECHO_START)}
-          <h3>What the new lines do</h3>
-          <ul class="three">
-          <li><code>Serial.available() &gt; 0</code> asks: has a message arrived? Messages wait in a little inbox on your board until your code reads them.</li>
-          <li><code>String msg = Serial.readStringUntil('\\n');</code> reads the message up to the end of the line and keeps it in a box called <code>msg</code>. A <span class="term">String</span> is a piece of text.</li>
-          <li><code>msg.trim();</code> cuts invisible extra characters off the end, so the words compare cleanly.</li>
-          <li><code>msg.startsWith("PING")</code> checks the first 4 letters. Only answer PINGs.</li>
-          <li><code>msg.substring(4)</code> means "everything after the first 4 letters". For <code>PING 4821</code> that's <code> 4821</code>, with the space. So the board sends <code>PONG 4821</code>.</li></ul>
-          <h3>Put it on your board</h3>
-          <ol class="do"><li>${AT.web}Unlink, so Arduino IDE can use the cable. ${unlinkRow()}</li>
-          <li>${AT.ide}Select all the code in your sketch and delete it. Click <b>Copy</b> above and paste.</li>
-          <li>${AT.ide}Click <b>→ Upload</b> and wait for <b>Done uploading.</b> ${BUSY_TIP}</li></ol>
-          <div class="see"><b class="k">WHAT YOU SHOULD SEE</b><b>Done uploading.</b> in Arduino IDE, and TX blinking once a second again. Want your own words back instead of LAB:HELLO? Change them like last time.</div>`},
+        html:()=>uploadSteps("1-4",`<b>Done uploading.</b> in Arduino IDE, and TX blinking once a second again.`,{code:`This is your board's <b>whole</b> program. The <span class="nwk">green</span> lines are the new pieces from the last page.`})},
       {title:"Send your board a ping", nextLabel:"Waiting…", ready:()=>false,
         html:()=>`<p class="why">You put the answering code on your board on the last page. Now link your board to Cygnus Lab, so Cygnus Lab can send it a ping.</p>
           <ol class="do"><li>${AT.web}Link your board to Cygnus Lab. ${connectRow()}</li>
@@ -610,7 +606,7 @@ RENDER.echo={ html:()=>`<div id="stp"></div>`,
       const t=line.trim();
       if(t===`PONG ${wait.n}`){ clearTimeout(wait.to); const ms=Math.round(performance.now()-wait.t), n=wait.n; wait=null;
         show("got",`Sent:     PING ${n}\nAnswered: ${t}   (${ms} ms)`); $("#stp .dock")?.remove(); $("#pingBtn")?.classList.remove("primary");
-        markDone(id,"Echo protocol online.",{art:exchangeArt([["lab",`PING ${n}`],["board",t]]), line:`Cygnus Lab sent <b>PING ${n}</b> and your board read it and answered <b>${esc(t)}</b>. Messages now go both ways.`}); award("echo"); sfx("win"); }
+        markDone(id,"Echo protocol online.",{art:exchangeArt([["lab",`PING ${n}`],["board",t]]), line:`Cygnus Lab sent <b>PING ${n}</b> and your board read it and answered <b>${esc(t)}</b>. Messages now go both ways.<br><b>You learned:</b> your board can read a message while its program runs, and decide how to answer it.`}); award("echo"); sfx("win"); }
       else if(t.startsWith("PONG")) show("warn",`Sent:     PING ${wait.n}\nAnswered: ${t}\nAlmost! The number has to match exactly, with one space after PONG.`);
     });
     cleanup.push(off, ()=>wait&&clearTimeout(wait.to));
