@@ -79,12 +79,26 @@ function unlinkRow(){ const id="ul"+Math.random().toString(36).slice(2,7); let w
 // Do page: the whole program inside the step that uses it, Unlink inside step 1, error help on step 3.
 function pieceLabel(B, blk){ for(const k of blk.lines){ const m=B[k].match(/^\s*\/\/\s*(.+)$/); if(m) return m[1].replace(/^NEW:\s*/,""); } return null; }
 function dedent(ls){ const n=Math.min(...ls.filter(l=>l.trim()).map(l=>l.match(/^ */)[0].length)); return ls.map(l=>l.slice(n)); }
+// A big piece (more than 5 code lines) is split at its comments: each part shows its comment as a label and only its own lines.
+function subParts(ls){ const isC=l=>/^\s*\/\//.test(l), parts=[]; let cur=null;
+  ls.forEach(l=>{ if(!l.trim()) return;
+    if(isC(l)){ if(!cur||cur.code.length){ cur={lab:[],code:[]}; parts.push(cur); } cur.lab.push(l.replace(/^\s*\/\/\s*/,"").replace(/^NEW:\s*/,"")); }
+    else { if(!cur){ cur={lab:[],code:[]}; parts.push(cur); } cur.code.push(l); } });
+  return parts.filter(x=>x.code.length); }
 function walkHTML(id, C){
   if(C.pieces) return `<ol class="walk">${C.pieces.map(([lab,code,txt],i)=>`<li><div class="wk"><i class="kn">${i+1}</i>${esc(lab)}</div><pre class="code wcode">${esc(code)}</pre><p>${txt}</p></li>`).join("")}</ol>`;
   const {B,numbered}=skParts(id);
-  return `<ol class="walk">${numbered.map((blk,i)=>{ const lab=pieceLabel(B,blk);
-    const code=dedent(B.slice(blk.start,blk.end+1)).map(esc).join("\n");
-    return `<li><div class="wk"><i class="kn">${i+1}</i>${lab?esc(lab.charAt(0).toUpperCase()+lab.slice(1)):"New lines"}</div><pre class="code wcode">${code}</pre><p>${(C.explain||[])[i]||""}</p></li>`; }).join("")}</ol>`;
+  return `<ol class="walk">${numbered.map((blk,i)=>{ const lab=pieceLabel(B,blk), ls=B.slice(blk.start,blk.end+1);
+    const head=`<div class="wk"><i class="kn">${i+1}</i>${lab?esc(lab.charAt(0).toUpperCase()+lab.slice(1)):"New lines"}</div>`;
+    const txt=(C.explain||[])[i]||"";
+    const nCode=ls.filter(l=>l.trim()&&!/^\s*\/\//.test(l)).length;
+    if(nCode<=5) return `<li>${head}<pre class="code wcode">${dedent(ls).map(esc).join("\n")}</pre><p>${txt}</p></li>`;
+    const base=Math.min(...ls.filter(l=>l.trim()).map(l=>l.match(/^ */)[0].length));
+    const parts=subParts(ls);
+    // An explanation written in parts ("<b>Touch:</b> … <b>Frame:</b> …") is split, and each part goes under the code it explains.
+    const segs=txt.split(/(?=<b>[A-Z][A-Za-z ]*:<\/b>)/), intro=/^<b>[A-Z][A-Za-z ]*:<\/b>/.test(segs[0])?"":segs.shift(), at={};
+    segs.forEach(sg=>{ const w=sg.match(/^<b>([A-Za-z ]+):/)[1].toLowerCase(); const L=pt=>pt.lab.join(" ").toLowerCase(); let k=parts.findIndex(pt=>new RegExp("^\\d+\\.\\s*(the\\s+)?"+w).test(L(pt))); if(k<0) k=parts.findIndex(pt=>L(pt).includes(w)); if(k>=0) at[k]=sg; else intro+=" "+sg; });
+    return `<li>${head}${intro.trim()?`<p class="sum">${intro}</p>`:""}<ol class="subp">${parts.map((pt,k)=>`<li>${pt.lab.length&&!(k===0&&lab&&pt.lab.join(" ").startsWith(lab))?`<div class="sl">${esc(pt.lab.join(" "))}</div>`:""}<pre class="code wcode">${pt.code.map(l=>esc(l.slice(base))).join("\n")}</pre>${at[k]?`<p class="sx">${at[k]}</p>`:""}</li>`).join("")}</ol></li>`; }).join("")}</ol>`;
 }
 function learnPage(id, C){
   return {title:C.learnTitle||"Understand the new code", nextLabel:"Got it. Put it on my board →", html:()=>`${RO}
@@ -489,4 +503,8 @@ details.hintd{border:1px solid var(--line,#2a2550);border-radius:10px;padding:8p
 details.hintd pre.code{margin:8px 0 0;white-space:pre-wrap}.practice .log{min-height:40px;margin-top:8px}
 </style>`);
 // Code shows exactly what to type: no ligatures (>= must not turn into ≥).
-document.head.insertAdjacentHTML("beforeend",`<style>pre,code,.code,kbd,textarea{font-variant-ligatures:none;font-feature-settings:"liga" 0,"calt" 0}</style>`);
+document.head.insertAdjacentHTML("beforeend",`<style>pre,code,.code,.code *,kbd,textarea{font-variant-ligatures:none!important;font-feature-settings:"liga" 0,"calt" 0!important}</style>`);
+document.head.insertAdjacentHTML("beforeend",`<style>
+ol.walk p.sum{margin:0 0 8px}ol.subp{list-style:none;padding:0;margin:0}ol.subp>li{margin:8px 0 0}
+ol.subp .sl{font-size:14px;color:#b2f16a;margin:0 0 3px}ol.subp .sl::before{content:"→ ";color:var(--dim)}ol.subp .wcode{margin:0}ol.subp p.sx{margin:6px 0 0}
+</style>`);

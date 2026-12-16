@@ -199,3 +199,34 @@ User: "Make it a rule that the order information needs to be taken in and acted 
 - Before any print file goes to Drive, run `print/cad/bambu_check.py` on it (open edges, non-manifold, reversed faces, pieces, empty layers, floating islands) as well as the overhang check. Supports: as few as possible, but fine where truly needed.
 - Never call the specimen "Pebble"; Morgan names it on 2-1.
 - Writing style in replies: short, visual-first, co-create. No "the [deepest] thing" setups, no "not X, it's Y" contrasts, no echoing the user's words as adjective lists, avoid "quiet".
+
+## 14. Every level has the same frame (Dec 16 clarity audit, user: "code given and explained")
+User: "Know a picture of the goal, know what you should see, and know what says you're done… keep it step-based and clear." Check every new or changed level against all of these:
+- **G1 Goal first.** Page 1 of every coding level is "Your goal": one sentence, a picture of the goal (the cage doing it, the screen showing it, the message going both ways), and "What you'll do" as a numbered list with where-tags. Bosses put the same goal box above the Director's message.
+- **G2 Code given and explained.** Always the board's WHOLE sketch (from `sketches/levels/<id>.ino`, built into `levelcode.js`). New lines are green and numbered; each number has one plain explanation. Never "add this inside setup()" or "put this after the PING part", never fill-in-the-blank, never "try writing it yourself first", never code only in a cat clue or a loss screen. Every sketch must compile (`ard/ccx.sh`) before it ships.
+- **G3 Upload steps are always the same three:** ① Unlink ② select all, delete, paste (Copy all) ③ Upload, wait for Done uploading. Code pages show an Unlink button only, never a big Link button.
+- **G4 "What you should see" on every page where he does something** (code, wiring, check, boss code), saying where (ON YOUR BOARD / ON CYGNUS LAB) and what exactly.
+- **G5 Read-only pages say so at the top** ("Read this page. Nothing to do on your board yet.").
+- **G6 One done signal:** the success card ("✓ Level complete", the goal picture again, the Next button). Stretches get the same card with "Back to lab map".
+- **G7 Clues and loss screens point back to the code page** (copy all of it again), they don't hand out pieces of code.
+- **G8 The desk mirror and every picture must match what the given code really does** (e.g. the core stays icy blue in plasma because the code never changes it).
+
+- **G9. Link status lives at the step, not in the header.** Show "✓ Linked" (and what the board just said) right under the Link button, only on steps that need the cable. No standing header light. The "port busy" tip sits on the Upload step.
+- **G10. A failed check says three things, in steps.** What Cygnus Lab can see (linked? what did the board last say?), what that means (usually: the new code isn't on the board), and numbered fix steps with a button back to the code page. Never just "Did the upload finish?"
+- **G11. Never tell the player a past step worked.** Write "You put the code on your board on the last page", never "Your board is running the new code". The check proves it.
+
+## 15. How we teach code (from the Dec 16 playtest + research)
+
+Research behind this: the split-attention effect (explanations far from the code they explain make learners flip back and forth; put them together), subgoal labels (a short label for what each chunk of code does helps beginners see the structure), and PRIMM (Predict, Run, Investigate, Modify, Make: kids learn by changing working code, not only copying it).
+
+- **C1. One page, one job.** A Learn page (read only, tagged 📖) explains the new code. A Do page puts it on the board. The Do page has no explanation beyond one line.
+- **C2. Explanation sits right under its own code.** Each new piece is shown on its own, small, with what it does directly beneath. Never a full program with notes far below it.
+- **C3. Every piece has a label for its job.** The label is the comment above that piece in the real code, so the Learn page and the copied program match.
+- **C4. Explain syntax the first time it shows up.** `//` comments on the first code page (1-3) and again on 1-4's Learn page. Same for `;`, `{ }`, `==` etc. when they first matter.
+- **C5. Every control sits inside the step that uses it.** Unlink button inside "① Unlink". Code and Copy inside "② paste". Error help inside "③ Upload".
+- **C6. Expect errors.** Every Upload step has "Arduino IDE showed an orange error?": paste it, get the fix. Covers port busy, board not found, missing library, mixed-up code.
+- **C7. Say what was learned.** One sentence on the success card: "You learned: …".
+- **C8. Bosses test, they don't hand over the answer.** Boss = Modify: practice run with the code you have (nothing counts) → learn the trick on a *different* example → change your own code, with Hint 1, Hint 2, then "Show me the whole answer" → practice again → real fight. Losing costs nothing.
+- **C9. Always a practice run before a boss.** No medal, no loss, as many times as you like.
+- **C10. Code is shown exactly as typed.** No font ligatures (`>=` must not render as ≥).
+- **C11. Boss steps, every boss:** The message → Practice run → The trick (📖) → Change your code (① Unlink ② change it, Hint 1 where, Hint 2 the new code explained, 🔓 whole answer ③ Upload + error help ④ Link ⑤ Practice again) → How the fight works → Fight. 7-3 has no new code: message → practice → rules → fight.
