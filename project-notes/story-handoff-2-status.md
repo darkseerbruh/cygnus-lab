@@ -435,3 +435,4 @@ Inventory on hand: Uno R3, USB-A to USB-C cable (wrong), 1602 + I2C module, Inla
 - Rules added: best-practices.md sections 12 and 13.
 - OPEN: test the filtered port list with the real board (if its USB chip isn't in the list, he'll need "Show every port"). Check the older 1-2 notes (points copy "You get +X…", celebration popup → on page) against the live site.
 - Dec 16: commit cd7e9b5 briefly pushed unredacted notes (Morgan's code, other-project name, Figma link). Fixed in cdc749e. User chose to leave the git history as is.
+- LIVE Dec 16 late: one-line header (progress + RP + board light + Menu on every page); "✓ Progress saved" flash replaces both Saved pills; board-light words shortened; lab status on the map; menu = tools only.

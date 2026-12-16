@@ -177,7 +177,9 @@ User: "Make it a rule that the order information needs to be taken in and acted 
 - WHERE-TAGS: every step is tagged IN ARDUINO IDE (teal) / ON CYGNUS LAB (pink) / ON YOUR BOARD (blue). The tags are introduced on the last page of 1-2 setup, right after explaining the USB cable goes to one app at a time; no tags before that page. Keep the board tag (user: "Keep board tag").
 - No guessing questions before an upload or type-in, anywhere (Predict pages removed Dec 16). Upload first, then "you should see 2 things".
 - No "good place to stop" screen. Saving is shown by the ✓ Saved pill and happens on every step.
-- Header link light, always visible, so the link state is never a guess: Not linked to Cygnus Lab (red) / Board unplugged (gray) / Plugged in · not linked (red, blinking) / Cable busy · close Serial Monitor (orange) / Board linked to Cygnus Lab (green).
+- HEADER is ONE line, on every page, at half screen too: CYGNUS LAB · Day N · X of Y levels done · RP (gold) + bar · board light · Menu. No second row, no extra pills (user, Dec 16: "It should be 1 line").
+- Board light words, short: Board linked (green) / Board not linked (red, blinking) / Board unplugged (gray) / Cable busy (orange). The page message explains what to do.
+- Saving: never a bare "Saved". Say what's saved: the progress line flashes "✓ Progress saved" after each save; an orange ⚠ after the RP means no internet (saved on this laptop only). Lab status lives under the map title; the menu holds tools only.
 
 ## 12. Rules from the Dec 15–16 playtests (user notes)
 - **The link is named from the kid's side.** The button is "Link board to Cygnus Lab", never "Link to board". The board is already connected to the laptop and to Arduino IDE, so wording that implies it isn't linked yet is confusing.
