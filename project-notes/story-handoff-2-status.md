@@ -434,3 +434,4 @@ Inventory on hand: Uno R3, USB-A to USB-C cable (wrong), 1602 + I2C module, Inla
 - Chrome's port list filtered to Arduino-style USB boards (vendor IDs 2341, 2A03, 1A86, 0403, 10C4, 239A) with a "Show every port" fallback link; tip says pick usbmodem (Mac) / COM (Windows); Mac network/Bluetooth prompt → Don't Allow.
 - Rules added: best-practices.md sections 12 and 13.
 - OPEN: test the filtered port list with the real board (if its USB chip isn't in the list, he'll need "Show every port"). Check the older 1-2 notes (points copy "You get +X…", celebration popup → on page) against the live site.
+- Dec 16: commit cd7e9b5 briefly pushed unredacted notes (Morgan's code, other-project name, Figma link). Fixed in cdc749e. User chose to leave the git history as is.
