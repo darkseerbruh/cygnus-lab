@@ -275,14 +275,28 @@ RENDER.boss2 = {
     cleanup.push(()=>{ running=false; });
     const day=+id[0];
     // Briefing in steps (L2, L9, L10, L12): the message, the new code, how the fight works (+ try-it), then the fight.
-    const steps=[["msg","The message"]]; if(L.concept) steps.push(["code","New code for this fight"]); steps.push(["rules","How the fight works"]);
+    // Boss = Modify (notes section 15): practice with the code you have, learn the trick, change your own code, practice again, fight.
+    const BM=(typeof BOSS!=="undefined"&&BOSS[id])||{};
+    const steps=[["msg","The message"],["practice","Practice run"]]; if(L.concept) steps.push(["code","The trick"]); if(BM.mission) steps.push(["change","Change your code"]); steps.push(["rules","How the fight works"]);
     const N=steps.length+1;
     const brief=(at=0)=>{
       const [k]=steps[at]; const extra=L.briefExtra?L.briefExtra():null;
       let body="";
       if(k==="msg"){ logMsg(id+"-brief", "⚠ ALERT · THE DIRECTOR", T(L.brief));
         body=`${L.pre?L.pre():""}${dir(L.brief,{from:"⚠ ALERT · THE DIRECTOR", loc:L.loc, locHtml:L.locHtml})}`; }
-      else if(k==="code") body=L.concept().replace('<div class="ct">NEW IDEA</div>','');
+      else if(k==="code") body=`${typeof RO!=="undefined"?RO:""}${L.concept().replace('<div class="ct">NEW IDEA</div>','')}${BM.mission?`<div class="see"><b class="k">YOUR TURN NEXT</b>On the next page you'll use this to change your own code.</div>`:""}`;
+      else if(k==="practice") body=`<p class="why">${BM.mission?"Try the fight with the code that's on your board right now. It doesn't know the new command yet, so expect misses. That's the point: you'll see what's missing.":"Try the fight with the code that's on your board right now."} It's only practice: nothing counts, and you can't lose.</p>
+          <ol class="do"><li>${AT.web}Link your board to Cygnus Lab. ${connectRow()}</li><li>${AT.web}Start the practice run. ${practiceBox("p1")}</li></ol>`;
+      else if(k==="change") body=`<p class="why">Your turn. ${BM.mission}</p>
+          <ol class="do"><li>${AT.web}Unlink, so Arduino IDE can use the cable. ${unlinkRow()}</li>
+          <li>${AT.ide}Change your code in your sketch. Stuck? Open the hints one at a time.
+            <details class="hintd"><summary>💡 Hint 1: where it goes</summary><div>${BM.hint1}</div></details>
+            <details class="hintd"><summary>💡 Hint 2: the new code</summary><div>${walkHTML(id,BM)}</div></details>
+            <details class="hintd"><summary>🔓 Show me the whole answer</summary><div>It's fine to use it. The new lines are green.${fullCodeHTML(id)}</div></details></li>
+          <li>${AT.ide}Click <b>→ Upload</b> and wait for <b>Done uploading.</b> ${errHelp()}</li>
+          <li>${AT.web}Link your board again. ${connectRow()}</li>
+          <li>${AT.web}Practice run to test your change. ${practiceBox("p2")}</li></ol>
+`;
       else body=`<ol class="vlist">${L.rules.map(r=>`<li><span>${r}</span></li>`).join("")}</ol>${extra&&extra.html?extra.html:""}`;
       const last=at===steps.length-1, gated=last&&extra&&extra.gate&&!S.done[id];
       const nextName=last?"":steps[at+1][1].toLowerCase();
@@ -296,7 +310,22 @@ RENDER.boss2 = {
       const unlock=()=>{ const g=$("#gate"); if(g){ g.outerHTML=`<button class="primary danger" id="enter">Enter the fight →</button>`; $("#enter").onclick=fight; } };
       if(k==="msg"&&extra&&extra.mailWire) extra.mailWire();
       if(k==="rules"&&extra&&extra.wire) extra.wire(unlock);
+      ["p1","p2"].forEach(t=>{ const b=$("#pr"+t); if(b) b.onclick=()=>practice(t); });
+      const pf2=$("#pretendFix2"); if(pf2) pf2.onclick=()=>{ Device.vFast=true; pf2.textContent="Pretend change applied. Run the practice again."; pf2.disabled=true; };
       if($("#enter")) $("#enter").onclick=fight; };
+    const practiceBox=(tag)=>`<div class="practice"><div class="row"><button class="${tag==="p1"?"primary":""}" id="pr${tag}">▶ Practice run: 6 rounds</button><span class="dim" style="font-size:14px">Nothing counts. Run it as often as you like.</span></div><div class="log" id="pl${tag}"><span class="dim">Practice log appears here.</span></div><div id="pr${tag}o"></div></div>`;
+    const practice=async(tag)=>{ const lg=$("#pl"+tag), out=$("#pr"+tag+"o"), btn=$("#pr"+tag); if(!lg) return;
+      if(!Device.connected){ out.innerHTML=`<div class="status bad">Your board isn't linked. Link it in step 1 first.</div>`; return; }
+      btn.disabled=true; lg.innerHTML=""; out.innerHTML=""; let ok=0, n=0; const bad=new Set();
+      for(const R of L.rounds()){ if(n>=6||!$("#pl"+tag)) break;
+        await new Promise(r=>setTimeout(r, R.gap!=null?R.gap:(L.gap!=null?L.gap:320)));
+        if(R.free){ for(const c of R.send) await Device.send(c); continue; }
+        n++; const r=await doRound(R); const sent=esc(R.send.join(" + "));
+        if(r.ok){ ok++; lg.insertAdjacentHTML("beforeend",`<span class="ok">${sent} → ${R.none?"ignored, no crash":esc((R.expect||[]).join(" + "))} ✓</span><br>`); }
+        else { bad.add(R.send[0].split(":")[0]); lg.insertAdjacentHTML("beforeend",`<span class="no">${sent} → ${r.wrong?`got ${esc(r.wrong)}, wanted ${esc((R.expect||[]).join(" + ")||"no answer")}`:`no answer`} ✗</span><br>`); } }
+      if(!$("#pl"+tag)) return; btn.disabled=false;
+      out.innerHTML = ok===n ? `<div class="see"><b class="k">READY</b>${ok} of ${n} right. Your code is ready for the real fight.</div>`
+        : `<div class="see"><b class="k">WHAT HAPPENED</b>${ok} of ${n} right. Trouble with: <code>${[...bad].map(esc).join("</code>, <code>")}</code>. ${tag==="p1"&&BM.mission?"That's expected: your code doesn't know that yet. The next pages show how.":"Check that part of your code, upload, and practice again."}</div>`; };
     const fight=()=>{
       area.innerHTML=`${L.fightTitle?`<h2>${esc(L.fightTitle)}</h2>`:""}${acts([["Upload your code, then link board to Cygnus Lab",connectRow()],[S.done[id]?"Rematch":"Start the fight",`
         <div class="meters"><div class="meter"><label>${esc(L.enemy||"Specimen")}</label><div class="bar" id="stormbar"><i style="width:100%"></i></div></div>

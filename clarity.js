@@ -289,7 +289,7 @@ const CODE_CLUE=["Cookie walks along the green lines on the code page, one paw a
   "Percy taps the code page with one paw. The whole spell is there. Copy all of it again, upload, and cast it again.",
   "Copy ALL of it again! Every line! Then upload! Pets after! SHAW!",
   "um the whole code is on the code page, the green lines are the new ones, copy ALL of it again and upload, that fixes most things, ok bye"];
-const BOSS_CLUE="um the fight code is on step 2 of the briefing, the green lines are the new ones, copy ALL of it again, upload, link, fight again, ok bye";
+const BOSS_CLUE="um go back to Change your code. open the hints one at a time. hint 2 has the new code. upload, practice, fight again, ok bye";
 const fixClues=(id,boss)=>{ const L=LEVELS[id]; if(!L||!L.hints) return;
   L.hints=L.hints.map((h,i)=>Array.isArray(h)||(i===3&&/(Show button|goes with|put it|right after|ok here)/i.test(h)) ? (boss&&i===3?BOSS_CLUE:CODE_CLUE[i]) : h);
   if(boss) L.hints[3]=BOSS_CLUE; };
@@ -317,12 +317,22 @@ const BOSS={
  "7-3":{goal:"Answer every command from the whole week, in three waves. Your code from The Horizon already knows all of them.",
    see:"The ring orbits the dark core. Nothing new: this is the same code as The Horizon."},
 };
-for(const [id,B] of Object.entries(BOSS)){ const L=LEVELS[id]; fixClues(id,true);
+const BOSS_MISSION={
+ "2-4":{mission:"Teach your board to answer temperature readings. When Cygnus Lab sends <code>TEMP:</code> and a number, answer <code>THAW</code> if it's warmer than −200, and <code>HOLD</code> if it isn't.",
+   hint1:"Add a new <code>else if</code> next to your other answers, after the <code>STATUS?</code> one. Start it with <code>else if (msg.startsWith(\"TEMP:\")) {</code>. Inside, turn the text after <code>TEMP:</code> into a number, then use <code>if</code> / <code>else</code>."},
+ "3-4":{mission:"When Cygnus Lab sends <code>LEAK:</code> and an arc number from 1 to 12, color that arc's 4 lights red and answer <code>SEALED:</code> with the same number.",
+   hint1:"Add a new <code>else if</code> for <code>LEAK:</code> next to your other answers. Careful: Cygnus Lab counts arcs from 1, your code counts from 0, so take 1 away. Arc <code>a</code> starts at light <code>a * 4</code>."},
+ "4-4":{mission:"When Cygnus Lab sends <code>PRESSURE:</code> and a number, work out the field level: under 30 is 1, under 60 is 2, under 85 is 3, anything else is 4. Answer <code>LEVEL:</code> and the level, and show it on line 2 of your screen.",
+   hint1:"Add a new <code>else if</code> for <code>PRESSURE:</code>. Read the number like you did for <code>TEMP:</code>. Then check the limits from the smallest up with <code>if</code> / <code>else if</code> / <code>else</code>: the first one that's true wins."},
+ "5-5":{mission:"Set <code>plasmaHeat</code> to 7. Then make <code>FLARE:7</code> light arc 7 white for 300 ms, and <code>FLARE:ALL</code> light all 12. Answer <code>SHIELD:</code> and the same thing straight away: no waiting.",
+   hint1:"You need one timer per arc: an array of 12, each holding the moment its flare ends (<code>millis() + 300</code>). A <code>FLARE</code> command only starts timers. When you draw, paint any arc whose timer is still running white."},
+ "6-4":{mission:"When Cygnus Lab sends <code>GRAVITY:</code> and a number, make the heartbeat faster: <code>pulseTime</code> becomes 900 divided by the number. Answer <code>PULL:</code> and the number. If the number is 0, do nothing at all: dividing by 0 breaks the code.",
+   hint1:"Add a new <code>else if</code> for <code>GRAVITY:</code>. Read the number, then check it's bigger than 0 <b>before</b> you divide."}};
+for(const [id,B] of Object.entries(BOSS)){ const L=LEVELS[id]; fixClues(id,true); Object.assign(B, BOSS_MISSION[id]||{});
   const pre=L.pre; L.pre=()=>`${pre?pre():""}<div class="goalcard"><b class="k">GOAL</b><p class="gl">${B.goal}</p></div>
-    <div class="see"><b class="k">WHAT YOU'LL DO</b><ol><li>Read the message.</li>${B.explain?`<li>${AT.ide}Put the fight code on your board.</li>`:""}<li>Learn how the fight works.</li><li>${AT.web}Fight. Your board answers by itself. Watch the fight log.</li></ol></div>`;
-  if(B.explain){ const cpt=L.concept; L.concept=()=>`${cpt?cpt():""}<h3 style="margin-top:18px">The fight code</h3>${codeSection(id,B)}`;
-    L.loseLearn=()=>`<div class="see"><b class="k">TO FIX IT</b><ol><li>${AT.web}Press <b>Read the rules again</b>, then <b>← Back</b> to the fight code.</li><li>${AT.ide}Copy all of it again, paste it over your sketch, and upload.</li><li>${AT.web}Link, and fight again.</li></ol></div>`; }
-  else L.loseLearn=()=>`${L.loseLearn0||""}<div class="see"><b class="k">TO FIX IT</b>Find the command in the fight log that went wrong. Your code from The Horizon answers every one of them. Put it on your board again:</div>${fullCodeHTML(id)}${uploadSteps(id,B.see)}`; }
+    <div class="see"><b class="k">WHAT YOU'LL DO</b><ol><li>${AT.web}Practice run with the code you have. Nothing counts.</li>${B.mission?`<li>Learn the trick for this fight.</li><li>${AT.ide}Change your own code. Hints if you get stuck.</li><li>${AT.web}Practice again, then fight.</li>`:`<li>${AT.web}Fight. Your board answers by itself.</li>`}</ol></div>`;
+  if(B.mission) L.loseLearn=()=>`<div class="see"><b class="k">TO FIX IT</b><ol><li>${AT.web}Press <b>Read the rules again</b>, then <b>← Back</b> to "Change your code".</li><li>${AT.ide}Use the hints to fix the part that went wrong, and upload.</li><li>${AT.web}Practice, then fight again. Nothing is lost.</li></ol></div>`;
+  else L.loseLearn=()=>`${L.loseLearn0||""}<div class="see"><b class="k">TO FIX IT</b>Find the command in the fight log that went wrong. Your code from The Horizon answers every one of them. Put it on your board again:</div>${uploadSteps(id,B.see)}`; }
 
 // ---------- stretches: the same shape, with their own full code ----------
 const STRETCH={
