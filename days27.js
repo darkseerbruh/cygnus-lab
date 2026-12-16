@@ -1676,7 +1676,7 @@ Object.assign(LEVELS["5-5"],{concept:()=>concept(CONCEPTS.timers)});
 Object.assign(LEVELS["6-4"],{concept:()=>concept(CONCEPTS.changing)});
 
 // =========================================================
-//  STOPPING POINTS: shift changes, welcome back, snack time
+//  STOPPING POINTS: break screen, welcome back, snack time
 // =========================================================
 const SHIFT_BEFORE=new Set(["1-3","1-5","2-3","2-4","3-4","4-3","4-4","5-3","5-5","6-2","6-4","7-3"]);
 { const orig=continueButtons;
@@ -1686,12 +1686,12 @@ const SHIFT_BEFORE=new Set(["1-3","1-5","2-3","2-4","3-4","4-3","4-4","5-3","5-5
 function showShift(next){
   clearView(); const L=LEVELS[next];
   $("#view").innerHTML=`<div class="panel daydone" id="shiftPanel">
-    ${dir(`Good place for a shift change. The lab will hold.\n\nNext up: ${L.title}.`)}
-    <div class="row" style="justify-content:center"><button id="shEnd">End shift</button><button class="primary" id="shGo">Keep going →</button></div></div>`;
+    ${dir(`Good place for a break. Your progress is saved.\n\nNext up: ${L.title}.`)}
+    <div class="row" style="justify-content:center"><button id="shEnd">Stop for now</button><button class="primary" id="shGo">Keep going →</button></div></div>`;
   $("#shGo").onclick=()=>showLevel(next);
   $("#shEnd").onclick=()=>{ clearView(); $("#view").innerHTML=`<div class="panel daydone">
-    <h1 class="bigalert">Shift over</h1>${bench()}
-    <p style="text-align:center">The crew settles on the bench. Next shift starts at <b>${esc(L.title)}</b>.</p>
+    <h1 class="bigalert">See you next time</h1>${bench()}
+    <p style="text-align:center">The crew settles on the bench. Next time, you start at <b>${esc(L.title)}</b>.</p>
     <p class="dim" style="text-align:center">Saving today's sketch in the Lab Notebook means it'll be waiting next time, on any computer.</p>
     <div class="row" style="justify-content:center"><button class="primary" id="shNb">📓 Lab Notebook</button><button id="shMap">Back to lab map</button></div></div>`;
     $("#shNb").onclick=()=>openNotebook(next); $("#shMap").onclick=showMap; toast("✓ Progress saved",""); window.scrollTo(0,0); };
@@ -1704,7 +1704,7 @@ function welcomeBack(){
   if(welcomed) return; welcomed=true;
   if(!S.last || !LEVELS[S.last.id] || Date.now()-S.last.t < 20*60*1000) return;
   $("#view").insertAdjacentHTML("afterbegin",`<div class="panel" id="wBack" style="border-color:var(--warn);padding:12px 16px">
-    <b>Welcome back, ${esc(PLAYER)}.</b> Last shift: Day ${S.last.id.split("-")[0]}, ${esc(LEVELS[S.last.id].title)}.
+    <b>Welcome back, ${esc(PLAYER)}.</b> Last time you finished Day ${S.last.id.split("-")[0]} · ${esc(LEVELS[S.last.id].title)}. Pick up where you left off with the big button.
     <div class="row" style="margin-top:6px"><button class="small" id="wbNb">📓 Open the Lab Notebook</button><button class="small" id="wbX">Got it</button></div></div>`);
   $("#wbNb").onclick=()=>openNotebook(S.last.id); $("#wbX").onclick=()=>$("#wBack").remove();
 }

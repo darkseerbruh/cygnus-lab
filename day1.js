@@ -290,20 +290,19 @@ RENDER.handshake.wire=(id)=>{
         <div class="see"><b class="k">WHAT YOU SHOULD SEE</b>TX blinks four times as fast, and your new words scroll past four times a second.</div>
         <p><b>Why it never stops:</b> <code>setup()</code> runs once, when the board turns on. <code>loop()</code> runs over and over, forever: send a line, wait, send a line, wait.</p>`},
     {title:"See your message in Cygnus Lab", nextLabel:"Waiting…", ready:()=>false,
-      html:()=>`<p class="why">Your board is sending your words to Arduino IDE. Now send them to Cygnus Lab instead, the same way you practiced in setup.</p>
-        ${switchArt()}
-        <ol class="do"><li>${AT.ide}Close the Serial Monitor: click the <b>✕</b> on its tab, at the bottom of Arduino IDE. That frees the cable.</li>
-        <li>Switch back to Chrome, to this Cygnus Lab tab.</li>
-        <li>${AT.web}Click <b>Link board to Cygnus Lab</b>.${S.choices.linkedOnce?"":` ${pickTip()}`}</li></ol>
+      html:()=>`<p class="why">Your board's messages have been going to Arduino IDE. Now you'll link your board to a second place: Cygnus Lab.</p>
+        ${twoPlacesArt({done:"ide", now:"lab", msg:"BEEP BOOP"})}
+        <ol class="do"><li>${AT.ide}Close the Serial Monitor: click the <b>✕</b> on its tab, at the bottom of Arduino IDE. That frees the cable for Cygnus Lab.${monitorTabArt()}</li>
+        <li>${AT.web}On this page, click <b>Link board to Cygnus Lab</b>.${S.choices.linkedOnce?"":` ${pickTip()}`}</li></ol>
         ${connectRow()}
-        <div class="status" id="hs">Nothing from your board yet.</div>
-        <div class="see"><b class="k">WHAT YOU SHOULD SEE</b><code>BEEP BOOP</code>, or whatever words you wrote, shows up in the box above. They're the same messages you saw in the Serial Monitor, now arriving in Cygnus Lab.</div>`},
+        <div class="see"><b class="k">WHAT YOU SHOULD SEE</b><code>BEEP BOOP</code>, or whatever words you wrote, appears in the box below a second after you link.</div>
+        <div class="msgin" id="hs"><span class="lbl">Messages from your board</span><span class="body">Nothing yet.</span></div>`},
   ];
   stepper($("#stp"), pages, ()=>{});
   let got=false, quietFor=0;
   const off=Device.onLine(line=>{
     const hs=$("#hs"), t=line.trim(); if(got || !hs || !t) return;
-    got=true; hs.className="status good"; hs.textContent=`RECEIVED: ${t}\nCygnus Lab and your board are linked.`; $("#stp .dock")?.remove(); markDone(id,"First contact made."); award("hello"); sfx("win");
+    got=true; hs.classList.add("got"); hs.querySelector(".body").textContent=t; $("#stp .dock")?.remove(); markDone(id,"First contact made.",{art:exchangeArt([["board",t]]), line:`Your board's message <b>${esc(t)}</b> arrived in Cygnus Lab.`}); award("hello"); sfx("win");
   });
   const quietCheck=setInterval(()=>{ if(got) return clearInterval(quietCheck);
     if(Device.connected && $("#hs")){ quietFor+=1; if(quietFor>=20){ openHints(id); clearInterval(quietCheck); } } },1000);
@@ -468,7 +467,7 @@ Device.connect=async function(all){
 document.head.insertAdjacentHTML("beforeend",`<style>#syncPill{display:none!important}.menu-mhead-off .mhead,#menuPop .mhead{display:none}
 #hdrRP{color:#ffdc42;font-weight:800;display:inline-block}#hdrRP.bump{animation:bump .6s}
 .maphead .labst{font:700 12px/1 ui-monospace,Menlo,monospace;letter-spacing:.08em;color:#c9b8ff;margin:2px 0 0}.maphead .labst b{color:#5ef1ff}</style>`);
-{ const ar=addRP; addRP=function(n){ ar(n); renderHeader(); const h=$("#hdrRP"); if(h){ h.classList.remove("bump"); void h.offsetWidth; h.classList.add("bump"); } }; }
+{ const ar=addRP; addRP=function(n){ ar(n); renderHeader(); const h=$("#rpChip"); if(h){ h.classList.remove("bump"); void h.offsetWidth; h.classList.add("bump"); } }; }
 { const am=afterMap; afterMap=function(){ am(); const h=document.querySelector(".maphead h1"); if(h && !document.querySelector(".maphead .labst")) h.insertAdjacentHTML("afterend",`<p class="labst">LAB STATUS: <b>${esc(labStatus().toUpperCase())}</b></p>`); }; }
 // status strip v3 (one line): CYGNUS LAB · [progress: Day · levels · RP, which briefly says "✓ Progress saved" after each save] · board light · Menu
 {
@@ -482,7 +481,161 @@ document.head.insertAdjacentHTML("beforeend",`<style>#syncPill{display:none!impo
 let SAVE_FLASH=0, SAVE_OFF=false;
 { const rh=renderHeader; renderHeader=function(){ rh(); const l=$("#todayLbl"); if(!l) return;
     if(Date.now()<SAVE_FLASH) l.innerHTML= SAVE_OFF?`<span class="svd warn">✓ Progress saved on this laptop</span>`:`<span class="svd">✓ Progress saved</span>`;
-    else l.innerHTML=`${esc(l.textContent.replace(/ levels done$/," levels done"))} · <b id="hdrRP">${S.xp||0} RP</b>${SAVE_OFF?` <span class="svd warn" title="No internet right now. Your progress is saved on this laptop and goes online next time it saves.">⚠</span>`:""}`;
+    else l.innerHTML=`${esc(l.textContent)}${SAVE_OFF?` <span class="svd warn" title="No internet right now. Your progress is saved on this laptop and goes online next time it saves.">⚠</span>`:""}`;
   }; }
 { const sv=save; save=function(){ sv(); SAVE_FLASH=Date.now()+1400; try{renderHeader();}catch(e){} clearTimeout(save._t); save._t=setTimeout(()=>{ try{renderHeader();}catch(e){} },1450); }; }
 { const cs=Cloud.set.bind(Cloud); Cloud.set=function(st){ cs(st); SAVE_OFF = st==="off"; try{renderHeader();}catch(e){} }; }
+
+// =========================================================
+// Dec 16 round 3 (playtest notes): two-places picture, one success card, 1-4 rewrite, RP chip, crew clue closes per page
+// =========================================================
+function twoPlacesArt(o){ // board on the left; Arduino IDE top right (1); Cygnus Lab bottom right (2)
+  const g="#6d6690", hot="#b2f16a";
+  const box=(y,n,name,sub,state)=>{ const done=state==="done", now=state==="now";
+    return `<rect x="200" y="${y}" width="148" height="52" rx="8" fill="${now?"#141a3a":"#1a1d2b"}" stroke="${now?hot:"#444"}" stroke-width="${now?2.5:1}"/>
+    <circle cx="218" cy="${y+26}" r="11" fill="${done?g:"#ff5fd2"}"/><text x="218" y="${y+30}" text-anchor="middle" font-size="12" font-weight="800" fill="#0a0320">${n}</text>
+    <text x="236" y="${y+23}" font-size="11" font-weight="700" fill="${done?"#9a93b8":now?"#ff7ad9":"#fff"}">${name}</text>
+    <text x="236" y="${y+38}" font-size="8.5" fill="${done?g:hot}">${sub}</text>
+    ${done?`<text x="336" y="${y+31}" text-anchor="end" font-size="15" fill="${g}">✓</text>`:""}`; };
+  const ideDone=o.done==="ide";
+  return `<svg viewBox="0 0 360 150" class="pic" role="img" aria-label="Your board links to two places: 1, Arduino IDE (done) and 2, Cygnus Lab (now)">
+  <rect width="360" height="150" fill="#070a18"/>
+  <rect x="12" y="50" width="92" height="50" rx="7" fill="#0f6e93"/><text x="58" y="72" text-anchor="middle" font-size="11" fill="#fff" font-weight="700">Your board</text><text x="58" y="87" text-anchor="middle" font-size="8.5" fill="#cfe">Arduino Uno</text>
+  <path d="M104 68 C 150 60, 160 38, 198 36" stroke="${ideDone?g:hot}" stroke-width="2.5" fill="none" ${ideDone?'stroke-dasharray="4 4"':""} marker-end="url(#tpa${ideDone?"g":"h"})"/>
+  <path d="M104 82 C 150 90, 160 112, 198 114" stroke="${ideDone?hot:g}" stroke-width="${ideDone?3:2.5}" fill="none" marker-end="url(#tpa${ideDone?"h":"g"})"/>
+  ${o.msg?`<text x="150" y="${ideDone?128:30}" text-anchor="middle" font-size="8.5" fill="${hot}">${esc(o.msg)}</text>`:""}
+  <defs><marker id="tpag" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0 L10 5 L0 10z" fill="${g}"/></marker><marker id="tpah" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0 L10 5 L0 10z" fill="${hot}"/></marker></defs>
+  ${box(10,1,"Arduino IDE",ideDone?"done: you saw your messages":"now",ideDone?"done":"now")}
+  ${box(88,2,"Cygnus Lab",ideDone?"now: link it here":"next",ideDone?"now":"next")}</svg>`; }
+function monitorTabArt(){ return `<svg viewBox="0 0 260 54" class="pic mini" role="img" aria-label="The Serial Monitor tab at the bottom of Arduino IDE, with its close button circled">
+  <rect width="260" height="54" rx="6" fill="#17191e"/><rect x="0" y="0" width="260" height="20" rx="6" fill="#22252c"/>
+  <text x="10" y="14" font-size="9" fill="#999">Output</text><rect x="52" y="2" width="104" height="18" rx="3" fill="#17191e"/><text x="60" y="14" font-size="9" fill="#fff" font-weight="700">Serial Monitor</text><text x="138" y="14.5" font-size="11" fill="#fff">✕</text>
+  <circle cx="141.5" cy="10.5" r="8.5" fill="none" stroke="#ff5fd2" stroke-width="2.5"/><text x="156" y="14" font-size="9" fill="#ff7ad9" font-weight="700"> ← click this ✕</text>
+  <text x="10" y="35" font-size="8.5" fill="#bbb">BEEP BOOP</text><text x="10" y="47" font-size="8.5" fill="#bbb">BEEP BOOP</text></svg>`; }
+// a picture of messages travelling: rows of [from, text]; from = "lab" (Cygnus Lab -> board) or "board" (board -> Cygnus Lab)
+function exchangeArt(rows){ const h=26+rows.length*30;
+  return `<svg viewBox="0 0 360 ${h}" class="pic" role="img" aria-label="Messages between Cygnus Lab and your board">
+  <rect width="360" height="${h}" fill="#0b1a10"/>
+  <text x="50" y="16" text-anchor="middle" font-size="9" fill="#cfe" font-weight="700">Your board</text><text x="300" y="16" text-anchor="middle" font-size="9" fill="#ff7ad9" font-weight="700">Cygnus Lab</text>
+  ${rows.map(([f,t],i)=>{ const y=38+i*30, toLab=f==="board";
+    return `<path d="M${toLab?92:268} ${y} H${toLab?262:98}" stroke="#b2f16a" stroke-width="2.5" marker-end="url(#exa)"/>
+    <rect x="130" y="${y-19}" width="100" height="15" rx="4" fill="#0b1a10"/><text x="180" y="${y-8}" text-anchor="middle" font-size="10" font-family="ui-monospace,Menlo,monospace" fill="#fff" font-weight="700">${esc(t)}</text>`; }).join("")}
+  <defs><marker id="exa" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0 L10 5 L0 10z" fill="#b2f16a"/></marker></defs></svg>`; }
+document.head.insertAdjacentHTML("beforeend",`<style>
+.pic.mini{max-width:300px;display:block;margin:8px 0 2px}
+.msgin{border:1px solid #ffffff22;border-radius:10px;padding:10px 12px;margin:12px 0;background:#0a0d1f;font-family:ui-monospace,Menlo,monospace}
+.msgin .lbl{display:block;font-size:11px;letter-spacing:.08em;color:#9a93b8;text-transform:uppercase;margin-bottom:4px}
+.msgin .body{color:#9a93b8}.msgin.got{border-color:#ffffff55}.msgin.got .body{color:#fff;font-weight:700;font-size:17px}
+.wincard{border:2px solid #b2f16a;border-radius:14px;padding:16px;margin:16px 0;background:linear-gradient(180deg,#14301a,#0b1a10)}
+.wincard .wtop{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.wincard h3{margin:0;font-size:22px;color:#b2f16a;letter-spacing:.02em}.wincard .rp{color:#ffdc42;font-weight:800;font-size:18px;white-space:nowrap}
+.wincard p{margin:8px 0}
+body.lvwon #stp .see, body.lvwon #stp .dock{display:none!important}
+</style>`);
+// one success card: what happened, the RP, one button to the next level
+markDone=function(id,msg,o={}){
+  completeLevel(id);
+  const L=LEVELS[id], {day,next}=nextOf(id), nl=next&&LEVELS[next];
+  document.body.classList.add("lvwon");
+  $("#lvDone").innerHTML=`<div class="wincard" role="status"><div class="wtop"><h3>✓ Level complete</h3>${L.xp?`<span class="rp">+${L.xp} RP</span>`:""}</div>
+    ${o.art||""}<p>${o.line||esc(msg||"Level clear!")}</p></div>
+    <div class="row"><button id="mapBtn2">Back to lab map</button><button class="primary" id="contBtn">${nl?`Next: ${esc(next)} · ${esc(nl.title)} →`:"Finish the day →"}</button></div>`;
+  $("#contBtn").onclick=()=> next ? showLevel(next) : showDayComplete(day.id);
+  $("#mapBtn2").onclick=showMap;
+  setTimeout(()=>$("#lvDone .wincard")?.scrollIntoView({behavior:"smooth",block:"center"}),150);
+};
+{ const sl=showLevel; showLevel=function(id){ document.body.classList.remove("lvwon"); return sl(id); }; }
+{ const sm=showMap; showMap=function(){ document.body.classList.remove("lvwon"); return sm(); }; }
+
+// ---------- 1-4 Echo Protocol, rebuilt: why + picture, the code with every new line explained, then test ----------
+const CODE_ECHO_START=`// CYGNUS LAB — say hello AND answer pings
+
+void setup() {
+  Serial.begin(115200);  // talk over USB at 115200 baud
+}
+
+void loop() {
+  Serial.println("LAB:HELLO");  // say hello
+  delay(1000);                  // wait one second
+
+  // NEW: answer messages from Cygnus Lab
+  // Is a message waiting?
+  if (Serial.available() > 0) {
+    // Read it into a box called msg
+    String msg = Serial.readStringUntil('\\n');
+    // Cut off invisible extras at the end
+    msg.trim();
+    // Is it a PING? Then answer PONG + the number
+    if (msg.startsWith("PING")) {
+      Serial.println("PONG" + msg.substring(4));
+    }
+  }
+}`;
+RENDER.echo={ html:()=>`<div id="stp"></div>`,
+  wire:(id)=>{
+    const pages=[
+      {title:"Teach your board to answer", nextLabel:"Show me the code →",
+        html:()=>`<p class="why">Right now your board only sends. It never reads a message while it runs. It sends <code>BEEP BOOP</code> over and over, no matter what. In this level, Cygnus Lab sends your board a message, and your board answers it.</p>
+          ${exchangeArt([["lab","PING 4821"],["board","PONG 4821"]])}
+          <p>It works like ping-pong. Cygnus Lab sends <code>PING</code> and a number. Your board sends back <code>PONG</code> and the <b>same</b> number. The number is different every time, so your board can only get it right by reading the message.</p>
+          <p>(Uploading code is different. When you upload, Arduino IDE replaces your board's whole program. Here, your board reads a message while its program is running.)</p>
+          <div class="see"><b class="k">WHAT YOU'LL DO</b>1. Put new code on your board. 2. Send it a ping from Cygnus Lab. 3. Watch it answer.</div>`},
+      {title:"Put the answering code on your board",
+        html:()=>`<p class="why">This is your First Contact code with new lines at the bottom (under <b>NEW</b>). They make your board check for a message, read it, and answer it.</p>
+          ${codeBlock(CODE_ECHO_START)}
+          <h3>What the new lines do</h3>
+          <ul class="three">
+          <li><code>Serial.available() &gt; 0</code> asks: has a message arrived? Messages wait in a little inbox on your board until your code reads them.</li>
+          <li><code>String msg = Serial.readStringUntil('\\n');</code> reads the message up to the end of the line and keeps it in a box called <code>msg</code>. A <span class="term">String</span> is a piece of text.</li>
+          <li><code>msg.trim();</code> cuts invisible extra characters off the end, so the words compare cleanly.</li>
+          <li><code>msg.startsWith("PING")</code> checks the first 4 letters. Only answer PINGs.</li>
+          <li><code>msg.substring(4)</code> means "everything after the first 4 letters". For <code>PING 4821</code> that's <code> 4821</code>, with the space. So the board sends <code>PONG 4821</code>.</li></ul>
+          <ol class="do"><li>${AT.web}Click <b>Unlink</b>, so Arduino IDE can use the cable.</li>
+          <li>${AT.ide}Select all the code in your sketch and delete it. Click <b>Copy</b> above and paste.</li>
+          <li>${AT.ide}Click <b>→ Upload</b> and wait for <b>Done uploading.</b></li></ol>
+          ${connectRow()}
+          <div class="see"><b class="k">WHAT YOU SHOULD SEE</b><b>Done uploading.</b> in Arduino IDE, and TX blinking once a second again. Want your own words back instead of LAB:HELLO? Change them like last time.</div>`},
+      {title:"Send your board a ping", nextLabel:"Waiting…", ready:()=>false,
+        html:()=>`<p class="why">Your board is running the new code. Now Cygnus Lab sends it a ping and waits for the answer.</p>
+          <ol class="do"><li>${AT.web}Click <b>Link board to Cygnus Lab</b>.</li>
+          <li>${AT.web}Click <b>Send a ping</b>.</li></ol>
+          ${connectRow()}
+          <div class="row"><button id="pingBtn" class="primary">📡 Send a ping</button></div>
+          <div class="msgin" id="es"><span class="lbl">Ping and answer</span><span class="body">Nothing sent yet.</span></div>
+          <div class="see"><b class="k">WHAT YOU SHOULD SEE</b>Within a second: your board's answer, <code>PONG</code> with the same number Cygnus Lab sent.</div>`,
+        wire:()=>{ $("#pingBtn").onclick=sendPing; }},
+    ];
+    let wait=null;
+    const show=(cls,txt)=>{ const es=$("#es"); if(!es) return; es.className="msgin "+cls; es.querySelector(".body").textContent=txt; };
+    const off=Device.onLine(line=>{
+      if(!wait || !$("#es")) return;
+      const t=line.trim();
+      if(t===`PONG ${wait.n}`){ clearTimeout(wait.to); const ms=Math.round(performance.now()-wait.t), n=wait.n; wait=null;
+        show("got",`Sent:     PING ${n}\nAnswered: ${t}   (${ms} ms)`); $("#stp .dock")?.remove(); $("#pingBtn")?.classList.remove("primary");
+        markDone(id,"Echo protocol online.",{art:exchangeArt([["lab",`PING ${n}`],["board",t]]), line:`Cygnus Lab sent <b>PING ${n}</b> and your board read it and answered <b>${esc(t)}</b>. Messages now go both ways.`}); award("echo"); sfx("win"); }
+      else if(t.startsWith("PONG")) show("warn",`Sent:     PING ${wait.n}\nAnswered: ${t}\nAlmost! The number has to match exactly, with one space after PONG.`);
+    });
+    cleanup.push(off, ()=>wait&&clearTimeout(wait.to));
+    const sendPing=async()=>{
+      if(!Device.connected) return show("",'First click "Link board to Cygnus Lab" above.');
+      const n=String(1000+Math.floor(Math.random()*9000));
+      if(wait) clearTimeout(wait.to);
+      wait={n,t:performance.now()}; show("",`Sent:     PING ${n}\nWaiting for your board's answer…`);
+      wait.to=setTimeout(()=>{ if(!wait) return; wait=null; show("warn",`Sent:     PING ${n}\nNo answer after 2.5 seconds.\nDid the upload finish? Is the new code on your board? Ask the crew if you're stuck.`); },2500);
+      await Device.send(`PING ${n}`);
+    };
+    stepper($("#stp"), pages, ()=>{});
+  }};
+document.head.insertAdjacentHTML("beforeend",`<style>.msgin .body{white-space:pre-wrap}.msgin.warn{border-color:#ffb347}.msgin.warn .body{color:#ffb347}</style>`);
+
+// ---------- crew clue: closes when you move to another page (the button stays) ----------
+{ let lastT=null; new MutationObserver(()=>{ const h=document.querySelector("#stp h2"); const t=h&&h.textContent; if(t && t!==lastT){ if(lastT!==null){ const hb=$("#hintBox"); if(hb && hb.innerHTML.trim()){ hb.innerHTML=""; const b=$("#hintBtn"); if(b && !b.disabled){ const orig=b.onclick; b.textContent="🐾 See the crew's clues"; b.onclick=()=>{ b.onclick=orig; if(CUR) S.hints[CUR]=Math.max(0,(S.hints[CUR]||0)-1); orig(); }; } else if(b){ b.disabled=false; b.textContent="🐾 See the crew's clues"; b.onclick=()=>{ b.disabled=true; showLevelHintsAgain(); }; } } } lastT=t; } }).observe(document.body,{childList:true,subtree:true}); }
+function showLevelHintsAgain(){ // every clue was already asked for: show them all again
+  const id=CUR, L=LEVELS[id], box=$("#hintBox"), b=$("#hintBtn"); if(!L||!L.hints||!box) return;
+  box.innerHTML=L.hints.map((h,i)=>{ const k=HINT_ORDER[i], c=CREW[k]; const [txt,code]=Array.isArray(h)?h:[h,null]; return `<div class="hint">${catSVG(k,52)}<div><b>${c.name} <span class="role" style="margin-left:6px">${c.role}</span></b>${esc(txt)}${code?codeBlock(code):""}</div></div>`; }).join("");
+  if(b){ b.disabled=true; b.textContent="The crew has nothing left to say"; } }
+
+// RP gets its own chip, apart from the levels bar, so the bar can't be read as "RP so far" (user, Dec 16)
+{ const dp=$("#devPill"); if(dp && !$("#rpChip")) dp.insertAdjacentHTML("beforebegin",`<span id="rpChip" class="pill" title="Research Points: everything you've earned so far, all days together"></span>`);
+  document.head.insertAdjacentHTML("beforeend",`<style>#rpChip{color:#ffdc42;font-weight:800;border-color:#ffdc4255;white-space:nowrap}#rpChip.bump{animation:bump .6s}@media (max-width:720px){#rpChip{font-size:12px;padding:4px 9px}}</style>`);
+  const rh=renderHeader; renderHeader=function(){ rh(); const c=$("#rpChip"); if(c) c.textContent=`⭐ ${S.xp||0} RP`; }; }
