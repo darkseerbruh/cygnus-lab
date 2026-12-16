@@ -232,7 +232,7 @@ RENDER.station.wire=(id)=>{
         <p>Your board's USB cable can link to one app at a time. Arduino IDE needs it to upload code. Cygnus Lab needs it to talk to your board. So you'll switch it back and forth, and it's quick.</p>
         <p>From now on, every step starts with a tag that says where it happens: ${AT.ide} ${AT.web} ${AT.board}</p>
         <ol class="do"><li>${AT.web}Click <b>Link board to Cygnus Lab</b> below. ${pickTip()}</li>
-        <li>${AT.web}Look at the light at the top of Cygnus Lab. It turns green: <b>Board linked to Cygnus Lab</b>.</li>
+        <li>${AT.web}Look at the light at the top of Cygnus Lab. It turns green: <b>Board linked</b>.</li>
         <li>${AT.web}Now click <b>Unlink</b>. You'll do this before every upload, so Arduino IDE can use the cable.</li></ol>
         ${connectRow()}
         <div class="see"><b class="k">WHAT YOU SHOULD SEE</b>The light turns green when you link, and back to red when you unlink. That's the whole routine: <b>unlink, upload, link</b>.</div>`,
@@ -340,10 +340,10 @@ connectRow=function(){
 // ---------- board light: four states. Chrome only reports plug/unplug for a board Cygnus Lab was given once. ----------
 const BOARD={known:false, plugged:false, busy:false};
 function boardState(){
-  if(Device.connected) return Device.virtual?["linked","Linked to simulator"]:["linked","Board linked to Cygnus Lab"];
-  if(BOARD.busy && (BOARD.plugged||!BOARD.known)) return ["busy","Cable busy · close Serial Monitor"];
-  if(!BOARD.known) return ["plugged","Not linked to Cygnus Lab"];
-  return BOARD.plugged ? ["plugged","Plugged in · not linked to Cygnus Lab"] : ["unplugged","Board unplugged"];
+  if(Device.connected) return Device.virtual?["linked","Simulator linked"]:["linked","Board linked"];
+  if(BOARD.busy && (BOARD.plugged||!BOARD.known)) return ["busy","Cable busy"];
+  if(!BOARD.known) return ["plugged","Board not linked"];
+  return BOARD.plugged ? ["plugged","Board not linked"] : ["unplugged","Board unplugged"];
 }
 async function boardScan(){ if(!navigator.serial) return; try{ const ps=await navigator.serial.getPorts(); BOARD.known = BOARD.known || ps.length>0; BOARD.plugged = ps.length>0; if(!BOARD.plugged) BOARD.busy=false; }catch(e){} renderHeader(); }
 if(navigator.serial){ navigator.serial.addEventListener("connect",boardScan); navigator.serial.addEventListener("disconnect",()=>setTimeout(boardScan,50)); setTimeout(boardScan,0); }
@@ -359,9 +359,6 @@ document.head.insertAdjacentHTML("beforeend",`<style>
 { const st=stepper; stepper=function(el, pages, finish, startAt=0, onPage){
     if(el.id==="stp" && CUR && !S.done[CUR] && !startAt && S.stepAt && S.stepAt[CUR]) startAt=Math.min(S.stepAt[CUR],pages.length-1);
     return st(el, pages, finish, startAt, (i)=>{ onPage && onPage(i); if(el.id==="stp" && CUR && !S.done[CUR]){ S.stepAt=S.stepAt||{}; if(S.stepAt[CUR]!==i){ S.stepAt[CUR]=i; save(); } } }); }; }
-{ const sv=save; let t; save=function(){ sv(); const p=$("#savedPill"); if(!p) return; p.classList.add("on"); clearTimeout(t); t=setTimeout(()=>p.classList.remove("on"),1600); };
-  const hp=document.getElementById("devPill"); if(hp) hp.insertAdjacentHTML("beforebegin",`<span id="savedPill" class="pill saved" title="Your progress saves after every step">✓ Saved</span>`);
-  document.head.insertAdjacentHTML("beforeend",`<style>#savedPill{opacity:.45;transition:opacity .4s,color .4s,border-color .4s}#savedPill.on{opacity:1;color:#b2f16a;border-color:#b2f16a}</style>`); }
 
 // ---------- no more "good place to stop" page: Continue goes straight on ----------
 showShift=function(next){ showLevel(next); };
@@ -470,19 +467,22 @@ Device.connect=async function(all){
 // ---------- Dec 16: one status strip. Progress line carries RP; one save light; lab status lives on the map ----------
 document.head.insertAdjacentHTML("beforeend",`<style>#syncPill{display:none!important}.menu-mhead-off .mhead,#menuPop .mhead{display:none}
 #hdrRP{color:#ffdc42;font-weight:800;display:inline-block}#hdrRP.bump{animation:bump .6s}
-#savedPill.warn{opacity:1;color:#ffb347;border-color:#ffb347}
 .maphead .labst{font:700 12px/1 ui-monospace,Menlo,monospace;letter-spacing:.08em;color:#c9b8ff;margin:2px 0 0}.maphead .labst b{color:#5ef1ff}</style>`);
-{ const rh=renderHeader; renderHeader=function(){ rh(); const l=$("#todayLbl"); if(l) l.innerHTML=`${esc(l.textContent)} · <b id="hdrRP">${S.xp||0} RP</b>`; }; }
 { const ar=addRP; addRP=function(n){ ar(n); renderHeader(); const h=$("#hdrRP"); if(h){ h.classList.remove("bump"); void h.offsetWidth; h.classList.add("bump"); } }; }
-// the save light: green pulse on every save; orange if the station code can't reach the network (still saved on this laptop)
-{ const cs=Cloud.set.bind(Cloud); Cloud.set=function(st){ cs(st); const p=$("#savedPill"); if(!p) return;
-    if(st==="off"){ p.classList.add("warn"); p.textContent="⚠ Saved on this laptop"; p.title="Can't reach the network right now. Your progress is safe on this laptop and uploads next time it saves."; }
-    else { p.classList.remove("warn"); p.textContent="✓ Saved"; p.title= this.code?"Your progress saves after every step, under your station code.":"Your progress saves after every step."; } }; }
 { const am=afterMap; afterMap=function(){ am(); const h=document.querySelector(".maphead h1"); if(h && !document.querySelector(".maphead .labst")) h.insertAdjacentHTML("afterend",`<p class="labst">LAB STATUS: <b>${esc(labStatus().toUpperCase())}</b></p>`); }; }
-// status strip v2: row 1 = name, progress (day, levels, RP), menu. Row 2 = the two live lights: board link (left), save (right). Same on every page.
-{ const hd=document.querySelector("header"), dp=$("#devPill"), sp=$("#savedPill");
-  if(hd && dp && sp){ const row=document.createElement("div"); row.className="hstatus"; row.append(dp, sp); hd.append(row); }
-  document.head.insertAdjacentHTML("beforeend",`<style>header{flex-wrap:wrap}
+// status strip v3 (one line): CYGNUS LAB · [progress: Day · levels · RP, which briefly says "✓ Progress saved" after each save] · board light · Menu
+{
+  document.head.insertAdjacentHTML("beforeend",`<style>
   body.inlevel header .xpwrap{display:block!important} body:not(.inlevel) #devPill{display:inline-flex!important}
-  .hstatus{flex-basis:100%;display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:6px;padding-top:6px;border-top:1px solid #ffffff14}
-  .hstatus .pill{font-size:12.5px;padding:4px 10px}</style>`); }
+  header .hbtns{flex-wrap:nowrap}#devPill{white-space:nowrap}
+  .xplabel{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .xplabel .svd{color:#b2f16a;font-weight:700}.xplabel .svd.warn{color:#ffb347}
+  @media (max-width:720px){header .brand{font-size:15px}header .brand small{display:none}#devPill{font-size:12px;padding:4px 9px}}</style>`); }
+// what the label says
+let SAVE_FLASH=0, SAVE_OFF=false;
+{ const rh=renderHeader; renderHeader=function(){ rh(); const l=$("#todayLbl"); if(!l) return;
+    if(Date.now()<SAVE_FLASH) l.innerHTML= SAVE_OFF?`<span class="svd warn">✓ Progress saved on this laptop</span>`:`<span class="svd">✓ Progress saved</span>`;
+    else l.innerHTML=`${esc(l.textContent.replace(/ levels done$/," levels done"))} · <b id="hdrRP">${S.xp||0} RP</b>${SAVE_OFF?` <span class="svd warn" title="No internet right now. Your progress is saved on this laptop and goes online next time it saves.">⚠</span>`:""}`;
+  }; }
+{ const sv=save; save=function(){ sv(); SAVE_FLASH=Date.now()+1400; try{renderHeader();}catch(e){} clearTimeout(save._t); save._t=setTimeout(()=>{ try{renderHeader();}catch(e){} },1450); }; }
+{ const cs=Cloud.set.bind(Cloud); Cloud.set=function(st){ cs(st); SAVE_OFF = st==="off"; try{renderHeader();}catch(e){} }; }

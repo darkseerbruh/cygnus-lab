@@ -427,7 +427,7 @@ body:not(.inlevel) #devPill{display:none}
       <div class="xpbar"><i id="xpFill" style="width:0"></i></div>
     </div>
     <div class="hbtns">
-      <span id="devPill" class="pill">Not linked to Cygnus Lab</span>
+      <span id="devPill" class="pill">Board not linked</span>
       <span id="syncPill" class="pill" hidden></span>
       <button class="small" id="menuBtn" aria-expanded="false" aria-controls="menuPop">☰ Menu</button>
       <div id="menuPop" hidden>
@@ -911,8 +911,8 @@ function renderHeader(){
   $("#todayLbl").textContent = all ? "Every day contained" : `${d.tag.split(" · ")[0]} · ${n} of ${d.levels.length} levels done`;
   $("#xpFill").style.width = (100*n/d.levels.length)+"%";
   const p=$("#devPill");
-  if(Device.connected){ p.className="pill "+(Device.virtual?"virtual":"on"); p.textContent = Device.virtual?"Linked to simulator":"Board linked to Cygnus Lab"; }
-  else { p.className="pill"; p.textContent="Not linked to Cygnus Lab"; }
+  if(Device.connected){ p.className="pill "+(Device.virtual?"virtual":"on"); p.textContent = Device.virtual?"Simulator linked":"Board linked"; }
+  else { p.className="pill"; p.textContent="Board not linked"; }
   document.querySelectorAll("[data-cn]").forEach(syncConnect);
 }
 
