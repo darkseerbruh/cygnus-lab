@@ -1114,7 +1114,7 @@ function showMap(){
     <div class="tile msg"><h3><span>📡 Inbox</span><span class="cnt">${unread?`${unread} new`:msgs.length?`${msgs.length} messages`:""}</span></h3>
       ${msgs.length?`<ul class="ilist inbox">${msgs.map(([k,m])=>`<li><button data-msg="${esc(k)}" class="${S.read[k]?"":"unread"}"><span class="top"><span class="from">${esc(m.from)}</span><span class="when">${shortWhen(m.at)}</span></span><span class="prev">${esc(m.text)}</span></button></li>`).join("")}</ul>`
         :`<p class="dim">Nothing yet. The lab will write to you soon.</p>`}</div>
-    <div class="tile"><h3><span>🏆 Achievements</span><span class="cnt">${got.length} of ${Object.keys(ACH).length} · ${S.xp||0} RP</span></h3>
+    <div class="tile"><h3><span>🏆 Achievements</span><span class="cnt">${got.length} of ${Object.keys(ACH).length}</span></h3>
       ${got.length?`<ul class="ilist">${got.map(k=>`<li><div class="ach-row" title="${esc(ACH[k].desc)}"><span class="ic">${ACH[k].icon}</span><span><b>${esc(ACH[k].name)}</b><span class="d">${esc(ACH[k].desc.replace(/ \((Secret|Stretch)\)$/,""))}</span></span></div></li>`).join("")}</ul>`:`<p class="dim">None yet. Your first one is close.</p>`}
       <button class="small" id="achBtn">See all ${Object.keys(ACH).length} achievements</button></div>
     <div class="tile"><h3><span>🐛 Glitch log</span><span class="cnt" id="glN">${Object.keys(S.glitches||{}).length} of ${GLITCH_TOTAL} found</span></h3>

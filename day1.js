@@ -466,3 +466,23 @@ Device.connect=async function(all){
   this.writer=port.writable.getWriter();
   this.readLoop(); renderHeader();
 };
+
+// ---------- Dec 16: one status strip. Progress line carries RP; one save light; lab status lives on the map ----------
+document.head.insertAdjacentHTML("beforeend",`<style>#syncPill{display:none!important}.menu-mhead-off .mhead,#menuPop .mhead{display:none}
+#hdrRP{color:#ffdc42;font-weight:800;display:inline-block}#hdrRP.bump{animation:bump .6s}
+#savedPill.warn{opacity:1;color:#ffb347;border-color:#ffb347}
+.maphead .labst{font:700 12px/1 ui-monospace,Menlo,monospace;letter-spacing:.08em;color:#c9b8ff;margin:2px 0 0}.maphead .labst b{color:#5ef1ff}</style>`);
+{ const rh=renderHeader; renderHeader=function(){ rh(); const l=$("#todayLbl"); if(l) l.innerHTML=`${esc(l.textContent)} · <b id="hdrRP">${S.xp||0} RP</b>`; }; }
+{ const ar=addRP; addRP=function(n){ ar(n); renderHeader(); const h=$("#hdrRP"); if(h){ h.classList.remove("bump"); void h.offsetWidth; h.classList.add("bump"); } }; }
+// the save light: green pulse on every save; orange if the station code can't reach the network (still saved on this laptop)
+{ const cs=Cloud.set.bind(Cloud); Cloud.set=function(st){ cs(st); const p=$("#savedPill"); if(!p) return;
+    if(st==="off"){ p.classList.add("warn"); p.textContent="⚠ Saved on this laptop"; p.title="Can't reach the network right now. Your progress is safe on this laptop and uploads next time it saves."; }
+    else { p.classList.remove("warn"); p.textContent="✓ Saved"; p.title= this.code?"Your progress saves after every step, under your station code.":"Your progress saves after every step."; } }; }
+{ const am=afterMap; afterMap=function(){ am(); const h=document.querySelector(".maphead h1"); if(h && !document.querySelector(".maphead .labst")) h.insertAdjacentHTML("afterend",`<p class="labst">LAB STATUS: <b>${esc(labStatus().toUpperCase())}</b></p>`); }; }
+// status strip v2: row 1 = name, progress (day, levels, RP), menu. Row 2 = the two live lights: board link (left), save (right). Same on every page.
+{ const hd=document.querySelector("header"), dp=$("#devPill"), sp=$("#savedPill");
+  if(hd && dp && sp){ const row=document.createElement("div"); row.className="hstatus"; row.append(dp, sp); hd.append(row); }
+  document.head.insertAdjacentHTML("beforeend",`<style>header{flex-wrap:wrap}
+  body.inlevel header .xpwrap{display:block!important} body:not(.inlevel) #devPill{display:inline-flex!important}
+  .hstatus{flex-basis:100%;display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:6px;padding-top:6px;border-top:1px solid #ffffff14}
+  .hstatus .pill{font-size:12.5px;padding:4px 10px}</style>`); }
