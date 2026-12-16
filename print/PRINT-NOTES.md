@@ -112,15 +112,15 @@ The Drive copies for the printer are named with `-v5-dec15` on the body and cove
 - Hole plug and crown clip resized once the strand wire was measured (3.2 mm).
 - Crown clip: the dome on top was the face sitting on the plate when printed cap-down (311 mm² overhang). Dome removed, top edge chamfered.
 
-**Dec 16: broken body file (Bambu Studio refused it).** Errors: empty layers at 3–6.6, 8.4–10, 11.6–16.6 and 21.8–22.4 mm, "floating regions", 2,238 open edges, reversed faces. The CAD model itself was a valid single solid. The fault was in the STL export: the outer wall was one 360° curved face with the screen, knob and grille holes cut into it, and the mesher silently skipped that whole face, so the file had no outside wall. Fix in `cad/body_v5.py`: split the round faces into 45° pieces before cutting the grilles, and cut the grilles with `clean=False` so the pieces aren't merged back. New file: watertight, 1 body, volume 122,053 mm³ (matches the CAD), no empty layers. Shape unchanged. Lesson: run the watertight check on every STL before it goes to the printer, not only the overhang check.
+**Dec 16: broken body file (Bambu Studio refused it).** Errors: empty layers at 3–6.6, 8.4–10, 11.6–16.6 and 21.8–22.4 mm, "floating regions", 2,238 open edges, reversed faces. The CAD model itself was a valid single solid. The fault was in the STL export: the outer wall was one 360° curved face with the screen, knob and grille holes cut into it, and the mesher silently skipped that whole face, so the file had no outside wall. Fix in `cad/body_v5.py`: split the round faces into 45° pieces before cutting the grilles, and cut the grilles with `clean=False` so the pieces aren't merged back. New file: watertight, 1 body, volume 122,053 mm³ (matches the CAD), no empty layers. Shape unchanged. Second pass the same day: a layer-by-layer slice found the two upper screen posts (they tilt down 24°) started printing in midair at 34.7 mm, which Bambu also flags as floating regions. Added a 2.4 mm rib with a 45° underside under each, outside the screen bezel and short of the post tips. Final body: 122,203 mm³, 0 open edges, 0 floating islands. Lesson: run `cad/bambu_check.py part.stl` on every STL before it goes to the printer (open edges, non-manifold, reversed faces, pieces, empty layers, floating islands), not only the overhang check.
 
 **Wiring correction:** an earlier note said female-to-female jumpers. Wrong: the modules have male pins, so it's **male-to-female**.
 
 ## 7. Checks that passed (v5)
 
 - Fit (0 overlap): deck, screen bezel, screen board, I2C backpack and encoder board against the body. Cover against body: 10.77 mm³, which is only the snap-off tie.
-- Every STL is watertight, one body, no empty layers (checked with trimesh, Dec 16). Body: 122,053 mm³.
-- Overhang check (`cad/overhang.py`, threshold `TH`, e.g. `TH=0.77`): body 293 mm² (287 before the Dec 16 re-export), knob 23, core cup 19, deck 0, cover 0, spoke insert 0, hole plug 0, crown clip 0.
+- `cad/bambu_check.py` on every STL (Dec 16): 0 open edges, 0 non-manifold edges, faces outward, one piece, no empty layers, no floating islands. Body: 122,203 mm³.
+- Overhang check (`cad/overhang.py`, threshold `TH`, e.g. `TH=0.77`): body 270 mm² (287 before the Dec 16 fixes), knob 23, core cup 19, deck 0, cover 0, spoke insert 0, hole plug 0, crown clip 0.
 
 ## 8. Still to check on real parts
 

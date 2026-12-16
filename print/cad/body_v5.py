@@ -46,6 +46,14 @@ for px in (-37.5,37.5):
         p=cq.Workplane("XZ").center(px,pz).circle(3).extrude(-4.6).translate((0,W2,0)).cut(cq.Workplane("XZ").center(px,pz).circle(1.05).extrude(-4.6).translate((0,W2,0)))
         posts=p if posts is None else posts.union(p)
 shell=shell.cut(outside).union(plug).cut(hollow).union(place(posts))
+# Dec 16: the two upper posts tilt down 24 degrees, so their tips started in midair (slicer "floating region").
+# A 2.4 mm rib under each, with a 45-degree underside, lets them grow up from the panel. Kept outside the
+# screen bezel (x 35.5) and short of the post tips, so the screen still sits flat on the posts.
+for px in (-37.5,37.5):
+    pz=WZ+15.5; yt,zt=wpt(W2+4.6,pz-3)
+    above=cq.Workplane("YZ").polyline([(-400,-400+zt-yt),(400,400+zt-yt),(400,800),(-400,800)]).close().extrude(400,both=True)
+    rib=place(B(px-1.2,px+1.2,W2-0.2,W2+4.6,pz-20,pz)).intersect(above)
+    shell=shell.union(rib)
 shell=shell.cut(place(win)).cut(place(txt))   # old winch chamfer replaced by wtop below
 
 # fill the small air gap under the panel's bottom edge (it was a 66-degree overhang just above the plate)
