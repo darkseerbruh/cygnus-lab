@@ -193,7 +193,7 @@ User: "Make it a rule that the order information needs to be taken in and acted 
 ## 13. How we work (user preferences)
 - Mock up first, as screenshots; change the live site only after "Push it live" (or equivalent) for that change.
 - Google Drive is only for files the 3D printer person needs. Don't back anything else up there.
-- The repo is public: never put Morgan's station code, the user's other projects, or design-tool links in it.
+- The repo is public: never put Morgan's station code, the user's other projects, or design-tool links in it. Copy notes into the repo ONLY with `notes/tools/copy-notes.sh` (local, not in the repo); it redacts and refuses if private text remains. Never `cp` notes straight in (Dec 16 mistake).
 - Before any print file goes to Drive, run `print/cad/bambu_check.py` on it (open edges, non-manifold, reversed faces, pieces, empty layers, floating islands) as well as the overhang check. Supports: as few as possible, but fine where truly needed.
 - Never call the specimen "Pebble"; Morgan names it on 2-1.
 - Writing style in replies: short, visual-first, co-create. No "the [deepest] thing" setups, no "not X, it's Y" contrasts, no echoing the user's words as adjective lists, avoid "quiet".
