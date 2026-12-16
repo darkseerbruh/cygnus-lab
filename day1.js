@@ -231,8 +231,8 @@ RENDER.station.wire=(id)=>{
         ${cableArt({msg:"✓ linked", ideNote:["Arduino IDE","not using","the cable"]})}
         <p>Your board's USB cable can link to one app at a time. Arduino IDE needs it to upload code. This website needs it to talk to your board. So you'll switch it back and forth, and it's quick.</p>
         <p>From now on, every step starts with a tag that says where it happens: ${AT.ide} ${AT.web} ${AT.board}</p>
-        <ol class="do"><li>${AT.web}Click <b>Link to board</b> below. Chrome shows a list of what's plugged into your laptop. Pick <b>Arduino Uno</b>${OS==="mac"?" (it says <code>cu.usbmodem</code>)":OS==="win"?" (with a COM number)":""}, then click Chrome's <b>Connect</b> button.</li>
-        <li>${AT.web}Look at the light at the top of this website. It turns green: <b>Linked to board</b>.</li>
+        <ol class="do"><li>${AT.web}Click <b>Link board to Cygnus Lab</b> below. ${pickTip()}</li>
+        <li>${AT.web}Look at the light at the top of this website. It turns green: <b>Board linked to Cygnus Lab</b>.</li>
         <li>${AT.web}Now click <b>Unlink</b>. You'll do this before every upload, so Arduino IDE can use the cable.</li></ol>
         ${connectRow()}
         <div class="see"><b class="k">WHAT YOU SHOULD SEE</b>The light turns green when you link, and back to red when you unlink. That's the whole routine: <b>unlink, upload, link</b>.</div>`,
@@ -247,7 +247,7 @@ RENDER.station.wire=(id)=>{
 
 // ---------- 1-3 First Contact ----------
 // ---------- WHERE each step happens: one color per place (mockup) ----------
-const AT={ide:`<span class="where ide">IN ARDUINO IDE</span>`, web:`<span class="where web">ON THIS WEBSITE</span>`, board:`<span class="where board">ON YOUR BOARD</span>`};
+const AT={ide:`<span class="where ide">IN ARDUINO IDE</span>`, web:`<span class="where web">ON CYGNUS LAB</span>`, board:`<span class="where board">ON YOUR BOARD</span>`};
 document.head.insertAdjacentHTML("beforeend",`<style>
 .where{display:inline-block;font:800 10.5px/1 ui-monospace,Menlo,monospace;letter-spacing:.08em;padding:4px 7px;border-radius:5px;margin:0 6px 4px 0;vertical-align:2px}
 .where.ide{background:#00979d;color:#fff}.where.web{background:#ff5fd2;color:#1a0630}.where.board{background:#2f6fe0;color:#fff}
@@ -284,18 +284,20 @@ RENDER.handshake.wire=(id)=>{
         <p>Whatever sketch you're running, the fix is the same: find <code>Serial.begin(</code> in the code and pick that number in the dropdown. A mismatch never breaks anything. You just can't read the words until the numbers match.</p>`},
     {title:"Change it and watch both change",
       html:()=>`<p class="why">Each line of this code has one job. Change a line, upload, and you'll see the difference on the board and in the Serial Monitor.</p>
-        <ol class="do"><li>${AT.ide}Find <code>delay(1000);</code>. It means "wait 1000 milliseconds" (one second) before sending again. Change it to <code>delay(250);</code><br><b>Delay and baud are two different speeds.</b> <code>delay</code> sets how long your board waits <i>between</i> messages. Baud sets how fast each message travels: at 115200 baud, <code>LAB:HELLO</code> zips down the cable in less than 1 millisecond. That's why you can change the delay without touching the baud.</li>
+        <ol class="do"><li>${AT.ide}Find <code>delay(1000);</code>. It means "wait 1000 milliseconds" (one second) before sending again. Change it to <code>delay(250);</code><br><b>Delay and baud are two different speeds.</b> <code>delay</code> sets how long your board waits <i>between</i> messages. Baud sets how fast each message travels: at 115200 baud, <code>LAB:HELLO</code> zips down the cable in less than 1 millisecond. That's why you can change the delay without touching the baud.${delayArt()}</li>
         <li>${AT.ide}Find <code>"LAB:HELLO"</code>. Change the words between the quotes to anything you like, like <code>"BEEP BOOP"</code>. Keep the quotes.</li>
-        <li>${AT.ide}Click <b>→ Upload</b>. You can leave the Serial Monitor open; Arduino IDE takes care of it.</li></ol>
+        <li>${AT.ide}Click <b>→ Upload</b>.</li></ol>
         <div class="see"><b class="k">WHAT YOU SHOULD SEE</b>TX blinks four times as fast, and your new words scroll past four times a second.</div>
         <p><b>Why it never stops:</b> <code>setup()</code> runs once, when the board turns on. <code>loop()</code> runs over and over, forever: send a line, wait, send a line, wait.</p>`},
-    {title:"Link to board and see your message here", nextLabel:"Waiting…", ready:()=>false,
-      html:()=>`<p class="why">Your board is sending your words to Arduino IDE. Now send them to this website, the same way you practiced in setup.</p>
-        <ol class="do"><li>${AT.ide}Close the Serial Monitor tab (the ✕ on the tab). That frees the cable.</li>
-        <li>${AT.web}Click <b>Link to board</b>. ${S.choices.linkedOnce?"":`Chrome shows a list: pick <b>Arduino Uno</b>, then click Chrome's <b>Connect</b> button.`}</li></ol>
+    {title:"See your message in Cygnus Lab", nextLabel:"Waiting…", ready:()=>false,
+      html:()=>`<p class="why">Your board is sending your words to Arduino IDE. Now send them to Cygnus Lab instead, the same way you practiced in setup.</p>
+        ${switchArt()}
+        <ol class="do"><li>${AT.ide}Close the Serial Monitor: click the <b>✕</b> on its tab, at the bottom of Arduino IDE. That frees the cable.</li>
+        <li>Switch back to Chrome, to this Cygnus Lab tab.</li>
+        <li>${AT.web}Click <b>Link board to Cygnus Lab</b>.${S.choices.linkedOnce?"":` ${pickTip()}`}</li></ol>
         ${connectRow()}
         <div class="status" id="hs">Nothing from your board yet.</div>
-        <div class="see"><b class="k">WHAT YOU SHOULD SEE</b><code>BEEP BOOP</code>, or whatever words you wrote, shows up in the box above. Those are the same messages you saw in the Serial Monitor, now arriving here.</div>`},
+        <div class="see"><b class="k">WHAT YOU SHOULD SEE</b><code>BEEP BOOP</code>, or whatever words you wrote, shows up in the box above. They're the same messages you saw in the Serial Monitor, now arriving in Cygnus Lab.</div>`},
   ];
   stepper($("#stp"), pages, ()=>{});
   let got=false, quietFor=0;
@@ -326,21 +328,22 @@ connectRow=function(){
     if(!b) return;
     const sync=()=>syncConnect(b);
     sync();
-    b.onclick=async()=>{ m.textContent=""; try{ await Device.connect(); BOARD.busy=false; BOARD.known=true; BOARD.plugged=true; renderHeader(); }catch(e){ if(e.name!=="NotFoundError"){ const busy=/open|busy|access/i.test(e.message); if(busy){ BOARD.busy=true; boardScan(); } m.style.color=busy?"#ffb347":""; m.textContent=busy?"The cable is busy. Close the Serial Monitor in Arduino IDE, then click Link to board again.":e.message; if(CUR&&LEVELS[CUR].hintsAfterFail) openHints(CUR); } } sync(); };
+    const go=async(all)=>{ m.textContent=""; try{ await Device.connect(all); BOARD.busy=false; BOARD.known=true; BOARD.plugged=true; renderHeader(); }catch(e){ if(e.name!=="NotFoundError"){ const busy=/open|busy|access/i.test(e.message); if(busy){ BOARD.busy=true; boardScan(); } m.style.color=busy?"#ffb347":""; m.textContent=busy?"The cable is busy. Close the Serial Monitor in Arduino IDE, then click Link board to Cygnus Lab again.":e.message; if(CUR&&LEVELS[CUR].hintsAfterFail) openHints(CUR); } else if(!all){ m.style.color="var(--dim)"; m.innerHTML=`Board not in Chrome's list? <a href="#" id="${id}all">Show every port</a>`; document.getElementById(id+"all").onclick=ev=>{ ev.preventDefault(); go(true); }; } } sync(); };
+    b.onclick=()=>go(false);
     d.onclick=async()=>{ await Device.disconnect(); sync(); };
   });
-  return `<div class="row"><button class="primary" id="${id}" data-cn>🔌 Link to board</button><button id="${id}d">Unlink</button></div>
+  return `<div class="row"><button class="primary" id="${id}" data-cn>🔌 Link board to Cygnus Lab</button><button id="${id}d">Unlink</button></div>
   <p class="dim" style="font-size:14px;margin:6px 0 0">Before you upload new code from Arduino IDE, click <b>Unlink</b> so the cable is free for Arduino IDE. If you forget, Arduino IDE says the port is busy: click Unlink and upload again.</p>
   <div id="${id}m" style="color:var(--bad);margin-top:6px"></div>`;
 };
-{ const os=syncConnect; syncConnect=function(b){ os(b); b.textContent = Device.connected ? (Device.virtual ? "✓ Linked to simulator" : "✓ Linked") : "🔌 Link to board"; }; }
+{ const os=syncConnect; syncConnect=function(b){ os(b); b.textContent = Device.connected ? (Device.virtual ? "✓ Linked to simulator" : "✓ Linked to Cygnus Lab") : "🔌 Link board to Cygnus Lab"; }; }
 // ---------- board light: four states. Chrome only reports plug/unplug for a board this website was given once. ----------
 const BOARD={known:false, plugged:false, busy:false};
 function boardState(){
-  if(Device.connected) return Device.virtual?["linked","Linked to simulator"]:["linked","Linked to board"];
+  if(Device.connected) return Device.virtual?["linked","Linked to simulator"]:["linked","Board linked to Cygnus Lab"];
   if(BOARD.busy && (BOARD.plugged||!BOARD.known)) return ["busy","Cable busy · close Serial Monitor"];
-  if(!BOARD.known) return ["plugged","Not linked to board"];
-  return BOARD.plugged ? ["plugged","Plugged in · not linked"] : ["unplugged","Board unplugged"];
+  if(!BOARD.known) return ["plugged","Not linked to Cygnus Lab"];
+  return BOARD.plugged ? ["plugged","Plugged in · not linked to Cygnus Lab"] : ["unplugged","Board unplugged"];
 }
 async function boardScan(){ if(!navigator.serial) return; try{ const ps=await navigator.serial.getPorts(); BOARD.known = BOARD.known || ps.length>0; BOARD.plugged = ps.length>0; if(!BOARD.plugged) BOARD.busy=false; }catch(e){} renderHeader(); }
 if(navigator.serial){ navigator.serial.addEventListener("connect",boardScan); navigator.serial.addEventListener("disconnect",()=>setTimeout(boardScan,50)); setTimeout(boardScan,0); }
@@ -370,7 +373,7 @@ if(OS==="mac"){
   LEVELS["1-2"].hints[2]="Okay okay, I'll help, but you owe me pets. Open the board dropdown in Arduino IDE, unplug the board, plug it back in, and watch which port pops up. The one that starts with /dev/cu.usb is yours! Pets. Now.";
 }
 LEVELS["1-3"].hints[2]="Hi hi hi. When the window pops up, pick the SAME port you used in Arduino IDE. The same one! I'm so proud of you. Where are my pets?";
-LEVELS["1-3"].hints[3]="ok ok so it's upload, then close the Serial Monitor, then Link to board, then pick your port, that's the whole thing, I've been practicing saying it in bed, I'm exhausted now, goodnight";
+LEVELS["1-3"].hints[3]="ok ok so it's upload, then close the Serial Monitor, then link the board to Cygnus Lab, then pick your port, that's the whole thing, I've been practicing saying it in bed, I'm exhausted now, goodnight";
 
 // ---------- first RP: on the page, not a pop-up ----------
 firstRP=function(n){
@@ -414,3 +417,52 @@ function tagPage(el, title){
 { const st=stepper; stepper=function(el, pages, finish, startAt=0, onPage){
     return st(el, pages, finish, startAt, (i)=>{ onPage && onPage(i); setTimeout(()=>tagPage(el, pages[i]?.title||""),0); }); }; }
 document.head.insertAdjacentHTML("beforeend",`<style>.wherebar{margin:0 0 8px}.acts .where{font-size:9.5px;padding:3px 6px}</style>`);
+
+// ---------- Dec 16 playtest: port-picker tip, the "switch windows" picture, delay vs baud picture ----------
+function pickTip(){ return `Chrome shows a list of ports. Pick the one that says ${OS==="win"?"<b>COM</b> and a number (like <code>COM3</code>)":"<b>usbmodem</b> (like <code>cu.usbmodem101</code>)"}, then click Chrome's <b>Connect</b> button.${OS==="mac"?` If your Mac asks whether Chrome can find devices on your network or use Bluetooth, click <b>Don't Allow</b>. Your board uses the USB cable, not the network or Bluetooth.`:""}`; }
+function switchArt(){ const pink='stroke="#ff5fd2" stroke-width="2.5" fill="none"';
+  const num=(x,y,n)=>`<circle cx="${x}" cy="${y}" r="9" fill="#ff5fd2"/><text x="${x}" y="${y+4}" text-anchor="middle" font-size="11" font-weight="800" fill="#0a0320">${n}</text>`;
+  return `<svg viewBox="0 0 360 170" class="pic" role="img" aria-label="Close the Serial Monitor tab in Arduino IDE, switch to Chrome, click Link board to Cygnus Lab">
+  <rect width="360" height="170" fill="#070a18"/>
+  <rect x="8" y="10" width="160" height="150" rx="6" fill="#1f2229"/><rect x="8" y="10" width="160" height="20" rx="6" fill="#2b2f38"/><text x="88" y="24" text-anchor="middle" font-size="9" fill="#5ef1ff" font-weight="700">Arduino IDE</text>
+  ${[0,1,2,3,4,5].map(i=>`<rect x="18" y="${40+i*9}" width="${[90,70,40,100,80,30][i]}" height="4" rx="2" fill="#3a3f4a"/>`).join("")}
+  <rect x="8" y="100" width="160" height="60" fill="#17191e"/><text x="16" y="114" font-size="8.5" fill="#999">Output</text><text x="56" y="114" font-size="8.5" fill="#fff" font-weight="700">Serial Monitor</text><text x="124" y="114" font-size="10" fill="#fff">✕</text>
+  <circle cx="127.5" cy="110.5" r="8" ${pink}/>${num(148,110,1)}
+  <text x="16" y="130" font-size="8" fill="#bbb">BEEP BOOP</text><text x="16" y="141" font-size="8" fill="#bbb">BEEP BOOP</text>
+  <path d="M170 60 H188" stroke="#ff5fd2" stroke-width="2.5" marker-end="url(#swa)"/>${num(179,46,2)}
+  <defs><marker id="swa" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0 L10 5 L0 10z" fill="#ff5fd2"/></marker></defs>
+  <rect x="192" y="10" width="160" height="150" rx="6" fill="#141a3a"/><rect x="192" y="10" width="160" height="34" rx="6" fill="#2b2f38"/>
+  <rect x="200" y="14" width="70" height="13" rx="3" fill="#141a3a"/><text x="206" y="24" font-size="8" fill="#ff7ad9" font-weight="700">Cygnus Lab</text>
+  <rect x="200" y="30" width="144" height="11" rx="5" fill="#1f2229"/><text x="208" y="38.5" font-size="7.5" fill="#bbb">cygnuslab.space</text>
+  <text x="200" y="62" font-size="9" fill="#fff" font-weight="800">SEE YOUR MESSAGE</text><text x="200" y="74" font-size="9" fill="#fff" font-weight="800">IN CYGNUS LAB</text>
+  <rect x="200" y="92" width="144" height="22" rx="5" fill="#b2f16a"/><text x="272" y="106.5" text-anchor="middle" font-size="8.5" fill="#0a0320" font-weight="800">🔌 Link board to Cygnus Lab</text>
+  <rect x="197" y="89" width="150" height="28" rx="7" ${pink}/>${num(200,128,3)}
+  <rect x="214" y="122" width="130" height="28" rx="4" fill="#0b0f24" stroke="#333"/><text x="220" y="140" font-size="8" fill="#b2f16a">RECEIVED: BEEP BOOP</text></svg>`; }
+function delayArt(){ const X=t=>30+t*0.3; let bars="", gaps="";
+  for(const t of [0,250,500,750,1000]) bars+=`<rect x="${X(t)-1}" y="34" width="2.5" height="22" fill="#ff5fd2"/>`;
+  for(const t of [0,250,500,750]) gaps+=`<text x="${X(t+125)}" y="50" text-anchor="middle" font-size="8.5" fill="#ffdc42">wait 250 ms</text><path d="M${X(t)+4} 40 H${X(t+250)-4}" stroke="#ffdc42" stroke-dasharray="2 3"/>`;
+  return `<svg viewBox="0 0 360 160" class="pic" role="img" aria-label="One second of time: a message every 250 milliseconds, each message takes about 1 millisecond">
+  <rect width="360" height="160" fill="#070a18"/>
+  <text x="30" y="20" font-size="9.5" fill="#fff" font-weight="700">One second, with delay(250)</text>
+  ${gaps}${bars}
+  <path d="M30 62 H330" stroke="#888"/>${[0,250,500,750,1000].map(t=>`<path d="M${X(t)} 59 V65" stroke="#888"/><text x="${X(t)}" y="75" text-anchor="middle" font-size="7.5" fill="#888">${t} ms</text>`).join("")}
+  <path d="M30 57 L70 96" stroke="#ff5fd2" stroke-dasharray="3 2"/>
+  <rect x="70" y="88" width="270" height="66" rx="6" fill="#141a3a" stroke="#ff5fd2"/>
+  <text x="80" y="101" font-size="8.5" fill="#ff7ad9" font-weight="700">Zoom in on one pink line: one message</text>
+  <path d="M80 120 ${Array.from({length:44},(_,i)=>`h5 v${i%2?8:-8}`).join(" ")} h5" stroke="#5ef1ff" fill="none"/>
+  <text x="80" y="135" font-size="8" fill="#5ef1ff">BEEP BOOP at 115200 baud: done in about 1 ms</text>
+  <text x="80" y="147" font-size="8" fill="#ddd">baud = how fast the pulses go · <tspan fill="#ffdc42">delay = the wait between</tspan></text>
+</svg>`; }
+
+// Chrome's port list only shows Arduino-style USB boards (no Bluetooth, speakers or debug ports). "Show every port" drops the filter.
+const BOARD_USB=[0x2341,0x2a03,0x1a86,0x0403,0x10c4,0x239a].map(v=>({usbVendorId:v}));
+Device.connect=async function(all){
+  if(S.virtual) return this.connectVirtual();
+  if(!this.supported()) throw new Error("This browser can't talk to USB devices. Open Cygnus Lab in Google Chrome or Microsoft Edge.");
+  const port = await navigator.serial.requestPort(all?{}:{filters:BOARD_USB});
+  try { await port.open({baudRate:115200}); }
+  catch(e){ throw new Error("Couldn't open that port. Is the Arduino IDE Serial Monitor open? Close it and try again."); }
+  this.port=port; this.connected=true; this.virtual=false; this.ready=false;
+  this.writer=port.writable.getWriter();
+  this.readLoop(); renderHeader();
+};
