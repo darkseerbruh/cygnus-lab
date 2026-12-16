@@ -548,7 +548,7 @@ markDone=function(id,msg,o={}){
 { const sm=showMap; showMap=function(){ document.body.classList.remove("lvwon"); return sm(); }; }
 
 // ---------- 1-4 Echo Protocol, rebuilt: why + picture, the code with every new line explained, then test ----------
-const CODE_ECHO_START=`// CYGNUS LAB — say hello AND answer pings
+const CODE_ECHO_START=`// CYGNUS LAB · your board's code
 
 void setup() {
   Serial.begin(115200);  // talk over USB at 115200 baud

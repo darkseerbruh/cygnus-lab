@@ -551,7 +551,7 @@ Adafruit_NeoPixel field(ALL_LIGHTS, FIELD_PIN, NEO_RGB + NEO_KHZ800);`, [], `<p>
   "2-4": {title:"BOSS: The Thaw", type:"boss2", xp:150, boss:true, hintsAfterFail:true, ach:"thaw", ms:500, lives:3, family:/^(THAW|HOLD)$/,
     enemy:"The Thaw", winWord:"FROZEN SOLID", loseWord:"IT'S MELTING.",
     brief:"{SPEC} is trying to thaw. Its core sits at −240 °C, and it has to stay colder than −200, or the field goes soft.\n\nFrom tonight Cygnus Lab reads its temperature over and over, and your board has to decide every time: hold, or raise the alarm. That's a new kind of code. Your board looks at a number and picks an answer on its own.\n\nNext page: how to write that. Then the rules. Then we see if it holds.\n\nP.S. The lab thermometer came from the lowest bidder. It will believe anything you tell it. You shouldn't.",
-    rules:["The lab sends TEMP: and a number, like <code>TEMP:-231</code>.","Warmer than −200: answer <code>THAW</code>. −200 or colder: answer <code>HOLD</code>.","20 readings. Half a second each.","3 wrong answers and it melts early. No progress lost."],
+    rules:["Cygnus Lab sends TEMP: and a number, like <code>TEMP:-231</code>.","Warmer than −200: answer <code>THAW</code>. −200 or colder: answer <code>HOLD</code>.","20 readings. Half a second each.","3 wrong answers and it melts early. No progress lost."],
     briefExtra:()=>({gate:"Try one reading first", html:`<div class="tryit"><span class="gl">🌡️ LAB THERMOMETER · TRY IT</span> <span class="fine">(budget model)</span>
       <p style="margin:6px 0">Type a temperature. The lab shows what your board should answer.</p>
       <div class="row"><input id="thIn" style="width:7em" placeholder="−199" autocomplete="off"><span>°C</span><button class="small" id="thGo">Read</button></div><div id="thOut"></div></div>`,
@@ -693,7 +693,7 @@ field.show();`)}<p>Upload, then look. Is it arc 1, on the outer dome, right next
   "3-4": {title:"BOSS: The Leak", type:"boss2", xp:150, boss:true, hintsAfterFail:true, ach:"leak", ms:600, lives:3, family:/^SEALED:\d+$/,
     enemy:"The Leak", winWord:"SEALED", loseWord:"IT'S LEAKING.",
     brief:"Liquids find gaps. {SPEC} is pushing against the outer dome, and every time it tries a different spot.\n\nWhen it finds a weak arc, your board has to seal it fast and tell Cygnus Lab exactly which one it sealed. Drips don't wait.\n\nNext page: how your board puts a number into a message. Then the rules.",
-    rules:["The lab sends <code>LEAK:4</code>. Light arc 4 red and answer <code>SEALED:4</code>.","15 leaks. Later ones come two at a time.","600 ms each.","3 misses and it gets out. No progress lost."],
+    rules:["Cygnus Lab sends <code>LEAK:4</code>. Light arc 4 red and answer <code>SEALED:4</code>.","15 leaks. Later ones come two at a time.","600 ms each.","3 misses and it gets out. No progress lost."],
     rounds:()=>{ const R=[]; for(let i=0;i<7;i++){ const a=rnd(1,6); R.push({send:["LEAK:"+a], expect:["SEALED:"+a], arcs:[a]}); }
       for(let i=0;i<4;i++){ const a=rnd(1,6); let b=rnd(1,6); while(b===a) b=rnd(1,6); R.push({send:["LEAK:"+a,"LEAK:"+b], expect:["SEALED:"+a,"SEALED:"+b], arcs:[a,b], ms:850, gap:200}); }
       return R; },
@@ -810,7 +810,7 @@ The pressure is climbing, and not in a straight line. Some readings are small, s
 Next page: how to write that. Then the rules.
 
 P.S. Don't crank the sensor speed. The monitor panics if you talk to it too fast. Ask me how I know.`,
-    rules:["The lab sends <code>PRESSURE:47</code>.","Under 30 → <code>LEVEL:1</code>. Under 60 → <code>LEVEL:2</code>. Under 85 → <code>LEVEL:3</code>. Higher → <code>LEVEL:4</code>.","Show the level on your screen too.","20 readings, 600 ms each. 3 wrong and it bursts."],
+    rules:["Cygnus Lab sends <code>PRESSURE:47</code>.","Under 30 → <code>LEVEL:1</code>. Under 60 → <code>LEVEL:2</code>. Under 85 → <code>LEVEL:3</code>. Higher → <code>LEVEL:4</code>.","Show the level on your screen too.","20 readings, 600 ms each. 3 wrong and it bursts."],
     briefExtra:()=>({gate:"Try one reading first", html:`<div class="tryit"><span class="gl">📟 PRESSURE MONITOR · TRY IT</span>
       <p style="margin:6px 0">Type a pressure. The lab shows the level your board should answer.</p>
       <div class="row"><input id="prIn" style="width:6em" placeholder="47" autocomplete="off"><button class="small" id="prGo">Read</button></div><div id="prOut"></div>
@@ -1015,7 +1015,7 @@ else if (msg == "HEAT?") {
   "5-5": {title:"BOSS: Solar Flare", type:"boss2", xp:200, boss:true, hintsAfterFail:true, ach:"flare", ms:650, lives:3, gap:260, family:/^SHIELD:(\d+|ALL)$/,
     enemy:"Solar Flare", winWord:"SHIELDS HELD", loseWord:"FLARE BREACH.", winSay:["FLARE","SHIELDED"],
     brief:"Here it comes. Plasma surges in flares, and they hit the dome in different places, sometimes two at once.\n\nYour board can't stop and wait for one flare to fade before it catches the next. It has to keep track of the time for every arc, all at once.\n\nNext page: how to do that. Then the rules.",
-    rules:["The lab sends <code>FLARE:7</code>. Flash arc 7 white and answer <code>SHIELD:7</code>.","Twice it sends <code>FLARE:ALL</code>. Answer <code>SHIELD:ALL</code>.","25 flares, faster and overlapping.","3 misses and the shields fail. No progress lost."],
+    rules:["Cygnus Lab sends <code>FLARE:7</code>. Flash arc 7 white and answer <code>SHIELD:7</code>.","Twice it sends <code>FLARE:ALL</code>. Answer <code>SHIELD:ALL</code>.","25 flares, faster and overlapping.","3 misses and the shields fail. No progress lost."],
     rounds:()=>{ const R=[], pick=n=>{ const s=new Set(); while(s.size<n) s.add(rnd(1,12)); return [...s]; };
       const add=(arcs,gap,ms)=>R.push({send:arcs.map(a=>"FLARE:"+a), expect:arcs.map(a=>"SHIELD:"+a), arcs, gap, ms});
       for(let i=0;i<6;i++) add(pick(1),360);
@@ -1146,7 +1146,7 @@ Object.assign(LEVELS, {
     enemy:"Collapse", winWord:"COLLAPSE HELD", loseWord:"IT'S PULLING IN.", winSay:["COLLAPSE","HELD"],
     brief:"The pull is getting stronger. {SPEC} is collapsing, and the field's heartbeat has to keep up with it. The stronger the gravity, the faster the beat. Gravity 1 is slow. Gravity 9 is a hummingbird.\n\nUp to now your numbers stayed put. This time one has to change while the code runs.\n\nNext page: how. Then the rules.",
     loc:"Location: unkn0wn",
-    rules:["The lab sends <code>GRAVITY:4</code>. Set <code>pulseTime = 900 / 4</code> and answer <code>PULL:4</code>.","Somewhere in there is <code>GRAVITY:0</code>. Don't answer it. Don't crash.","13 pulls, rising, with a few dips.","3 misses and it pulls in. No progress lost."],
+    rules:["Cygnus Lab sends <code>GRAVITY:4</code>. Set <code>pulseTime = 900 / 4</code> and answer <code>PULL:4</code>.","Somewhere in there is <code>GRAVITY:0</code>. Don't answer it. Don't crash.","13 pulls, rising, with a few dips.","3 misses and it pulls in. No progress lost."],
     rounds:()=>[1,2,3,2,4,5,4,6,0,7,8,6,9].map(g=>g? {send:["GRAVITY:"+g], expect:["PULL:"+g], g} : {send:["GRAVITY:0"], expect:[], none:true, ms:700, g}),
     onRound:(R,r,st)=>{ st.g=R.g; st.hits=(st.hits||0)+(r.ok?1:0); },
     vis:st=>{ const g=st.g||1, dark=st.g===9; return `<div style="text-align:center" class="${dark?"bshake":""}"><svg width="140" height="140" viewBox="0 0 140 140" aria-label="The specimen">
@@ -1250,7 +1250,7 @@ Check your clocks today. Out here, they lie.`, "", {key:"7-1", locHtml:tsLoc()})
     loseWord:"Containment slipping. Try again, {NAME}. I know you can, because you did.",
     brief:"Everything at once now. Everything you've written this week will be tested. Don't add anything new. Trust your code.",
     briefExtra:()=>({html:"", mailWire:()=>{ const l=document.querySelector("#bossArea .loc"); if(l) l.innerHTML=tsLoc(); }}),
-    rules:["Three waves. Every command from this week: PING, TEMP, LEAK, PRESSURE, FLARE, GRAVITY.","The lab writes on your screen between waves. No answer needed.","Wave 3 is fast and sends two at once.","4 misses and containment slips. No progress lost."],
+    rules:["Three waves. Every command from this week: PING, TEMP, LEAK, PRESSURE, FLARE, GRAVITY.","Cygnus Lab writes on your screen between waves. No answer needed.","Wave 3 is fast and sends two at once.","4 misses and containment slips. No progress lost."],
     rounds:finalRounds,
     onRound:(R,r,st,hits,scored)=>{ st.f=hits/scored; },
     vis:st=>{ const f=st.f||0; return `<div style="text-align:center"><svg width="150" height="150" viewBox="0 0 150 150" aria-label="The horizon">
@@ -1766,7 +1766,7 @@ function deskFrame(kind,t){
       case "horizon": { const ORB=[1,7,2,8,3,9,4,10,5,11,6,12]; const p=t%12; return i+1===ORB[p]?"#ffffff":i+1===ORB[(p+11)%12]?"#3c1460":"#0a0618"; }
       case "walk": return i===t%12?"#ffffff":OFF;
       default: return OFF; } });
-  const core = kind==="dark"||kind==="walk"?"#0a0618" : kind==="pulse" ? (t%3===2?"#ffffff":OFF) : kind==="horizon"?"#000" : (kind==="crackle"||kind==="hot")?"#a13cff" : "#50b4ff";
+  const core = kind==="dark"||kind==="walk"?"#0a0618" : kind==="pulse" ? (t%3===2?"#ffffff":OFF) : kind==="horizon"?"#000" : "#50b4ff";
   return {colors:col, core};
 }
 const kindMs=k=>k==="crackle"||k==="hot"?120:k==="horizon"?110:300;
