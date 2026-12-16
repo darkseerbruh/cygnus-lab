@@ -172,9 +172,28 @@ User: "Make it a rule that the order information needs to be taken in and acted 
 - P8 Don't repeat a step he already did; refer back to it.
 - P9 Explain every new word where it first appears.
 - P10 A website gets a button that opens it.
-- P11 Three names, always the same: "your board" (the Arduino Uno), "Arduino IDE" (the app), "this website" (Cygnus Lab). Never "Arduino" alone; never "the lab" in an instruction. Applies to code comments too.
+- P11 Three names, always the same: "your board" (the Arduino Uno), "Arduino IDE" (the app), "Cygnus Lab" (the website). Say "Cygnus Lab (this website)" once, where it is first introduced, then just "Cygnus Lab" (changed Dec 16; it was "this website"). Never "Arduino" alone; never "the lab" in an instruction. Applies to code comments too.
 - P12 Teaching beats story. No word a kid could take literally the wrong way (user: "listening" → thinks there's a mic).
-- WHERE-TAGS: every step is tagged IN ARDUINO IDE (teal) / ON THIS WEBSITE (pink) / ON YOUR BOARD (blue). The tags are introduced on 1-3's cable page, right after explaining the USB cable goes to one app at a time; no tags before that page. Keep the board tag (user: "Keep board tag").
+- WHERE-TAGS: every step is tagged IN ARDUINO IDE (teal) / ON CYGNUS LAB (pink) / ON YOUR BOARD (blue). The tags are introduced on the last page of 1-2 setup, right after explaining the USB cable goes to one app at a time; no tags before that page. Keep the board tag (user: "Keep board tag").
 - No guessing questions before an upload or type-in, anywhere (Predict pages removed Dec 16). Upload first, then "you should see 2 things".
 - No "good place to stop" screen. Saving is shown by the ✓ Saved pill and happens on every step.
-- Header link light: red blinking dot until this website is linked to the board, then green.
+- Header link light, always visible, so the link state is never a guess: Not linked to Cygnus Lab (red) / Board unplugged (gray) / Plugged in · not linked (red, blinking) / Cable busy · close Serial Monitor (orange) / Board linked to Cygnus Lab (green).
+
+## 12. Rules from the Dec 15–16 playtests (user notes)
+- **The link is named from the kid's side.** The button is "Link board to Cygnus Lab", never "Link to board". The board is already connected to the laptop and to Arduino IDE, so wording that implies it isn't linked yet is confusing.
+- **All the linking happens in setup.** Setting up Cygnus Lab's link to the board sits with the other setup steps, back to back, not in a later level.
+- **Show a picture whenever a step happens somewhere else** (another app, a tab, a ✕, a dropdown, a Chrome popup). User: "x on what tab? give us a visual." Number the spots in the picture to match the numbered steps.
+- **Draw abstract ideas.** When two things could be mixed up (delay vs baud), show both on one diagram, on the same scale, so he can see whether they overlap.
+- **Never contradict the page before.** If a later page will say "close it", an earlier page must not say "you can leave it open". Read neighbouring pages together.
+- **Say exactly what to pick in a system popup.** Chrome's port list: only the board is shown (filtered by USB vendor), and the page says which name to pick (Mac: usbmodem, Windows: COM and a number). Mac network/Bluetooth permission prompts: say "Don't Allow, your board uses the USB cable".
+- **No story words he can't decode.** "Shift change", "First Contact" etc. must say plainly what happens and what to do next (keep going / stop here). A "next up" label should say what he'll do, so it builds anticipation instead of confusion.
+- **Results and celebrations go on the page, not in a popup.**
+- **Say how points are earned** where they're earned, e.g. "You get +X for each briefing question you get right (+5 if you get it on the second try)."
+
+## 13. How we work (user preferences)
+- Mock up first, as screenshots; change the live site only after "Push it live" (or equivalent) for that change.
+- Google Drive is only for files the 3D printer person needs. Don't back anything else up there.
+- The repo is public: never put Morgan's station code, the user's other projects, or design-tool links in it.
+- Before any print file goes to Drive, run `print/cad/bambu_check.py` on it (open edges, non-manifold, reversed faces, pieces, empty layers, floating islands) as well as the overhang check. Supports: as few as possible, but fine where truly needed.
+- Never call the specimen "Pebble"; Morgan names it on 2-1.
+- Writing style in replies: short, visual-first, co-create. No "the [deepest] thing" setups, no "not X, it's Y" contrasts, no echoing the user's words as adjective lists, avoid "quiet".

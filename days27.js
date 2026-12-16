@@ -6,7 +6,7 @@
 
    Level types added here:
      seq    – a level made of short steps (story, build or code). Pages come from L.pages().
-     boss2  – a boss where this website sends commands and checks the board's replies.
+     boss2  – a boss where Cygnus Lab sends commands and checks the board's replies.
    ========================================================= */
 
 // ---------- styles for Days 2–7 ----------
@@ -191,11 +191,11 @@ const msgPage=(title, text, extra="", opt={})=>({title, nextLabel:opt.next||"Con
 
 // ---------- checks: the last page of a code level, where the lab tests his real board ----------
 const status=(cls,txt)=>{ const s=$("#ck"); if(s){ s.className="status "+cls; s.textContent=txt; } };
-const needDevice=()=>{ if(Device.connected) return true; status("bad","Link to board first: click 🔌 Link to board."); return false; };
+const needDevice=()=>{ if(Device.connected) return true; status("bad","Link board to Cygnus Lab first: click 🔌 Link board to Cygnus Lab."); return false; };
 // Ask the board one thing and expect one exact answer. o.then(ctx) runs after a right answer (default: level clear).
 function askCheck(ctx, o){
   return {title:o.title||"Check it", ready:()=>false,
-    html:()=>`${o.intro||""}${acts([["Upload your code, then link to board",connectRow()],
+    html:()=>`${o.intro||""}${acts([["Upload your code, then link board to Cygnus Lab",connectRow()],
       [o.act2||"Ask your board",`<div class="row"><button id="ckBtn" data-main>${o.label}</button></div><div class="status" id="ck"></div><div id="ckTip"></div>`],
       [o.then?"Look at your desk":"Compare with your desk",`<div id="ckMirror"></div><div id="ck2"></div>`]],{conn:1})}`,
     wire:()=>{ $("#ckBtn").onclick=async()=>{
@@ -217,7 +217,7 @@ function lookAtDesk(ctx, question, yes, no){
 // 10 pings while the field animates: every answer under 250 ms.
 function pingCheck(ctx, o={}){
   return {title:o.title||"Check it", ready:()=>false,
-    html:()=>`${o.intro||""}${acts([["Upload your code, then link to board",connectRow()],
+    html:()=>`${o.intro||""}${acts([["Upload your code, then link board to Cygnus Lab",connectRow()],
       ["Ping your board while the field moves",`<div class="row"><button id="ckBtn" data-main>📡 Send 10 pings</button></div><div class="status" id="ck"></div>`],
       ["Watch your desk",`<div id="ckMirror"></div>`]],{conn:1})}`,
     wire:()=>{ $("#ckBtn").onclick=async()=>{
@@ -235,21 +235,21 @@ function pingCheck(ctx, o={}){
 function sayCheck(ctx){
   const word=(S.station||PLAYER).toUpperCase().replace(/[^A-Z0-9 ]/g,"").slice(0,16)||"MORGAN";
   return {title:"Check it", ready:()=>false,
-    html:()=>acts([["Upload your code, then link to board",connectRow()],
+    html:()=>acts([["Upload your code, then link board to Cygnus Lab",connectRow()],
       ["Send a message",`<div class="row"><button id="ckBtn" data-main>📟 Send a message to your screen</button></div>`],
       ["Type what your screen says",`<div class="row"><input type="text" id="sayIn" placeholder="type both lines" autocomplete="off" style="max-width:320px"><button id="sayGo" data-main>Check</button></div><div class="status" id="ck"></div><div id="ckMirror"></div>`]],{conn:1}),
     wire:()=>{
       $("#ckBtn").onclick=async()=>{ if(!needDevice()) return; await Device.send(`SAY:HELLO|${word}`); actAt(3); $("#sayIn").focus(); };
       const go=()=>{ const got=$("#sayIn").value.toUpperCase().replace(/[^A-Z0-9]/g,""); const want=("HELLO"+word).replace(/[^A-Z0-9]/g,"");
         if(got===want){ status("good", `Your screen says HELLO / ${word}.\nThe lab can talk to you now.`); ctx.pass(); }
-        else { status("warn", `Not quite what this website sent. Lit but no letters? Turn the little screw on the back. Only one line? Check setCursor(0, 1).`); openHints(ctx.id); } };
+        else { status("warn", `Not quite what Cygnus Lab sent. Lit but no letters? Turn the little screw on the back. Only one line? Check setCursor(0, 1).`); openHints(ctx.id); } };
       $("#sayGo").onclick=go; $("#sayIn").onkeydown=e=>{ if(e.key==="Enter") go(); };
     }};
 }
 // Tap the real pad through every state.
 function modesCheck(ctx, states){
   return {title:"Check it", ready:()=>false,
-    html:()=>acts([["Upload your code, then link to board",connectRow()],
+    html:()=>acts([["Upload your code, then link board to Cygnus Lab",connectRow()],
       ["Tap the pad all the way round",`<p style="margin:0">Watch the screen on your base after each tap.</p>
       <div class="row" id="mchips">${states.map(s=>`<span class="pill" data-m="${s}">${s}</span>`).join("")}</div>
       <div class="status" id="ck"></div>${Device.virtual||S.virtual?`<div class="row"><button class="small" id="vTap">Preview only: tap the pad</button></div>`:""}<div id="ckMirror"></div>`]],{conn:1}),
@@ -260,7 +260,7 @@ function modesCheck(ctx, states){
         status("", `GOT: MODE:${m[1]}  (${seen.size} of ${states.length} states)`);
         if(states.every(s=>seen.has(s))){ status("good", "Every state, one tap at a time."); off(); actAt(3); ctx.pass(); } });
       cleanup.push(off);
-      const vt=$("#vTap"); if(vt) vt.onclick=()=>{ if(!Device.connected) return status("bad","Link to board first."); Device.send("TAP"); };
+      const vt=$("#vTap"); if(vt) vt.onclick=()=>{ if(!Device.connected) return status("bad","Link board to Cygnus Lab first."); Device.send("TAP"); };
     }};
 }
 
@@ -298,7 +298,7 @@ RENDER.boss2 = {
       if(k==="rules"&&extra&&extra.wire) extra.wire(unlock);
       if($("#enter")) $("#enter").onclick=fight; };
     const fight=()=>{
-      area.innerHTML=`${L.fightTitle?`<h2>${esc(L.fightTitle)}</h2>`:""}${acts([["Upload your code, then link to board",connectRow()],[S.done[id]?"Rematch":"Start the fight",`
+      area.innerHTML=`${L.fightTitle?`<h2>${esc(L.fightTitle)}</h2>`:""}${acts([["Upload your code, then link board to Cygnus Lab",connectRow()],[S.done[id]?"Rematch":"Start the fight",`
         <div class="meters"><div class="meter"><label>${esc(L.enemy||"Specimen")}</label><div class="bar" id="stormbar"><i style="width:100%"></i></div></div>
         <div class="meter"><label>Lab Shields</label><div class="bar" id="shieldbar"><i style="width:100%"></i></div></div></div>
         ${L.waves?`<div class="waves" id="waves">${Array.from({length:L.waves},()=>"<i></i>").join("")}</div>`:""}
@@ -328,7 +328,7 @@ RENDER.boss2 = {
       (async()=>{ for(const c of R.send) await Device.send(c); })();
     });
     const run=async()=>{
-      if(!Device.connected){ $("#bres").innerHTML=`<div class="status bad">Link to board first: click 🔌 Link to board.</div>`; return; }
+      if(!Device.connected){ $("#bres").innerHTML=`<div class="status bad">Link board to Cygnus Lab first: click 🔌 Link board to Cygnus Lab.</div>`; return; }
       if(running) return; running=true; $("#fightBtn").disabled=true; $("#bres").innerHTML=""; $("#blog").innerHTML="";
       const rounds=L.rounds(); const scored=rounds.filter(r=>!r.free).length; const LIVES=L.lives||3;
       let hits=0, miss=0; const times=[], fails={}; const st={}; const lastFails=[];
@@ -373,7 +373,7 @@ RENDER.boss2 = {
         const worst=Object.entries(fails).sort((a,b)=>b[1]-a[1])[0];
         S.losses=S.losses||{}; S.losses[id]=(S.losses[id]||0)+1; save();
         const silent=lastFails.every(w=>!w);
-        $("#bres").innerHTML=`<div class="status bad">${esc(L.loseWord||"SHIELDS DOWN.")} ${hits} of ${scored} answered right.${worst?`\nMost trouble with: ${worst[0]}. Check that part of your code in the Serial Monitor.`:""}\nNo progress lost. Fix it, upload, click Link to board again, and fight again.</div>${bugTip(silent?2:(S.losses[id]%2?1:5))}${typeof L.loseLearn==="function"?L.loseLearn(S.losses[id]):(L.loseLearn||"")}`;
+        $("#bres").innerHTML=`<div class="status bad">${esc(L.loseWord||"SHIELDS DOWN.")} ${hits} of ${scored} answered right.${worst?`\nMost trouble with: ${worst[0]}. Check that part of your code in the Serial Monitor.`:""}\nNo progress lost. Fix it, upload, click Link board to Cygnus Lab again, and fight again.</div>${bugTip(silent?2:(S.losses[id]%2?1:5))}${typeof L.loseLearn==="function"?L.loseLearn(S.losses[id]):(L.loseLearn||"")}`;
         openHints(id); $("#bres").scrollIntoView({behavior:"smooth", block:"start"});
       }
     };
@@ -544,13 +544,13 @@ Adafruit_NeoPixel field(ALL_LIGHTS, FIELD_PIN, NEO_RGB + NEO_KHZ800);`, [], `<p>
   }
   field.show();`)}${learn("for loops",`<p>A for loop is a countdown that counts up. Start at 48, stop before 86, add 1 each time. Every light from the first core light to the last gets the same color.</p>`)}
   ${learn("Why so dim?",`<p>MAX_BRIGHT is 30 out of 255. USB can't power the whole strand at full white, so the code keeps it low.</p>`)}`),
-      {title:"Answer this website", html:()=>`<p>This website needs to know what state your field is holding. Add one more command to your loop, right after the PING part:</p>${codeBlock(`else if (msg == "FIELD?") {
+      {title:"Answer Cygnus Lab", html:()=>`<p>Cygnus Lab needs to know what state your field is holding. Add one more command to your loop, right after the PING part:</p>${codeBlock(`else if (msg == "FIELD?") {
   Serial.println("FIELD:SOLID");
-}`)}<p class="dim">Upload. Then come back and click Link to board.</p>`},
+}`)}<p class="dim">Upload. Then come back and click Link board to Cygnus Lab.</p>`},
       askCheck(ctx,{send:"FIELD?", match:/^FIELD:/, expect:"FIELD:SOLID", label:"❄ Ask for the field", ok:"Field reading: SOLID.", then:c=>lookAtDesk(c,"Look at your desk.","✨ It's glowing","It's not")})]},
   "2-4": {title:"BOSS: The Thaw", type:"boss2", xp:150, boss:true, hintsAfterFail:true, ach:"thaw", ms:500, lives:3, family:/^(THAW|HOLD)$/,
     enemy:"The Thaw", winWord:"FROZEN SOLID", loseWord:"IT'S MELTING.",
-    brief:"{SPEC} is trying to thaw. Its core sits at −240 °C, and it has to stay colder than −200, or the field goes soft.\n\nFrom tonight this website reads its temperature over and over, and your board has to decide every time: hold, or raise the alarm. That's a new kind of code. Your board looks at a number and picks an answer on its own.\n\nNext page: how to write that. Then the rules. Then we see if it holds.\n\nP.S. The lab thermometer came from the lowest bidder. It will believe anything you tell it. You shouldn't.",
+    brief:"{SPEC} is trying to thaw. Its core sits at −240 °C, and it has to stay colder than −200, or the field goes soft.\n\nFrom tonight Cygnus Lab reads its temperature over and over, and your board has to decide every time: hold, or raise the alarm. That's a new kind of code. Your board looks at a number and picks an answer on its own.\n\nNext page: how to write that. Then the rules. Then we see if it holds.\n\nP.S. The lab thermometer came from the lowest bidder. It will believe anything you tell it. You shouldn't.",
     rules:["The lab sends TEMP: and a number, like <code>TEMP:-231</code>.","Warmer than −200: answer <code>THAW</code>. −200 or colder: answer <code>HOLD</code>.","20 readings. Half a second each.","3 wrong answers and it melts early. No progress lost."],
     briefExtra:()=>({gate:"Try one reading first", html:`<div class="tryit"><span class="gl">🌡️ LAB THERMOMETER · TRY IT</span> <span class="fine">(budget model)</span>
       <p style="margin:6px 0">Type a temperature. The lab shows what your board should answer.</p>
@@ -583,7 +583,7 @@ const okNoun=v=>{ v=v.trim().replace(/^the\s+/i,""); return v.length>=2 && /^[A-
 //  DAY 3 · LIQUID
 // =========================================================
 const RIPPLE_CODE=`int lastStep = -1;
-unsigned long labTalking = 0;           // when this website last sent a message
+unsigned long labTalking = 0;           // when Cygnus Lab last sent a message
 
 // inside the "if (Serial.available() > 0)" part, first line:
   labTalking = millis();
@@ -682,17 +682,17 @@ field.show();`)}<p>Upload, then look. Is it arc 1, on the outer dome, right next
         <div class="glitchbox" style="flex:1;min-width:200px"><span class="gl">PARTICLES ESCAPING THE FIELD</span><div class="row"><button class="small" id="pcm">−</button><b id="pcn" style="font:800 22px var(--mono)">${S.glitches&&S.glitches.g2?0:3}</b><button class="small" id="pcp">+</button></div><div id="pcg"></div></div></div>
         ${codeBlock(RIPPLE_CODE)}
         ${learn("% (remainder)",`<p><code>%</code> gives what's left over after dividing. Anything % 4 is always 0, 1, 2 or 3, so it loops forever.</p>`)}
-        ${learn("Only redraw when something changes",`<p>While <code>field.show()</code> is talking to the lights, your board can't read messages from this website. Redraw only when the picture changes, and it'll never miss a message.</p>`)}`,
+        ${learn("Only redraw when something changes",`<p>While <code>field.show()</code> is talking to the lights, your board can't read messages from Cygnus Lab. Redraw only when the picture changes, and it'll never miss a message.</p>`)}`,
         wire:()=>{ cagePreview("#rprev","ripple"); let n=+$("#pcn").textContent;
           $("#pcp").onclick=()=>{ n++; $("#pcn").textContent=n; };
           $("#pcm").onclick=()=>{ if(S.glitches&&S.glitches.g2){ if(n>0) n--; $("#pcn").textContent=n; return; }
             n--; $("#pcn").textContent=n; if(n<0 && !$("#pcg").innerHTML) glitchFound("g2", $("#pcg")); }; }},
-      {title:"The quiet rule", html:()=>`${learn("The quiet rule",`<p>Pilots and air traffic control never talk over each other. Before a pilot speaks, they wait for the radio to be clear.</p><p>The lab does the same: it sends one blank space first, like clearing its throat, and your board waits until this website has been silent for 20 ms before it redraws.</p><p><b>New word: buffer.</b> Your board's tiny inbox for letters that arrive while it's busy. It only holds a couple at a time while the lights are being drawn.</p>`)}
+      {title:"The quiet rule", html:()=>`${learn("The quiet rule",`<p>Pilots and air traffic control never talk over each other. Before a pilot speaks, they wait for the radio to be clear.</p><p>The lab does the same: it sends one blank space first, like clearing its throat, and your board waits until Cygnus Lab has been silent for 20 ms before it redraws.</p><p><b>New word: buffer.</b> Your board's tiny inbox for letters that arrive while it's busy. It only holds a couple at a time while the lights are being drawn.</p>`)}
         <p>That's what <code>labTalking</code> and <code>quiet</code> do in your ripple.</p>${fieldLine("LIQUID")}`},
-      pingCheck(ctx, {intro:`<p>Upload, link to board, and leave the ripple running. This website will ping it 10 times.</p>`})]},
+      pingCheck(ctx, {intro:`<p>Upload, link board to Cygnus Lab, and leave the ripple running. Cygnus Lab will ping it 10 times.</p>`})]},
   "3-4": {title:"BOSS: The Leak", type:"boss2", xp:150, boss:true, hintsAfterFail:true, ach:"leak", ms:600, lives:3, family:/^SEALED:\d+$/,
     enemy:"The Leak", winWord:"SEALED", loseWord:"IT'S LEAKING.",
-    brief:"Liquids find gaps. {SPEC} is pushing against the outer dome, and every time it tries a different spot.\n\nWhen it finds a weak arc, your board has to seal it fast and tell this website exactly which one it sealed. Drips don't wait.\n\nNext page: how your board puts a number into a message. Then the rules.",
+    brief:"Liquids find gaps. {SPEC} is pushing against the outer dome, and every time it tries a different spot.\n\nWhen it finds a weak arc, your board has to seal it fast and tell Cygnus Lab exactly which one it sealed. Drips don't wait.\n\nNext page: how your board puts a number into a message. Then the rules.",
     rules:["The lab sends <code>LEAK:4</code>. Light arc 4 red and answer <code>SEALED:4</code>.","15 leaks. Later ones come two at a time.","600 ms each.","3 misses and it gets out. No progress lost."],
     rounds:()=>{ const R=[]; for(let i=0;i<7;i++){ const a=rnd(1,6); R.push({send:["LEAK:"+a], expect:["SEALED:"+a], arcs:[a]}); }
       for(let i=0;i<4;i++){ const a=rnd(1,6); let b=rnd(1,6); while(b===a) b=rnd(1,6); R.push({send:["LEAK:"+a,"LEAK:"+b], expect:["SEALED:"+a,"SEALED:"+b], arcs:[a,b], ms:850, gap:200}); }
@@ -702,7 +702,7 @@ field.show();`)}<p>Upload, then look. Is it arc 1, on the outer dome, right next
     loseLearn:learn("Off by one",`<p>The lab counts arcs from 1. Your code counts from 0. So <code>LEAK:4</code> is number 3 in your code.</p>${codeBlock(LEAK_CODE)}`),
     emotes:"Percy chases the last red light around the dome. Cocoa Bean yells \"SEALED!\" at nobody. Callie: \"amaze, amaze, amaze\" (muffled). Cookie refuses.",
     hints:[
-      "Cookie puts a paw on the wrong arc, then moves it one arc over. (Off by one: this website says arc 4, your code calls it 3.)",
+      "Cookie puts a paw on the wrong arc, then moves it one arc over. (Off by one: Cygnus Lab says arc 4, your code calls it 3.)",
       "String(n) turns a number back into letters, so you can glue it onto SEALED:.",
       "If the red goes away too fast, it's your ripple painting over it. That's fine! The lab only checks your answer!",
       ["the whole block, it goes with the other else ifs", LEAK_CODE]]},
@@ -796,7 +796,7 @@ LiquidCrystal_I2C screen(0x27, 16, 2);   // 16 letters, 2 lines`, [], `<p>Inside
   screen.print("STATE: GAS");
   screen.setCursor(0, 1);                // column 0, line 2
   screen.print("FIELD LEVEL 1");`)}`),
-      codePage("Let this website write on your screen", `<p>A new command: <code>SAY:HELLO|MORGAN</code> puts HELLO on line 1 and MORGAN on line 2. Split the message at the <code>|</code> with <code>indexOf()</code>.</p>`, SAY_CODE,
+      codePage("Let Cygnus Lab write on your screen", `<p>A new command: <code>SAY:HELLO|MORGAN</code> puts HELLO on line 1 and MORGAN on line 2. Split the message at the <code>|</code> with <code>indexOf()</code>.</p>`, SAY_CODE,
         [["indexOf()","<code>indexOf('|')</code> tells you where the | is. <code>substring(0, bar)</code> is everything before it, <code>substring(bar + 1)</code> is everything after."]], "", {blank:"words.indexOf('|')", ok:["words.indexOf('|')",'words.indexOf("|")'], hint:"Which String tool finds where the | is? Use it on words."}),
       sayCheck(ctx)]},
   "4-4": {title:"BOSS: Pressure Spike", type:"boss2", xp:150, boss:true, hintsAfterFail:true, ach:"pressure", ms:600, lives:3, family:/^LEVEL:\d+$/,
@@ -932,7 +932,7 @@ Small problem. Percy found the warmest spot in the lab, which is your base, and 
       "Cookie taps the pad once. Just once. Then looks at the screen. (One tap should be one step.)",
       "...wasTouched... remember the last moment... (Percy is still asleep. On the pad.)",
       "Screen shows PLASMAD? Leftover letters! Print spaces after the name! SHAW!",
-      ["the whole switch. and change your FIELD? answer to \"FIELD:\" + String(STATES[mode]) so this website knows which one. ____ is the moment you touch: touched now AND not touched before", SWITCH_CODE.replace("touched && !wasTouched","____")]],
+      ["the whole switch. and change your FIELD? answer to \"FIELD:\" + String(STATES[mode]) so Cygnus Lab knows which one. ____ is the moment you touch: touched now AND not touched before", SWITCH_CODE.replace("touched && !wasTouched","____")]],
     pages:ctx=>[
       {title:"Wire the touch pad", html:()=>`${wiringSVG([["GND","pad GND"],["5V","pad VCC"],["2","pad SIG"],["A4","screen"],["A5","screen"],["6","strand"]])}
         <p class="action"><b>Unplug the USB cable first.</b> Then: touch pad <b>VCC</b> → 5V. <b>GND</b> → GND. <b>SIG</b> → pin 2.</p><p>It fits in the slot on the base, under Percy, who does not move.</p>`},
@@ -990,7 +990,7 @@ else if (msg == "HEAT?") {
   Serial.println("HEAT:" + String(plasmaHeat));
 }`),
       {title:"Find the limit", ready:()=>false, html:()=>`<p>Find the highest <code>plasmaHeat</code> the field can hold. Stop at the red line.</p>
-        ${acts([["Raise plasmaHeat, upload, then link to board",connectRow()],["Read the heat",`<div id="hg">${gauge(0,10,7,"HEAT ?")}</div>
+        ${acts([["Raise plasmaHeat, upload, then link board to Cygnus Lab",connectRow()],["Read the heat",`<div id="hg">${gauge(0,10,7,"HEAT ?")}</div>
         <div class="row"><button id="hBtn" data-main>🌡 Read the heat</button>${Device.virtual||S.virtual?`<button class="small" id="vh">Preview only: heat +1</button><button class="small" id="vhm">−1</button>`:""}</div>
         <div class="status" id="ck"></div><div id="ck2"></div>`]],{conn:1})}
         <div class="glitchbox"><span class="gl">FIELD PREVIEW · BRIGHTNESS</span><div class="row"><input id="brIn" style="width:5em" value="30" autocomplete="off"><button class="small" id="brGo">Set</button>
@@ -1152,13 +1152,13 @@ Object.assign(LEVELS, {
     vis:st=>{ const g=st.g||1, dark=st.g===9; return `<div style="text-align:center" class="${dark?"bshake":""}"><svg width="140" height="140" viewBox="0 0 140 140" aria-label="The specimen">
       <circle cx="70" cy="70" r="${dark?14:50-g*3}" fill="${dark?"#000":"#e9a0ff"}" opacity="${dark?1:(.25+g*.08).toFixed(2)}" stroke="${dark?"#a13cff":"none"}" stroke-width="2"/></svg>
       <div class="dim" style="font:700 13px var(--mono)">GRAVITY ${st.g==null?"—":st.g} · pulse ${st.g?Math.round(900/st.g)+" ms":"—"}</div></div>`; },
-    loseLearn:n=>learn("Never divide by nothing",`<p><code>pulseTime</code> has to be a variable you can change. And <code>GRAVITY:0</code> must be ignored, or <code>900 / 0</code> breaks everything.</p>${n>=2?codeBlock(GRAVITY_CODE):`<ol><li><b>READ</b> the number after GRAVITY: with toInt().</li><li><b>DECIDE:</b> only if it's bigger than 0…</li><li>…set pulseTime to 900 divided by it, and answer PULL: and the same number.</li><li>If it's 0, do nothing. Don't answer.</li></ol><p class="dim">Lose once more and this website shows the code.</p>`}`),
+    loseLearn:n=>learn("Never divide by nothing",`<p><code>pulseTime</code> has to be a variable you can change. And <code>GRAVITY:0</code> must be ignored, or <code>900 / 0</code> breaks everything.</p>${n>=2?codeBlock(GRAVITY_CODE):`<ol><li><b>READ</b> the number after GRAVITY: with toInt().</li><li><b>DECIDE:</b> only if it's bigger than 0…</li><li>…set pulseTime to 900 divided by it, and answer PULL: and the same number.</li><li>If it's 0, do nothing. Don't answer.</li></ol><p class="dim">Lose once more and Cygnus Lab shows the code.</p>`}`),
     emotes:"Cocoa Bean finally gets her pets. Percy puts out a small fire nobody asked about. Callie: \"amaze, amaze, amaze.\" Cookie flops down next to your keyboard and asks for cuddles. The only time he does.",
     hints:[
       "Cookie watches the pulse get faster and faster, and doesn't blink.",
       "Divide the beat by the pull. Never by nothing.",
       "pulseTime needs to be a variable, not a const! You're changing it! SHAW!",
-      "um ok, words first: read the number. if it's bigger than zero, pulseTime is 900 divided by it, and you say PULL and the number. if it's zero you say nothing. if you lose twice this website shows the code, I checked"]},
+      "um ok, words first: read the number. if it's bigger than zero, pulseTime is 900 divided by it, and you say PULL and the number. if it's zero you say nothing. if you lose twice Cygnus Lab shows the code, I checked"]},
   "6-S": stretchLevel("Fading Heartbeat", "6-3", "FROM · COCOA BEAN · LAB MANAGER", "The pulse just snaps from place to place. A real heartbeat fades. Make it fade. Then pets.",
     "Instead of jumping straight to black, let each stage fade out over its third of the beat.", `int part = millis() % (pulseTime / 3);              // how far into this stage
 int glow = 255 - part * 255 / (pulseTime / 3);      // 255 down to 0
@@ -1559,7 +1559,7 @@ const CONCEPTS={
     words:[["function","named, reusable code"],["parameter","a blank you fill in when you use it"],["void","this function doesn't hand anything back"],["uint32_t","a box big enough for a whole colour"]]},
   intdiv:{t:"Whole-number division", b:"Whole numbers divide into whole numbers: <code>900 / 7</code> is 128, not 128.57. The leftover is thrown away (and <code>%</code> is what's left over).",
     rw:"9 slices of pizza shared by 4 people: everyone gets 2 (9 / 4 = 2) and 1 slice is left (9 % 4 = 1).", words:[["integer division","whole-number dividing; the remainder is dropped"]]},
-  changing:{t:"Variables that change while running", b:"In this fight <code>pulseTime</code> changes every time this website sends GRAVITY. That's why it can't be a const. The code reads the box fresh every loop, so the heartbeat speeds up straight away.",
+  changing:{t:"Variables that change while running", b:"In this fight <code>pulseTime</code> changes every time Cygnus Lab sends GRAVITY. That's why it can't be a const. The code reads the box fresh every loop, so the heartbeat speeds up straight away.",
     rw:"A treadmill's speed setting: you change it while running, and the belt follows at once.", words:[]},
   lookup:{t:"A lookup table, and stepping back round", b:"<code>ORBIT[]</code> stores the <b>order</b> to visit the arcs in. The loop counts 0–11, and the array turns each count into the right arc.\n\nOne step back from position 0 should be 11, not −1. <code>(pos + 11) % 12</code> steps back without going below zero.",
     rw:"A seating chart turns \"seat 0, seat 1\" into names. And what time was it 2 hours before 1 o'clock? Not −1 o'clock: 11.", words:[["lookup table","an array that turns one number into another"]]},
@@ -1625,7 +1625,7 @@ const TEACH={
   "2-2":{concepts:[[-1,["circuit","address"],"How the strand works"]]},
   "2-3":{concepts:[[1,["forloop"],"New ideas: loops and power"],[1,["vars","rgb"],"New ideas: the field"]],
     predict:{code:`for (int i = ARC_LIGHTS; i < ALL_LIGHTS; i++) {\n  field.setPixelColor(i, field.Color(80, 180, 255));\n}\nfield.show();`, q:"With this code, what will your desk do?",
-      a:["Only the core glows icy blue. The arcs stay dark.","Every light glows icy blue.","The arcs glow blue and the core stays dark.","Nothing, until this website sends a command."], why:"The loop starts at ARC_LIGHTS (48), the first core light. Lights 0 to 47 are the arcs, and nothing tells them to turn on."},
+      a:["Only the core glows icy blue. The arcs stay dark.","Every light glows icy blue.","The arcs glow blue and the core stays dark.","Nothing, until Cygnus Lab sends a command."], why:"The loop starts at ARC_LIGHTS (48), the first core light. Lights 0 to 47 are the arcs, and nothing tells them to turn on."},
     skip:{q:"for (int i = 48; i < 86; i++) — how many lights does this loop colour?", a:["38","86","48","37"], why:"From 48 up to 85: 86 − 48 = 38."}},
   "3-2":{concepts:[[0,["zero"]]]},
   "3-3":{concepts:[[0,["modulo"]]],
@@ -1788,7 +1788,7 @@ const onHeard=fn=>{ const off=Device.onLine(fn); cleanup.push(off); };
 function startStrip(el){
   if(!el) return; const add=(cls,txt)=>{ if(!document.body.contains(el)) return;
     if(el.querySelector(".h0")) el.innerHTML=""; el.insertAdjacentHTML("beforeend",`<div class="${cls}">${esc(txt)}</div>`); while(el.children.length>14) el.firstChild.remove(); el.scrollTop=el.scrollHeight; };
-  el.innerHTML=`<span class="h h0">Messages between this website and your board appear here.</span>`;
+  el.innerHTML=`<span class="h h0">Messages between Cygnus Lab and your board appear here.</span>`;
   onSent(l=>{ l=l.trim(); if(l) add("o","lab → board   "+l); });
   onHeard(l=>{ l=l.trim(); if(!l||l==="LAB:HELLO") return; add("i","board → lab   "+l); });
 }
@@ -1826,7 +1826,7 @@ const WIRE_SETS={
   pad:{title:"Touch pad",day:5,rows:[["Pad SIG → pin 2","SIG"],["Pad VCC → 5V","VCC"],["Pad GND → GND","GND"]]}};
 const WIRE_COLOURS=["","red","black","white","yellow","green","blue","orange","brown","purple","grey"];
 function wireRecordHTML(key, bare){ const W=WIRE_SETS[key], r=S.wires[key]||{};
-  return `${bare?`<p class="dim" style="margin:0">If something breaks later, this website shows you this.</p>`:`<div class="learn"><div class="lt">YOUR WIRING RECORD · ${W.title}</div><p style="margin:0">Which colour wire did you use for each? If something breaks later, this website shows you this.</p>`}
+  return `${bare?`<p class="dim" style="margin:0">If something breaks later, Cygnus Lab shows you this.</p>`:`<div class="learn"><div class="lt">YOUR WIRING RECORD · ${W.title}</div><p style="margin:0">Which colour wire did you use for each? If something breaks later, Cygnus Lab shows you this.</p>`}
     <div class="wrec">${W.rows.map(([label,k])=>`<span>${label}</span><select data-wr="${key}|${k}" aria-label="${esc(label)}">${WIRE_COLOURS.map(c=>`<option ${r[k]===c?"selected":""} value="${c}">${c||"choose…"}</option>`).join("")}</select>`).join("")}</div>${bare?"":"</div>"}`; }
 function wireRecordWire(){ document.querySelectorAll("[data-wr]").forEach(s=>s.onchange=()=>{ const [k,w]=s.dataset.wr.split("|"); S.wires[k]=S.wires[k]||{}; S.wires[k][w]=s.value; save(); }); }
 function wireRecordSummary(day){ const out=Object.entries(WIRE_SETS).filter(([k,W])=>W.day<=day && S.wires[k]).map(([k,W])=>`<b>${W.title}:</b> `+W.rows.map(([l,w])=>`${l.split(" → ")[1]} ← ${S.wires[k][w]||"?"} wire`).join(" · "));
@@ -1840,14 +1840,14 @@ const SYMPTOMS=[
   {k:"lcdtext",d:4,label:"Screen lights up but shows no text",wire:true,fix:["Turn the small screw on the blue box on the back of the screen, slowly, while it's on. That's the contrast.","Some screens use address <code>0x3F</code> instead of <code>0x27</code>. Change it in the <code>LiquidCrystal_I2C screen(…)</code> line."]},
   {k:"lcdbox",d:4,label:"Screen shows a row of boxes",fix:["Boxes mean the screen has power but your code never set it up. Check <code>screen.init();</code> and <code>screen.backlight();</code> are in <code>setup()</code>.","Then try the contrast screw."]},
   {k:"lcddark",d:4,label:"Screen stays completely dark",wire:true,fix:["Screen VCC to 5V, GND to GND.","SDA to A4 and SCL to A5. Swapped, the screen stays blank."]},
-  {k:"pad",d:5,label:"Touching the pad does nothing",wire:true,fix:["Pad SIG goes to pin 2, and <code>TOUCH_PIN</code> is 2.","Pad VCC to 5V, GND to GND. A small light on the pad should glow when you touch it.","If the pad's light works but this website sees nothing, it's the code: check <code>pinMode(TOUCH_PIN, INPUT);</code> in <code>setup()</code>."]}];
+  {k:"pad",d:5,label:"Touching the pad does nothing",wire:true,fix:["Pad SIG goes to pin 2, and <code>TOUCH_PIN</code> is 2.","Pad VCC to 5V, GND to GND. A small light on the pad should glow when you touch it.","If the pad's light works but Cygnus Lab sees nothing, it's the code: check <code>pinMode(TOUCH_PIN, INPUT);</code> in <code>setup()</code>."]}];
 function troubleshoot(el, day){
   if(!el) return; day=day||+(CUR||"2")[0];
   el.innerHTML=`<div class="fixlist"><b>What do you see on your desk?</b><div class="sym">${SYMPTOMS.filter(s=>s.d<=day).map(s=>`<button class="small" data-sym="${s.k}">${s.label}</button>`).join("")}</div><div id="symOut"></div></div>`;
   el.querySelectorAll("[data-sym]").forEach(b=>b.onclick=async()=>{ const s=SYMPTOMS.find(x=>x.k===b.dataset.sym); const out=$("#symOut");
-    out.innerHTML=`<p class="dim">${s.code?"🧩 This one is the <b>code</b>.":s.wire?"🔌 Your board answered this website, so the code is running. This is almost always a <b>wire</b>.":"⚙ One line of setup code."}</p><ol>${s.fix.map(f=>`<li>${f}</li>`).join("")}</ol>${s.wire?wireRecordSummary(day):""}<div id="stOut"></div>${bugTip(s.code?4:3)}`;
+    out.innerHTML=`<p class="dim">${s.code?"🧩 This one is the <b>code</b>.":s.wire?"🔌 Your board answered Cygnus Lab, so the code is running. This is almost always a <b>wire</b>.":"⚙ One line of setup code."}</p><ol>${s.fix.map(f=>`<li>${f}</li>`).join("")}</ol>${s.wire?wireRecordSummary(day):""}<div id="stOut"></div>${bugTip(s.code?4:3)}`;
     if(s.status && Device.connected){ const r=await Device.ask("STATUS?", l=>/^STATUS:/.test(l), 300, 1500); const so=$("#stOut"); if(!so) return;
-      if(!r) so.innerHTML=`<p class="dim">(This website asked your board <code>STATUS?</code> and got no answer. That part of your code is from Day 2's "Answer this website" page.)</p>`;
+      if(!r) so.innerHTML=`<p class="dim">(Cygnus Lab asked your board <code>STATUS?</code> and got no answer. That part of your code is from Day 2's "Answer Cygnus Lab" page.)</p>`;
       else { const [n,br]=r.slice(7).split(",").map(Number); so.innerHTML=`<div class="status ${br>30?"warn":"good"}">Your board says: ${n} lights, brightness ${br}. ${br>30?"Brightness over 30 can flicker on USB. Set MAX_BRIGHT back to 30.":`Count your pebbles: are there exactly ${n}?`}</div>`; } } });
 }
 
@@ -1862,7 +1862,7 @@ lookAtDesk=function(ctx, question){
   document.querySelectorAll("[data-pk]").forEach(b=>b.onclick=()=>{ const k=b.dataset.pk;
     if(k===kind){ sfx("ding"); $("#lkM").innerHTML=`<div class="status good">That's the one. Screen and desk agree.</div>`; setTimeout(()=>ctx.pass(),500); return; }
     if(k==="dark"){ $("#lkM").innerHTML=`<div class="status warn">The board answered, so your code runs. If nothing lights, it's almost always a wire.</div><div id="tsh"></div>`; troubleshoot($("#tsh")); $("#tsh [data-sym=none]")?.click(); return; }
-    $("#lkM").innerHTML=`<div class="status warn">Your lights work, but they're running a different pattern from the working code on this website.</div><div id="tsh"></div>`; troubleshoot($("#tsh")); $("#tsh [data-sym=pattern]")?.click(); });
+    $("#lkM").innerHTML=`<div class="status warn">Your lights work, but they're running a different pattern from the working code on Cygnus Lab.</div><div id="tsh"></div>`; troubleshoot($("#tsh")); $("#tsh [data-sym=pattern]")?.click(); });
   $("#pkNone").onclick=()=>{ $("#lkM").innerHTML=`<div id="tsh"></div>`; troubleshoot($("#tsh")); };
 };
 
@@ -1892,12 +1892,12 @@ Object.entries(LEVELS).forEach(([id,L])=>{ if(L.type!=="seq"||!L.pages) return; 
 const STATUS_CODE=`else if (msg == "STATUS?") {
   Serial.println("STATUS:" + String(ALL_LIGHTS) + "," + String(MAX_BRIGHT));
 }`;
-insertPages("2-3", -1, ()=>[{title:"Let this website check your board", html:()=>`<p>One more command. When something looks wrong on your desk, this website will ask your board how many lights it thinks it has, and how bright. Add this after the <code>FIELD?</code> part:</p>${codeBlock(STATUS_CODE)}
+insertPages("2-3", -1, ()=>[{title:"Let Cygnus Lab check your board", html:()=>`<p>One more command. When something looks wrong on your desk, Cygnus Lab will ask your board how many lights it thinks it has, and how bright. Add this after the <code>FIELD?</code> part:</p>${codeBlock(STATUS_CODE)}
   ${learn("Why ask the board?",`<p>If the board's answer is right but the desk looks wrong, the code isn't the problem. It must be a wire. That's how you tell them apart.</p>`)}`}]);
 
 // ---- arc roll-call before The Leak: does arc 1 light when the lab says 1? ----
 LEVELS["3-4"].briefExtra=()=>({html:`<div class="tryit"><span class="gl">📣 ARC ROLL-CALL · TRY IT</span> <span class="fine">(optional)</span>
-  <p style="margin:4px 0">Once your LEAK code is in: this website calls arcs 1 to 12, one at a time. Watch your desk. The red arc should match the number.</p>
+  <p style="margin:4px 0">Once your LEAK code is in: Cygnus Lab calls arcs 1 to 12, one at a time. Watch your desk. The red arc should match the number.</p>
   <div class="row"><button class="small" id="rcGo">📣 Start roll-call</button></div><div id="rcOut"></div></div>`,
   wire:()=>{ $("#rcGo").onclick=async()=>{ if(!needDeviceRC()) return; $("#rcGo").disabled=true; const out=$("#rcOut");
     for(let a=1;a<=12;a++){ if(!$("#rcOut")) return; out.innerHTML=`<div class="rollnum">${a}</div><div id="rcCage" style="max-width:150px;margin:auto"></div>`;
@@ -1906,11 +1906,11 @@ LEVELS["3-4"].briefExtra=()=>({html:`<div class="tryit"><span class="gl">📣 AR
     if(!$("#rcOut")) return;
     out.innerHTML=`<p class="action">Did every red arc match its number?</p><div class="row"><button class="small primary" id="rcY">Yes, all 12</button><button class="small" id="rcS">Each one was one arc off</button><button class="small" id="rcM">Some were in the wrong place</button><button class="small" id="rcN">Nothing lit</button></div><div id="rcM2"></div>`;
     $("#rcY").onclick=()=>{ $("#rcM2").innerHTML=`<div class="status good">Wiring and arc map agree. Ready for the fight.</div>`; };
-    $("#rcS").onclick=()=>{ $("#rcM2").innerHTML=`<div class="status warn">Every arc shifted by the same amount means the wires are fine and it's the <b>code</b>. Read the fight rules again: this website counts arcs from 1. What does your code count from?</div>`; };
+    $("#rcS").onclick=()=>{ $("#rcM2").innerHTML=`<div class="status warn">Every arc shifted by the same amount means the wires are fine and it's the <b>code</b>. Read the fight rules again: Cygnus Lab counts arcs from 1. What does your code count from?</div>`; };
     $("#rcM").onclick=()=>{ $("#rcM2").innerHTML=`<div class="status warn">Scrambled arcs mean the code is fine but the strand goes round the cage in a different order from the map. That's <b>wiring</b>. Check where the strand enters each arc against the cage page on Day 2.</div>${wireRecordSummary(3)}`; };
     $("#rcN").onclick=()=>{ $("#rcM2").innerHTML=`<div id="rcTs"></div>`; troubleshoot($("#rcTs"),3); };
     $("#rcGo").disabled=false; }; }});
-const needDeviceRC=()=>{ if(Device.connected) return true; $("#rcOut").innerHTML=`<div class="status bad">Link to board first, on the fight screen.</div>`; return false; };
+const needDeviceRC=()=>{ if(Device.connected) return true; $("#rcOut").innerHTML=`<div class="status bad">Link board to Cygnus Lab first, on the fight screen.</div>`; return false; };
 
 // ---- tap a line of code, see the lights it touches ----
 function pixCageSVG(lit){
@@ -1980,7 +1980,7 @@ function flSketchText(st){
   push("  // 3. SHOW: only when the picture changes"); push("  int f = (millis() / SPEED) % FRAMES;"); push("  if (f != lastFrame) {"); push("    lastFrame = f;");
   push("    setCore(field.Color(art[f][0][0], art[f][0][1], art[f][0][2]));");
   push("    for (int a = 1; a <= 12; a++) {"); push("      setArc(a, field.Color(art[f][a][0], art[f][a][1], art[f][a][2]));"); push("    }"); push("    field.show();"); push("  }"); push("");
-  push("  // 4. ANSWER: so this website can read your painting"); push("  if (Serial.available() > 0) {"); push("    String msg = Serial.readStringUntil('\\n');"); push("    msg.trim();");
+  push("  // 4. ANSWER: so Cygnus Lab can read your painting"); push("  if (Serial.available() > 0) {"); push("    String msg = Serial.readStringUntil('\\n');"); push("    msg.trim();");
   push('    if (msg.startsWith("PING")) Serial.println("PONG" + msg.substring(4));');
   push('    else if (msg == "FRAMES?") Serial.println("FRAMES:" + String(FRAMES));');
   push('    else if (msg == "SPEED?") Serial.println("SPEED:" + String(SPEED));');
@@ -2023,7 +2023,7 @@ const FL_MISSIONS=[
    check:st=>st.frames>=2&&JSON.stringify(st.art[0])!==JSON.stringify(st.art[1]), bad:"The board needs FRAMES = 2 and a second picture that's different from the first.", pretend:st=>{ st.frames=2; st.art[1]=st.art[0].map(c=>c.slice()); st.art[1][3]=[0,0,0]; st.art[1][9]=[255,220,66]; }},
   {t:"Stop typing colours", lead:"Make all 12 arcs of frame 1 the same colour without editing 12 lines. Inside <code>setup()</code>, after <code>field.begin()</code>, write a <code>for</code> loop that sets <code>art[0][a][0]</code>, <code>[1]</code> and <code>[2]</code> for arcs 1 to 12. Then paste your sketch below.", learn:"A loop writes the same thing many times. Computers don't get bored; you do.",
    needPaste:/for\s*\([^)]*\)[\s\S]*?art\s*\[\s*0\s*\]/, check:st=>{ const c=st.art[0][1]; return c.join()!=="0,0,0"&&st.art[0].slice(1).every(x=>x.join()===c.join()); }, bad:"All 12 arcs in frame 1 need the same colour, and the pasted sketch needs your for loop.", pretend:st=>{ for(let a=1;a<=12;a++) st.art[0][a]=[0,200,255]; }},
-  {t:"Make it move by itself", lead:"No frames this time. In <code>loop()</code>, work out <code>int lit = (millis() / SPEED) % 12 + 1;</code>, then light arc <code>lit</code> white and every other arc off. Upload, then tell this website what your desk does.", learn:"<code>%</code> wraps a number that keeps growing into 0 to 11, forever. Same trick as Day 3's ripple.",
+  {t:"Make it move by itself", lead:"No frames this time. In <code>loop()</code>, work out <code>int lit = (millis() / SPEED) % 12 + 1;</code>, then light arc <code>lit</code> white and every other arc off. Upload, then tell Cygnus Lab what your desk does.", learn:"<code>%</code> wraps a number that keeps growing into 0 to 11, forever. Same trick as Day 3's ripple.",
    needPaste:/%\s*12/, eyes:"walk"},
   {t:"Your own pattern", lead:"Pick an idea, or invent one. Paste your sketch below to see what your code says the cage should do, then compare with your desk.", learn:"There's no wrong answer here. That's the point.", own:true}];
 const FL_IDEAS=[["🗼 Lighthouse","One white arc moving round the outer dome. 6 frames."],["⭐ Texas flag","Blue, white and red arcs, a white star in the core. Make it wave."],["🐈 Cookie's heartbeat","Core on, off, on, long rest. Slow SPEED."],["❓ Guess it","Make something and see if someone can guess what it is."],["👆 Tap to switch","Use the touch pad from Day 5 to switch between two paintings."]];
@@ -2070,7 +2070,7 @@ function showFreeLab(){
     const drawMission2=()=>{ if(FL_MISSIONS.every((_,j)=>P.done[j])) award("artist"); $("#flMis").querySelectorAll("[data-mi]").forEach((b,j)=>{ b.className=(P.done[j]?"ok ":"")+(j===i?"cur":""); b.textContent=P.done[j]?"✓":j+1; });
       if(i<FL_MISSIONS.length-1) $("#flMr").insertAdjacentHTML("beforeend",`<div class="row"><button class="small primary" id="flNext">Next mission →</button></div>`), $("#flNext").onclick=()=>{ P.m=i+1; save(); drawMission(); }; };
     const pasted=()=>$("#flPaste").value||P.paste||"";
-    const needPaste=()=>{ if(M.needPaste && !M.needPaste.test(pasted())){ $("#flPasteBox").open=true; $("#flMr").innerHTML=`<div class="status warn">Paste your sketch in the box below first, so this website can see your ${M.eyes?"<code>%</code>":"<code>for</code> loop"}.</div>`; return false; } return true; };
+    const needPaste=()=>{ if(M.needPaste && !M.needPaste.test(pasted())){ $("#flPasteBox").open=true; $("#flMr").innerHTML=`<div class="status warn">Paste your sketch in the box below first, so Cygnus Lab can see your ${M.eyes?"<code>%</code>":"<code>for</code> loop"}.</div>`; return false; } return true; };
     if($("#flPre")) $("#flPre").onclick=()=>{ Device.vArt=Device.vArt||flStarter(); M.pretend&&M.pretend(Device.vArt);
       if(M.needPaste) $("#flPaste").value= M.eyes?"int lit = (millis() / SPEED) % 12 + 1;":"for (int a = 1; a <= 12; a++) { art[0][a][0] = 0; art[0][a][1] = 200; art[0][a][2] = 255; }";
       $("#flPre").textContent="Pretend change made. Now check."; };
@@ -2080,7 +2080,7 @@ function showFreeLab(){
       opts.forEach((k,j)=>animCage($("#ey"+j),k)); document.querySelectorAll("[data-ey]").forEach(b=>b.onclick=()=>{ if(b.dataset.ey==="walk") win(); else { $("#eyM").innerHTML=`<div id="eyTs"></div>`; b.dataset.ey==="dark"?(troubleshoot($("#eyTs"),7),$("#eyTs [data-sym=none]")?.click()):(troubleshoot($("#eyTs"),7),$("#eyTs [data-sym=pattern]")?.click()); } }); };
     if($("#flOwn")) $("#flOwn").onclick=()=>{ win(); $("#flMr").insertAdjacentHTML("beforeend",`<div class="row"><button class="small" id="flShow">🌟 Show it to someone</button></div>`); $("#flShow").onclick=showOff; };
   };
-  const read=async()=>{ if(!Device.connected){ msg("bad","Link to board first: click 🔌 Link to board, above."); return null; }
+  const read=async()=>{ if(!Device.connected){ msg("bad","Link board to Cygnus Lab first: click 🔌 Link board to Cygnus Lab, above."); return null; }
     msg("warn","Reading your board…"); const ns=await flReadBoard((n,t)=>msg("warn",`Reading your board… ${n} of ${t}`));
     if(!$("#freeLab")) return null;
     if(!ns){ msg("bad",`Your board didn't answer <code>FRAMES?</code>. Is the painting sketch uploaded? (Your lab sketch doesn't know these words.)`); return null; }

@@ -6,11 +6,11 @@
 //  P4 more than one action = numbered list               P9 explain every new word on screen
 //  P5 end with "What you should see"                     P10 a website = a button that opens it
 //  P11 three names, always the same: "your board" (the Arduino Uno), "Arduino IDE" (the app),
-//      "this website" (Cygnus Lab). Never "Arduino" alone, never "the lab" in an instruction.
+//      "Cygnus Lab" (said once as "Cygnus Lab (this website)"). Never "Arduino" alone, never "the lab" in an instruction.
 //  P12 teaching beats story: no word a kid could take literally the wrong way ("listen" -> a mic?)
 // =========================================================
 const OS = IS_MAC ? "mac" : /Win/.test(navigator.userAgentData?.platform || navigator.platform || navigator.userAgent) ? "win" : "other";
-PHASES[1][1]=/^(Wire |Install the library|Name your field|Download Arduino|Install Arduino|Put this website|Tell Arduino|Take a tour|Make the L|Close Blink|Add the lights|Link this website)/;
+PHASES[1][1]=/^(Wire |Install the library|Name your field|Download Arduino|Install Arduino|Put Cygnus Lab|Tell Arduino|Take a tour|Make the L|Close Blink|Add the lights|Link Cygnus Lab)/;
 const PORT_EX = OS==="mac" ? "<code>/dev/cu.usbmodem1101</code>" : "<code>COM3</code>";
 
 document.head.insertAdjacentHTML("beforeend", `<style>
@@ -102,7 +102,7 @@ window.addEventListener("popstate",e=>{
   afterMap=function(){ prev();
     const mp=document.querySelector(".mappanel"); if(!mp || mp.querySelector(".maphead")) return;
     const first=!S.seenMap;
-    mp.insertAdjacentHTML("afterbegin",`<div class="maphead"><h1>Lab map</h1>${first?`<p>This is your home base. Every time you open this website, you start here. Your next level is always the big button.</p>`:""}</div>`);
+    mp.insertAdjacentHTML("afterbegin",`<div class="maphead"><h1>Lab map</h1>${first?`<p>This is your home base. Every time you open Cygnus Lab, you start here. Your next level is always the big button.</p>`:""}</div>`);
     if(first){ S.seenMap=true; save(); }
   }; }
 
@@ -179,7 +179,7 @@ RENDER.station.wire=(id)=>{
     {title:"Download Arduino IDE",
       html:()=>`<p class="why"><span class="term">Arduino IDE</span> is the app where you write code and send it to your board. It's free. Ask a grown-up before you download it.</p>
         <p>From here on you'll use three things, and each one always has the same name:</p>
-        <ul class="three"><li><b>Your board</b>: the Arduino Uno, plugged in with the USB cable.</li><li><b>Arduino IDE</b>: the app on your laptop where you write code.</li><li><b>This website</b>: Cygnus Lab, open in Chrome.</li></ul>
+        <ul class="three"><li><b>Your board</b>: the Arduino Uno, plugged in with the USB cable.</li><li><b>Arduino IDE</b>: the app on your laptop where you write code.</li><li><b>Cygnus Lab</b>: this website, open in Chrome.</li></ul>
         <ol class="do"><li><a class="linkbtn" href="https://www.arduino.cc/en/software" target="_blank" rel="noopener"><button class="primary" type="button">Open the Arduino download page ↗</button></a><br><span class="dim">It opens in a new tab. Come back to this one after.</span></li>
         <li>${DL_PICK.replace(/^<p>|<\/p>$/g,"")}</li>
         <li>The site may ask you to donate. Click <b>Just Download</b>. If it asks about emails, click <b>Just Download</b> again.</li></ol>
@@ -187,9 +187,9 @@ RENDER.station.wire=(id)=>{
     {title:"Install Arduino IDE",
       html:()=>`<p class="why">Now turn that download into an app you can open.</p>${INSTALL_STEPS}
         <div class="see"><b class="k">WHAT YOU SHOULD SEE</b>Arduino IDE opens. The first time, it shows messages at the bottom while it sets itself up. Wait until they stop.</div>`},
-    {title:"Put this website and Arduino IDE side by side",
-      html:()=>`${extraArt("split")}<p class="why">You'll go back and forth between this website and Arduino IDE a lot. Put them next to each other on the screen (split screen) so you never have to switch windows. This website is built to fit in half the screen.</p>${SPLIT_STEPS}
-        <div class="see"><b class="k">WHAT YOU SHOULD SEE</b>This website on the left half of your screen, Arduino IDE on the right half.</div>
+    {title:"Put Cygnus Lab and Arduino IDE side by side",
+      html:()=>`${extraArt("split")}<p class="why">You'll go back and forth between Cygnus Lab and Arduino IDE a lot. Put them next to each other on the screen (split screen) so you never have to switch windows. Cygnus Lab is built to fit in half the screen.</p>${SPLIT_STEPS}
+        <div class="see"><b class="k">WHAT YOU SHOULD SEE</b>Cygnus Lab on the left half of your screen, Arduino IDE on the right half.</div>
         <div class="alt"><button class="small" id="altBtn">Didn't work?</button><div class="altbody" id="altBody" hidden><p>Drag this window to the left edge of the screen and Arduino IDE to the right edge, or ask a grown-up to make each window half the screen wide.</p></div></div>`},
     {title:"Tell Arduino IDE which board you have",
       html:()=>`${ideArt({hl:"board",label:"Arduino IDE with the Select Board dropdown highlighted"})}
@@ -224,15 +224,15 @@ RENDER.station.wire=(id)=>{
         <li>A <span class="term">library</span> is code someone else already wrote that you can use in your sketches. On Day 2 you'll get a strand of lights, and this library is what lets your code control them. Click the box that says <b>Filter your search...</b> and type <code>Adafruit NeoPixel</code>.</li>
         <li>Find <b>Adafruit NeoPixel</b> by <b>Adafruit</b> and click <b>INSTALL</b>. If it asks about other libraries too, click <b>INSTALL ALL</b>.</li></ol>
         <div class="see"><b class="k">WHAT YOU SHOULD SEE</b>The Output says <code>Installed Adafruit NeoPixel@1.16.0</code> (your number may be different), and the library now shows <b>installed</b> under its name, with a <b>REMOVE</b> button where INSTALL was.</div>`},
-    {title:"Link this website to your board", ready:()=>!!S.choices.linkedOnce && !Device.connected,
-      html:()=>`<p class="why">Last setup step. This website and your board need to talk to each other, in both directions:</p>
-        <ul class="three"><li><b>Your board → this website:</b> messages that show this website your code works. (Blink doesn't send any yet. In the next level you'll make your board send its first one.)</li>
-        <li><b>This website → your board:</b> commands that light up your lights and put words on your board's screen during the story and the boss fights.</li></ul>
+    {title:"Link Cygnus Lab to your board", ready:()=>!!S.choices.linkedOnce && !Device.connected,
+      html:()=>`<p class="why">Last setup step. Cygnus Lab (this website) and your board need to talk to each other, in both directions:</p>
+        <ul class="three"><li><b>Your board → Cygnus Lab:</b> messages that show Cygnus Lab your code works. (Blink doesn't send any yet. In the next level you'll make your board send its first one.)</li>
+        <li><b>Cygnus Lab → your board:</b> commands that light up your lights and put words on your board's screen during the story and the boss fights.</li></ul>
         ${cableArt({msg:"✓ linked", ideNote:["Arduino IDE","not using","the cable"]})}
-        <p>Your board's USB cable can link to one app at a time. Arduino IDE needs it to upload code. This website needs it to talk to your board. So you'll switch it back and forth, and it's quick.</p>
+        <p>Your board's USB cable can link to one app at a time. Arduino IDE needs it to upload code. Cygnus Lab needs it to talk to your board. So you'll switch it back and forth, and it's quick.</p>
         <p>From now on, every step starts with a tag that says where it happens: ${AT.ide} ${AT.web} ${AT.board}</p>
         <ol class="do"><li>${AT.web}Click <b>Link board to Cygnus Lab</b> below. ${pickTip()}</li>
-        <li>${AT.web}Look at the light at the top of this website. It turns green: <b>Board linked to Cygnus Lab</b>.</li>
+        <li>${AT.web}Look at the light at the top of Cygnus Lab. It turns green: <b>Board linked to Cygnus Lab</b>.</li>
         <li>${AT.web}Now click <b>Unlink</b>. You'll do this before every upload, so Arduino IDE can use the cable.</li></ol>
         ${connectRow()}
         <div class="see"><b class="k">WHAT YOU SHOULD SEE</b>The light turns green when you link, and back to red when you unlink. That's the whole routine: <b>unlink, upload, link</b>.</div>`,
@@ -303,24 +303,24 @@ RENDER.handshake.wire=(id)=>{
   let got=false, quietFor=0;
   const off=Device.onLine(line=>{
     const hs=$("#hs"), t=line.trim(); if(got || !hs || !t) return;
-    got=true; hs.className="status good"; hs.textContent=`RECEIVED: ${t}\nThis website and your board are linked.`; $("#stp .dock")?.remove(); markDone(id,"First contact made."); award("hello"); sfx("win");
+    got=true; hs.className="status good"; hs.textContent=`RECEIVED: ${t}\nCygnus Lab and your board are linked.`; $("#stp .dock")?.remove(); markDone(id,"First contact made."); award("hello"); sfx("win");
   });
   const quietCheck=setInterval(()=>{ if(got) return clearInterval(quietCheck);
     if(Device.connected && $("#hs")){ quietFor+=1; if(quietFor>=20){ openHints(id); clearInterval(quietCheck); } } },1000);
   cleanup.push(off, ()=>clearInterval(quietCheck));
 };
 
-function cableArt(o={}){ const msg=o.msg||"BEEP BOOP", ide=o.ideNote||["Arduino IDE","Serial Monitor","closed ✕"]; return `<svg viewBox="0 0 360 150" class="pic" role="img" aria-label="Your board links over the USB cable to one app at a time: Arduino IDE or this website">
+function cableArt(o={}){ const msg=o.msg||"BEEP BOOP", ide=o.ideNote||["Arduino IDE","Serial Monitor","closed ✕"]; return `<svg viewBox="0 0 360 150" class="pic" role="img" aria-label="Your board links over the USB cable to one app at a time: Arduino IDE or Cygnus Lab">
   <rect width="360" height="150" fill="#070a18"/>
   <rect x="12" y="48" width="78" height="54" rx="6" fill="#0f6e93"/><text x="51" y="72" text-anchor="middle" font-size="10" fill="#fff" font-weight="700">Your board</text><text x="51" y="86" text-anchor="middle" font-size="8" fill="#cfe">Arduino Uno</text>
   <path d="M90 75 H150" stroke="#aaa" stroke-width="4"/><text x="120" y="66" text-anchor="middle" font-size="8" fill="#aaa">USB cable</text>
   <rect x="150" y="14" width="198" height="122" rx="8" fill="#1a1d2b" stroke="#444"/><text x="249" y="30" text-anchor="middle" font-size="9" fill="#aaa">your laptop</text>
   <rect x="164" y="40" width="80" height="80" rx="5" fill="#1f2229" stroke="#555" stroke-dasharray="4 3"/><text x="204" y="62" text-anchor="middle" font-size="9" fill="#888">${ide[0]}</text><text x="204" y="90" text-anchor="middle" font-size="8" fill="#888">${ide[1]}</text><text x="204" y="102" text-anchor="middle" font-size="8" fill="#888">${ide[2]}</text>
-  <rect x="254" y="40" width="82" height="80" rx="5" fill="#141a3a" stroke="#b2f16a" stroke-width="2"/><text x="295" y="62" text-anchor="middle" font-size="9" fill="#ff7ad9" font-weight="700">This website</text><text x="295" y="92" text-anchor="middle" font-size="8.5" fill="#b2f16a">${msg}</text>
+  <rect x="254" y="40" width="82" height="80" rx="5" fill="#141a3a" stroke="#b2f16a" stroke-width="2"/><text x="295" y="62" text-anchor="middle" font-size="9" fill="#ff7ad9" font-weight="700">Cygnus Lab</text><text x="295" y="74" text-anchor="middle" font-size="7.5" fill="#aaa">(this website)</text><text x="295" y="92" text-anchor="middle" font-size="8.5" fill="#b2f16a">${msg}</text>
   <path d="M150 75 C 200 140, 250 140, 254 96" stroke="#b2f16a" stroke-width="2" fill="none" marker-start="url(#ah)" marker-end="url(#ah)"/><defs><marker id="ah" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10z" fill="#b2f16a"/></marker></defs><text x="180" y="146" font-size="8" fill="#b2f16a">linked to one app at a time</text></svg>`; }
 document.head.insertAdjacentHTML("beforeend",`<style>ul.three{margin:6px 0 12px;padding-left:20px}ul.three li{margin:4px 0}.stepbody h3{margin:18px 0 4px;font-size:17px}</style>`);
 
-// ---------- "connect" is now "link to board": the board is already plugged in; this website links to it over the cable (two-way) ----------
+// ---------- "connect" is now "link to board": the board is already plugged in; Cygnus Lab links to it over the cable (two-way) ----------
 connectRow=function(){
   const id="cn"+Math.random().toString(36).slice(2,7);
   setTimeout(()=>{
@@ -337,7 +337,7 @@ connectRow=function(){
   <div id="${id}m" style="color:var(--bad);margin-top:6px"></div>`;
 };
 { const os=syncConnect; syncConnect=function(b){ os(b); b.textContent = Device.connected ? (Device.virtual ? "✓ Linked to simulator" : "✓ Linked to Cygnus Lab") : "🔌 Link board to Cygnus Lab"; }; }
-// ---------- board light: four states. Chrome only reports plug/unplug for a board this website was given once. ----------
+// ---------- board light: four states. Chrome only reports plug/unplug for a board Cygnus Lab was given once. ----------
 const BOARD={known:false, plugged:false, busy:false};
 function boardState(){
   if(Device.connected) return Device.virtual?["linked","Linked to simulator"]:["linked","Board linked to Cygnus Lab"];
@@ -399,7 +399,7 @@ addRP=function(n){
 const TAGS_FROM_HERE = id => id && !["1-1","1-2","1-3"].includes(id);
 function whereFor(title){
   const t=title.toLowerCase();
-  if(/upload.*link to board/.test(t)) return AT.ide+AT.web;
+  if(/upload.*link board/.test(t)) return AT.ide+AT.web;
   if(/desk|^wire it|look at/.test(t)) return AT.board;
   if(/^(ask|send|start the fight|rematch|read the|check|test)/.test(t)) return AT.web;
   return "";

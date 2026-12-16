@@ -74,15 +74,15 @@ Morgan will switch between their dad's Mac and a Windows laptop. Every step must
 - Each computer needs Arduino IDE installed once.
 
 **Login and saving:**
-- Progress saves to the website (cygnuslab.space) under station code [MORGAN-CODE] (no secret word; case, spaces and dashes ignored). Supabase SQL is in supabase/cygnus-setup.sql.
+- Progress saves to the website (cygnuslab.space) under station code MORGANONEONE (no secret word; case, spaces and dashes ignored). Supabase SQL is in supabase/cygnus-setup.sql.
 
 **Open question: keeping sketches in step between computers.**
 - Arduino IDE saves sketches only on the computer where they were written.
 - Proposal: a "Lab notebook" in the game where Morgan pastes the current sketch at the end of each level. It saves with their progress, and they copy it back on the other computer.
 
 ## Progress saving is LIVE (Dec 14)
-- Supabase project pewmdztviyrtbhtebcct now has the cygnus_stations table and the cygnus_load / cygnus_save functions.
-- Row [MORGAN-CODE] exists. The code is forgiving about capitals, spaces and dashes.
+- Supabase project pewmdztviyrtbhtebcct (the Luxury Catalog project) now has the cygnus_stations table and the cygnus_load / cygnus_save functions.
+- Row MORGANONEONE exists. The code is forgiving about capitals, spaces and dashes.
 - The website calls these with the project's publishable key, which is public by design.
 
 Tested with that key:
@@ -107,7 +107,7 @@ Lab Notebook approved and live: the game prompts Morgan at the END OF EACH DAY (
 ### Paper printables (printables.html)
 - **Specimen:** "About 10 cm tall. Crystalline. Many points." It has a flat side, so "flat side down" stays.
 - **Lid contents:** the core cup, plus a sealed specimen container holding 2 crown clips and 24 hole plugs. The Day 2 label lists the clips and plugs.
-- **START HERE card:** open Cygnus Lab in Google Chrome, not Safari. The lid barcode reads [MORGAN-CODE].
+- **START HERE card:** open Cygnus Lab in Google Chrome, not Safari. The lid barcode reads MORGANONEONE.
 - **Day 6 Director note:** still to write.
 
 ### Website and game
@@ -115,7 +115,7 @@ Lab Notebook approved and live: the game prompts Morgan at the END OF EACH DAY (
   - Live at cygnuslab.space, hosted on GitHub Pages from the repo darkseerbruh/cygnus-lab. The domain was bought at Squarespace.
   - Still to do: wait for DNS to finish, then turn on Enforce HTTPS. A reminder is scheduled.
 - **Login and saving:**
-  - Morgan logs in with the station code [MORGAN-CODE] only. There is no secret word.
+  - Morgan logs in with the station code MORGANONEONE only. There is no secret word.
   - Progress saves to Supabase.
 - **Lab Notebook:** the prompt comes at the end of each day.
 - **Computers:** everything must work on both Mac and Windows. The Day 1 rewrite for this is still pending.
@@ -128,7 +128,7 @@ Lab Notebook approved and live: the game prompts Morgan at the END OF EACH DAY (
 - **Still needed:** the final box size, bought and measured inside.
 
 ### Box cover: FINAL
-- **Figma file:** "Cygnus Lab · Box Cover", (Figma link kept off the public repo)
+- **Figma file:** "Cygnus Lab · Box Cover", https://www.figma.com/design/qLSciZriCBDaPGwpNj1gef
   - The chosen frame is named **final**.
   - The file also has the 6 earlier options (A–F) and reusable parts: title, ID card, crew box, tiles, cats, backgrounds and cubes.
 - **Print files** (in print-cover/):
@@ -253,7 +253,7 @@ Lab Notebook approved and live: the game prompts Morgan at the END OF EACH DAY (
 - **Connect button:** shows "✓ Connected" once connected. The side-by-side step has Mac instructions. Stale "one more arc" and "Containment Vessel v1" wording removed.
 
 ## Dec 14 · Test station code
-- Added station code **ARIELLETEST** for the grown-up to test with. It starts with empty progress and saves separately from [MORGAN-CODE]. Typing "Arielletest" works.
+- Added station code **ARIELLETEST** for the grown-up to test with. It starts with empty progress and saves separately from MORGANONEONE. Typing "Arielletest" works.
 
 ## Dec 14 · Days 2–7 built into the game (cygnus-lab commit 9339cad)
 - **Where:** new file `days27.js`, loaded by `index.html` before the game boots. Text follows the Days 2–7 draft.
@@ -322,7 +322,7 @@ Lab Notebook approved and live: the game prompts Morgan at the END OF EACH DAY (
 - Shipped: commit 969ce17 on main (pushed). Full play-through passed, ERR [].
 
 ### Dec 14: Tester mode for ARIELLETEST
-- `cygnus-lab/tester.js` (loaded after days27.js). Only turns on when the signed-in code is ARIELLETEST (never for [MORGAN-CODE], never in preview).
+- `cygnus-lab/tester.js` (loaded after days27.js). Only turns on when the signed-in code is ARIELLETEST (never for MORGANONEONE, never in preview).
 - Header gets 🧪 (Test plan: 40 checks by day / by part / my notes, ⚠ = most important, copy all notes) and 📝 (note on this page).
 - Yellow dashed tester box under each page title: where you are (level · step · page), "Should teach" lesson + "Did it land?", and the checks pinned to that exact step with ✓ Works / ✗ Problem. Warns if the lab simulator is on. Sign-in auto-ticked.
 - Notes: tag parts (12) + kinds (8) + text. Saved to new table `cygnus_feedback` via RPCs `cygnus_fb_add/list/del` (only ARIELLETEST accepted; table not readable directly). SQL: `event-horizon-lab/supabase/cygnus-feedback.sql`. Offline notes queue in localStorage and resend.
@@ -425,3 +425,12 @@ Inventory on hand: Uno R3, USB-A to USB-C cable (wrong), 1602 + I2C module, Inla
 - LIVE Dec 15 (main aca742f, day1 v3): link/unlink practice is now the last step of 1-2 setup (tags introduced there); 1-3 tagged from p1 and ends with a short "Link to board and see your message here" step.
 - LIVE Dec 16 (days27 v12): Predict pages removed from Days 2–6 (user: "Remove Predict pages"). predictPage() left in code, unused. Skip/"Already know this?" questions kept.
 - Dec 16: print files, CAD sources, README and PRINT-NOTES.md (specs, reasoning, misprint history) committed to cygnus-lab repo, print/ folder (main 99bac0a). Repo is public, so they're also downloadable at cygnuslab.space/print/.
+- Dec 16: project notes copied into cygnus-lab/project-notes (Morgan's code, other-project name, Figma link blanked). Local notes stay the working copy; re-copy after changes.
+
+## LIVE Dec 16 (evening)
+- Renamed everywhere: "this website" → "Cygnus Lab" (said once as "Cygnus Lab (this website)" on 1-2's link page and in the three-names list). Button "🔌 Link board to Cygnus Lab"; header "Board linked to Cygnus Lab" / "Not linked to Cygnus Lab"; tag ON CYGNUS LAB.
+- 1-3 step 4: delay-vs-baud timeline picture; removed "you can leave the Serial Monitor open".
+- 1-3 step 5 "See your message in Cygnus Lab": numbered picture (✕ on Serial Monitor tab → switch to Chrome → link button).
+- Chrome's port list filtered to Arduino-style USB boards (vendor IDs 2341, 2A03, 1A86, 0403, 10C4, 239A) with a "Show every port" fallback link; tip says pick usbmodem (Mac) / COM (Windows); Mac network/Bluetooth prompt → Don't Allow.
+- Rules added: best-practices.md sections 12 and 13.
+- OPEN: test the filtered port list with the real board (if its USB chip isn't in the list, he'll need "Show every port"). Check the older 1-2 notes (points copy "You get +X…", celebration popup → on page) against the live site.
