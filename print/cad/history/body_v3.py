@@ -1,0 +1,77 @@
+import cadquery as cq, math, os
+H=56; RB=120; RT=94; WALL=3.0
+r=lambda z: RT+(RB-RT)*(1-z/H)**2.2
+zs=[H*i/20 for i in range(21)]
+def body(off,ztop):
+    pts=[(r(z)-off,z) for z in zs if z<=ztop]
+    if pts[-1][1]<ztop: pts.append((r(ztop)-off,ztop))
+    w=cq.Workplane("XZ").moveTo(0,0).lineTo(pts[0][0],0).spline(pts[1:],includeCurrent=True).lineTo(0,ztop).close()
+    return w.revolve(360,(0,0,0),(0,1,0))
+# ===== VOLCANO BODY: open top and bottom
+shell=body(0,H).cut(body(WALL,H).translate((0,0,0))).cut(cq.Workplane("XY").circle(RT-WALL+0.01).extrude(H+5).translate((0,0,H-1)))
+# make sure the top is open: cut everything inside the inner wall
+shell=body(0,H).cut(body(WALL,H+0.0))
+shell=shell.cut(cq.Workplane("XY").workplane(offset=H-0.5).circle(RT-WALL+0.2).extrude(5))
+# inner ledge for the deck, 45-degree underside so it prints without supports
+DK_T=3
+ledge=(cq.Workplane("XZ").polyline([(86,H-DK_T),(92.5,H-DK_T),(92.5,H-DK_T-7.5),(86,H-DK_T-1)]).close()
+       .revolve(360,(0,0,0),(0,1,0)))
+shell=shell.union(ledge)
+# screen pod (same as before)
+PW,PD,PHt,W2=130,32,50,2.4
+LX=-16
+pod=cq.Workplane("XY").box(PW,PD,PHt,centered=(True,False,False)).edges("|Y and >Z").fillet(4)
+void=cq.Workplane("XY").box(PW-2*W2,80,PHt-W2+30,centered=(True,False,False)).translate((0,W2,-30))
+win=cq.Workplane("XY").box(72.5,10,25.5).translate((LX,0,29.6))
+# 45-degree chamfer above the window inside the wall so its top edge needs no support
+winch=cq.Workplane("YZ").polyline([(-1,29.6+12.75),(W2+1,29.6+12.75),(W2+1,29.6+12.75+W2+2)]).close().extrude(72.5).translate((LX-36.25,0,0))
+rec=cq.Workplane("XZ").center(44,29.6).circle(12).extrude(-0.8)
+thr=cq.Workplane("XZ").center(44,29.6).circle(3.7).extrude(-6)
+txt=cq.Workplane("XZ").center(LX,8).text("CYGNUS LAB",6.5,-0.8,kind="bold",halign="center",valign="center")
+rails=None
+for sx in (-1,1):
+    ex=LX+sx*40.3
+    side=cq.Workplane("XY").box(2.4,4.2,PHt-W2-8,centered=(True,False,False)).translate((ex+sx*1.2,W2,8))
+    lip=cq.Workplane("XY").box(4.4,1.8,PHt-W2-8,centered=(True,False,False)).translate((ex-sx*0.8,W2+2.2,8))
+    rails=side.union(lip) if rails is None else rails.union(side).union(lip)
+place=lambda s: s.rotate((0,0,0),(1,0,0),-24).translate((0,-118,0))
+shell=shell.union(place(pod)).cut(place(void)).union(place(rails))
+shell=shell.cut(place(win)).cut(place(winch)).cut(place(rec)).cut(place(thr)).cut(place(txt))
+bed=cq.Workplane("XY").box(400,400,200,centered=(True,True,False))
+shell=shell.intersect(bed)
+pre=shell
+UX=11.4
+shell=shell.cut(cq.Workplane("XY").box(18,40,24,centered=(True,False,False)).translate((UX,92,0)))
+# Snap-off tie across the bottom of the USB slot: closes the "C" into an "O" for the first 3 layers so the
+# free wall ends can't curl up. 0.6 mm tall; break it out with pliers after printing. Plus a round pad under each end.
+TIE=0.6
+tie=pre.intersect(cq.Workplane("XY").box(18.2,40,TIE,centered=(True,False,False)).translate((UX,92,0)))
+ears=cq.Workplane("XY").pushPoints([(UX-9-2,118.5),(UX+9+2,118.5)]).circle(7).extrude(TIE)
+shell=shell.union(tie).union(ears)
+
+# ===== v3: mic grille (right side) and buzzer grille (left side), horizontal radial holes
+ZG=26
+def grille(side, pts):
+    g=None
+    for (a,b) in pts:
+        c=cq.Workplane("YZ").center(b, ZG+a).circle(1.25).extrude(30).translate((side*85,0,0))
+        if side<0: c=c.translate((-30,0,0))
+        g=c if g is None else g.union(c)
+    return g
+hexp=[(0,0)]+[(5*math.sin(math.radians(60*k)),5*math.cos(math.radians(60*k))) for k in range(6)]
+mic=grille(1,hexp)
+slots=[(z,y) for z in (-5,0,5) for y in (-6,-2,2,6)]
+buz=grille(-1,slots)
+shell=shell.cut(mic).cut(buz)
+# ===== knob for the encoder's D shaft (6 mm, flat at 4.5)
+kn=cq.Workplane("XY").circle(11).extrude(14).faces(">Z").edges().fillet(2)
+for k in range(24):
+    kn=kn.cut(cq.Workplane("XY").center(11*math.cos(k*math.pi/12),11*math.sin(k*math.pi/12)).circle(0.9).extrude(14))
+bore=cq.Workplane("XY").circle(3.05).extrude(11).cut(cq.Workplane("XY").box(10,10,11,centered=(True,True,False)).translate((0,5+1.45,0)))
+kn=kn.cut(bore)
+kn=kn.cut(cq.Workplane("XY").workplane(offset=13.4).center(0,7).circle(1).extrude(1))
+out="/tmp/claude-0/s/014534361041/scratchpad/v3/"
+cq.exporters.export(shell,out+"body.stl",tolerance=0.1,angularTolerance=0.2)
+cq.exporters.export(kn,out+"knob.stl",tolerance=0.05,angularTolerance=0.1)
+bb=shell.val().BoundingBox(); print("body",round(bb.xlen,1),round(bb.ylen,1),round(bb.zlen,1),"valid",shell.val().isValid(),"solids",len(shell.solids().vals()))
+print("knob valid",kn.val().isValid())
