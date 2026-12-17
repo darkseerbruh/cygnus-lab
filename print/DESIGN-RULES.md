@@ -84,7 +84,7 @@ The `design_check.py` exit code is 1 if any part FAILs. Copy the results into PR
 | z 32.1 mm | Back edge of the screen box, inside | 87 mm | Starts in midair the same way. | Hidden inside, but a sagging, curling edge here can catch the nozzle, as on deck v1. |
 | z 43.5 mm | Ridge where the lip and the inner roof meet | 72 mm | The two 45° walls close an 11 mm pocket. | Same pocket-roof pattern as deck v1, with a 0.3–1.5 mm front wall at its base. |
 
-Options:
+The body is already printed (Dec 17), so no change is needed. The finding stays here as the example for R12. For a reprint:
 - **Change the file.** Add thin snap-off ribs under the two long edges (about every 20 mm) so they grow from the layers below.
 - **Change only the print settings.** In Bambu Studio, paint supports under those two edges.
 

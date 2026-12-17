@@ -136,7 +136,7 @@ The first deck print failed: rim and pedestal stopped at infill, the centre arou
 
 ## 8. Still to check on real parts
 
-- Volcano body screen box (see §7 and DESIGN-RULES.md): fix the file with snap-off ribs, or paint supports under those two edges, unless the body has already printed well.
+- Volcano body and bottom cover are **printed** (confirmed Dec 17), so the screen-box finding needs no fix. Check the edge above the screen window for droop when the screen goes in; file it smooth if needed.
 
 - Knob fit on the real encoder shaft.
 - Screen board hole spacing against the 75 × 31 posts.
