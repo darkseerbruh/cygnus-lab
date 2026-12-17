@@ -230,3 +230,11 @@ Research behind this: the split-attention effect (explanations far from the code
 - **C9. Always a practice run before a boss.** No medal, no loss, as many times as you like.
 - **C10. Code is shown exactly as typed.** No font ligatures (`>=` must not render as ≥).
 - **C11. Boss steps, every boss:** The message → Practice run → The trick (📖) → Change your code (① Unlink ② change it, Hint 1 where, Hint 2 the new code explained, 🔓 whole answer ③ Upload + error help ④ Link ⑤ Practice again) → How the fight works → Fight. 7-3 has no new code: message → practice → rules → fight.
+
+## 16. 3D print design (Dec 17, user: "write 3d print best practices based on all the issues we've hit")
+Full rules, sources and the latest check: `print/DESIGN-RULES.md` in the repo. Run `print/cad/design_check.py` on every STL before anything goes to Duff.
+- R1 fits 250 mm · R2 no supports: pick the plate side first, split parts that would need them · R3 flat face on the plate · R4 overhangs ≤45° · R5 no open ring on the plate (snap-off tie) · R6 won't tip · R7 small features solid; no roof over a pocket >8 mm · R8 nothing starts in midair · R9 walls ≥0.8 mm · R10 one closed solid · R11 STL volume matches CAD; check volume after every boolean · R12 no edge longer than 25 mm starting in air (knife edges count).
+- Fit: measure real parts first; when a part changes, re-check every part it touches; gaps 0.25 push fit / 0.4 drop-in.
+- Printer notes: plate prep, Avoid crossing walls, dry filament, name the risky height for each part.
+- Handoff: version + date in every file name, old files out, check results in PRINT-NOTES §7, Drive only for Duff.
+- When a print fails: find the height in the photos, slice at that height, fix the shape before the settings.

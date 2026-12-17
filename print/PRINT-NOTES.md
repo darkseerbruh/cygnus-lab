@@ -132,7 +132,11 @@ The first deck print failed: rim and pedestal stopped at infill, the centre arou
 - `cad/bambu_check.py` on every STL (Dec 16): 0 open edges, 0 non-manifold edges, faces outward, one piece, no empty layers, no floating islands. Body: 122,203 mm³.
 - Overhang check (`cad/overhang.py`, threshold `TH`, e.g. `TH=0.77`): body 270 mm² (287 before the Dec 16 fixes), knob 23, core cup 19, deck 0, cover 0, spoke insert 0, hole plug 0, crown clip 0.
 
+- `cad/design_check.py` on every STL (Dec 17), rules in `DESIGN-RULES.md`: all parts PASS except the **volcano body** (R12 + R7, the screen box: 72 mm knife edge starting in air above the window at z 37.7, 87 mm at the back of the box at z 32.1, 11 mm pocket roofed at z 43.5). The failed deck v1 FAILs R7, so the check catches the real failure.
+
 ## 8. Still to check on real parts
+
+- Volcano body screen box (see §7 and DESIGN-RULES.md): fix the file with snap-off ribs, or paint supports under those two edges, unless the body has already printed well.
 
 - Knob fit on the real encoder shaft.
 - Screen board hole spacing against the 75 × 31 posts.
@@ -148,5 +152,6 @@ All are CadQuery (`pip install cadquery`). Output paths inside the scripts point
 | `cad/deck_cup_split.py` | Core cup; the old v1 top deck with the hollow pedestal (also the old Dec 14 body and cover) |
 | `cad/hole_plug.py` | Hole plug |
 | `cad/crown_clip.py` | Crown clip |
+| `cad/design_check.py` | All shape rules R1–R12 from `DESIGN-RULES.md`: `python3 design_check.py ../stl/*.stl` |
 | `cad/overhang.py` | Checks an STL for steep overhangs: `TH=0.77 python overhang.py part.stl` |
 | `cad/history/*` | Earlier drafts: one-piece volcano base, spoke insert, first crown clip, v3/v4 bodies, the tie version |
