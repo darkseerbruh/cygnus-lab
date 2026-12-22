@@ -4,264 +4,265 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Deep Freeze · prototype</title>
-<meta name="claude:search" content="A playable prototype of a containment game: keep an ultracold crystal frozen by dropping cold nodes on heat leaks before the heat travels atom by atom to its core. Three levels inside a glowing ring arena, with a thermal camera on the last one. A physics teaching mini-game about how heat moves through a solid.">
+<meta name="claude:search" content="A playable prototype of a containment game: hold the mouse button and colour in to seal cracks in a glowing containment ring and freeze walls of atoms, so heat can't travel through an ultracold crystal to its core. Three levels, with a guided first level and a thermal camera on the last. A physics teaching mini-game about how heat moves through a solid.">
 <style>
 :root{--bg:#0a0320;--panel:#120632;--panel2:#1b0b45;--line:#3b2478;--text:#fff;--dim:#d9c6ff;--cyan:#5ef1ff;--pink:#ff5fd2;--lime:#b2f16a;--bad:#ff5f7e;--yellow:#ffdc42}
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 Inter,system-ui,"Segoe UI",sans-serif}
 #app{max-width:640px;margin:0 auto;padding:14px 16px 40px}
-h1{font-size:22px;margin:0 0 2px;letter-spacing:.02em}
-.kick{font:700 12px/1 ui-monospace,Consolas,monospace;letter-spacing:.14em;color:var(--cyan)}
+h1{font-size:24px;margin:0 0 2px}
 .proto{font-size:13px;color:var(--dim);margin:4px 0 10px}
 .proto button{margin-left:6px}
 button{font:inherit;cursor:pointer;border-radius:10px;border:1px solid var(--line);background:var(--panel2);color:var(--text);padding:8px 14px}
 button:hover{border-color:var(--cyan)}
-button.primary{background:var(--lime);color:#0a0320;border:none;font-weight:900;text-transform:uppercase;letter-spacing:.04em;box-shadow:0 0 14px rgba(178,241,106,.45)}
+button.primary{background:var(--lime);color:#0a0320;border:none;font-weight:900;letter-spacing:.02em;box-shadow:0 0 14px rgba(178,241,106,.45)}
 button.small{padding:4px 10px;font-size:13px}
 .hud{display:grid;grid-template-columns:1fr 1fr;gap:8px 14px;margin:8px 0;font-size:13px;color:var(--dim)}
-.hud .bar{height:8px;background:#0f0628;border:1px solid var(--line);border-radius:6px;overflow:hidden;margin-top:3px}
-.hud .bar i{display:block;height:100%;width:100%}
-#nodes span{display:inline-block;width:14px;height:14px;border-radius:50%;margin-right:4px;vertical-align:-2px;border:1.5px solid var(--cyan)}
-#nodes span.on{background:var(--cyan);box-shadow:0 0 8px var(--cyan)}
-#wrap{position:relative}
-canvas{display:block;width:100%;height:auto;border-radius:16px;background:radial-gradient(circle at 50% 50%,#160840 0,#0a0320 70%);touch-action:none;cursor:crosshair}
+.bar{height:9px;background:#0f0628;border:1px solid var(--line);border-radius:6px;overflow:hidden;margin-top:3px}
+.bar i{display:block;height:100%;width:100%}
+#wrap{position:relative;user-select:none;-webkit-user-select:none}
+canvas{display:block;width:100%;height:auto;border-radius:16px;background:radial-gradient(circle at 50% 50%,#160840 0,#0a0320 70%);touch-action:none;cursor:none}
 #card{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:18px}
 #card[hidden]{display:none}
-#card .box{background:rgba(18,6,50,.96);border:1px solid var(--line);border-radius:16px;padding:20px 22px;max-width:460px;box-shadow:0 10px 40px rgba(0,0,0,.6)}
-#card h2{margin:4px 0 8px;font-size:22px}
+#card .box{background:rgba(18,6,50,.96);border:1px solid var(--line);border-radius:16px;padding:20px 22px;max-width:470px;box-shadow:0 10px 40px rgba(0,0,0,.6)}
+#card h2{margin:2px 0 8px;font-size:22px}
 #card p{margin:8px 0;color:var(--dim)}
 #card p b{color:var(--text)}
+#card .lv{font-size:13px;color:var(--cyan);font-weight:700}
 #card .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
-.legend{display:flex;gap:10px;align-items:center;margin:8px 0}
-.legend i{display:inline-block;width:12px;height:12px;border-radius:50%}
+#card ul{margin:6px 0;padding-left:20px;color:var(--dim)}
+#card li b{color:var(--text)}
 .tip{font-size:13px;color:var(--dim);margin-top:8px}
 kbd{font:700 13px ui-monospace,Consolas,monospace;border:1px solid var(--line);border-bottom-width:3px;border-radius:6px;padding:1px 6px;background:#0f0628;color:var(--text)}
 </style>
 </head>
 <body>
 <div id="app">
-  <div class="kick">SOLID · CONTAINMENT FIELD</div>
   <h1>Deep Freeze</h1>
   <div class="proto">Prototype, levels 1–3. Jump to: <button class="small" data-lv="0">Level 1</button><button class="small" data-lv="1">Level 2</button><button class="small" data-lv="2">Level 3</button></div>
   <div class="hud">
-    <div>Level <b id="lvName">1</b> · <span id="timeTxt">60 s</span><div class="bar"><i id="timeBar" style="background:linear-gradient(90deg,var(--cyan),var(--pink))"></i></div></div>
+    <div>Level <b id="lvName">1</b> · <span id="timeTxt"></span><div class="bar"><i id="timeBar" style="background:linear-gradient(90deg,var(--cyan),var(--pink))"></i></div></div>
     <div>Core temperature: <b id="coreTxt">0%</b><div class="bar"><i id="coreBar" style="background:var(--lime);width:0"></i></div></div>
-    <div>Cold nodes: <span id="nodes"></span></div>
+    <div>Coolant (refills when you let go)<div class="bar"><i id="tankBar" style="background:var(--cyan)"></i></div></div>
     <div id="camWrap" hidden>Thermal camera power<div class="bar"><i id="camBar" style="background:var(--yellow)"></i></div></div>
   </div>
   <div id="wrap"><canvas id="cv" width="600" height="600"></canvas><div id="card" hidden><div class="box" id="cardBox"></div></div></div>
-  <div class="tip" id="ctl">Click inside the ring to drop a cold node.</div>
+  <div class="tip" id="ctl">Hold the mouse button and colour in.</div>
 </div>
 <script>
+{
 const cv=document.getElementById("cv"), ctx=cv.getContext("2d");
 const DPR=Math.min(2,window.devicePixelRatio||1); cv.width=600*DPR; cv.height=600*DPR; ctx.scale(DPR,DPR);
-const C=300, R=272, LAT=228, SP=24;
 const $=id=>document.getElementById(id);
+const C=300, R=272, LAT=228, SP=24, CORE_R=78, BRUSH=20;
+// tuning
+const T={D:.9, COOL:.015, Q:2.2, CORE_LIMIT:.3, DRAIN:.32, REFILL:.22, SEAL_TIME:.9, FROST_LIFE:6, PAINT_COOL:3};
+window.TUNE=T;
 
 // ---------- levels ----------
-// leaks: t = start time (s), a = arc point 0..11, dur = how long heat flows in, q = strength
+// cracks: t = when it opens (s), ang = where on the ring (degrees, 0 = top), q = how fast heat pours in
 const LEVELS=[
- {name:"1", time:45, nodes:3, recharge:2.2, maxCracks:6, faint:false, camera:false,
-  intro:`<div class="kick">LEVEL 1 · HEAT LEAKS</div><h2>Keep the crystal frozen</h2>
-   <p>The specimen is a crystal of atoms locked in place. Cold atoms barely jiggle. <b>Warm atoms shake harder</b>, If heat travels all the way to the <b>core</b> in the middle, the crystal is lost.</p>
-   <p>Heat is leaking in where the cage touches the field. <b>Click near a leak</b> to drop a cold node there.</p>
-   <div class="legend"><i style="background:#8fdcff"></i>cold <i style="background:#ffd36b"></i>warming <i style="background:#ff5f7e"></i>hot</div>`,
-  leaks:[{t:2,a:2,dur:15,q:1.40},{t:17,a:7,dur:15,q:1.50},{t:31,a:10,dur:15,q:1.62}]},
- {name:"2", time:60, nodes:3, recharge:4.5, maxCracks:5, faint:false, camera:false,
-  intro:`<div class="kick">LEVEL 2 · CUT THE CHAIN</div><h2>Heat spreads atom to atom</h2>
-   <p>Each warm atom warms the atoms next to it. That's how heat moves through a solid.</p>
-   <p>Now there are two leaks at once and your cold nodes recharge slowly. When heat has already got in, don't only cool the hottest atom. <b>Cool a line of atoms between the heat and the core</b>, so the heat can't get past.</p>`,
-  leaks:[{t:2,a:1,dur:16,q:1.20},{t:6,a:6,dur:15,q:1.20},{t:24,a:4,dur:16,q:1.28},{t:28,a:9,dur:16,q:1.28},{t:44,a:0,dur:13,q:1.36},{t:46,a:7,dur:12,q:1.36}]},
- {name:"3", time:60, nodes:3, recharge:4.5, maxCracks:5, faint:true, camera:true,
-  intro:`<div class="kick">LEVEL 3 · HIDDEN LEAKS</div><h2>You can't see heat</h2>
-   <p>Real heat leaks don't glow. These ones only show as a faint shimmer at the ring.</p>
-   <p>Hold <kbd>Shift</kbd> to switch on the <b>thermal camera</b>. It shows heat clearly, but it drains power, so look in short bursts.</p>`,
-  leaks:[{t:3,a:3,dur:15,q:1.20},{t:10,a:9,dur:15,q:1.20},{t:22,a:0,dur:15,q:1.28},{t:27,a:6,dur:14,q:1.28},{t:40,a:2,dur:14,q:1.36},{t:42,a:8,dur:14,q:1.36},{t:47,a:11,dur:11,q:1.36}]},
+ {name:"1", time:50, camera:false, faint:false, tutorial:true,
+  intro:`<div class="lv">LEVEL 1</div><h2>Keep the crystal frozen</h2>
+   <p>The specimen is a crystal of atoms. Cold atoms barely jiggle. Warm atoms shake harder, and <b>heat passes from atom to atom</b>.</p>
+   <p>If heat travels all the way to the <b>core</b> in the middle, the crystal is lost.</p>
+   <p>You have one tool: <b>hold the mouse button down and colour in</b>. This level shows you how.</p>`,
+  cracks:[{t:2,ang:60,q:1.3},{t:12,ang:200,q:0,burst:true},{t:27,ang:300,q:1.4},{t:37,ang:130,q:1.5}]},
+ {name:"2", time:60, camera:false, faint:false,
+  intro:`<div class="lv">LEVEL 2</div><h2>Two sides at once</h2>
+   <p>Now cracks open on opposite sides of the ring. Your brush can only be in one place.</p>
+   <ul><li><b>Seal</b> the crack that's pouring in the most heat first.</li><li>If heat gets in on the other side, <b>colour a wall</b> across its path to the core.</li><li>Watch your <b>coolant</b>. It refills when you let go.</li></ul>`,
+  cracks:[{t:2,ang:30,q:1.3},{t:4,ang:210,q:1.3},{t:17,ang:110,q:1.4},{t:19,ang:300,q:1.4},{t:22,ang:170,q:1.4},{t:35,ang:0,q:1.5},{t:36,ang:150,q:1.5},{t:38,ang:250,q:1.5},{t:48,ang:80,q:1.6},{t:50,ang:320,q:1.6}]},
+ {name:"3", time:60, camera:true, faint:true,
+  intro:`<div class="lv">LEVEL 3</div><h2>You can't see heat</h2>
+   <p>Real cracks don't glow. Here they only show as a faint shimmer on the ring.</p>
+   <p>Hold <kbd>Shift</kbd> for the <b>thermal camera</b>. It shows heat clearly but drains power, so look in short bursts. You can hold <kbd>Shift</kbd> and colour at the same time.</p>`,
+  cracks:[{t:3,ang:90,q:1.3},{t:9,ang:250,q:1.3},{t:18,ang:10,q:1.4},{t:21,ang:170,q:1.4},{t:31,ang:310,q:1.5},{t:33,ang:130,q:1.5},{t:44,ang:50,q:1.6},{t:46,ang:220,q:1.6},{t:48,ang:280,q:1.6}]},
 ];
 
 // ---------- crystal ----------
 let atoms=[];
 function buildCrystal(){
-  atoms=[]; const rows=Math.ceil(LAT*2/(SP*0.866))+2;
-  for(let r=-rows;r<=rows;r++) for(let c=-rows;c<=rows;c++){
-    const x=C+c*SP+(r&1)*SP/2, y=C+r*SP*0.866;
-    if(Math.hypot(x-C,y-C)<=LAT) atoms.push({x,y,T:0,broken:false,ph:Math.random()*6.28,nb:[],fly:null,core:Math.hypot(x-C,y-C)<=CORE_R});
+  atoms=[]; const n=Math.ceil(LAT/SP)+2;
+  for(let r=-n*2;r<=n*2;r++) for(let c=-n;c<=n;c++){
+    const x=C+c*SP+(r&1)*SP/2, y=C+r*SP*0.866, d=Math.hypot(x-C,y-C);
+    if(d<=LAT) atoms.push({x,y,T:0,frost:0,ph:Math.random()*6.28,nb:[],core:d<=CORE_R});
   }
-  atoms.forEach((a,i)=>atoms.forEach((b,j)=>{ if(i!==j && Math.hypot(a.x-b.x,a.y-b.y)<SP*1.1) a.nb.push(b); }));
+  for(const a of atoms) for(const b of atoms) if(a!==b && Math.hypot(a.x-b.x,a.y-b.y)<SP*1.1) a.nb.push(b);
 }
-const arcPos=a=>{ const ang=(a*30+15-90)*Math.PI/180; return {x:C+R*Math.cos(ang), y:C+R*Math.sin(ang), ang}; };
+const ringPt=(deg,r=R)=>{ const a=(deg-90)*Math.PI/180; return {x:C+r*Math.cos(a), y:C+r*Math.sin(a)}; };
 
 // ---------- state ----------
-let L, lv=0, t=0, running=false, leaks=[], nodes=[], have=3, recharge=0, cracks=0, frozenSum=0, frozenN=0, cam=false, camPow=1, shiftDown=false, prompts={}, last=0, flashT=0, mouse=null;
+let L, lv=0, t=0, running=false, cracks=[], tank=1, cam=false, camPow=1, shift=false, coreT=0, peak=0, last=0, flash=0;
+let pen={x:-99,y:-99,down:false,in:false};
+let tut=null; // level 1 guided pauses: {step, msg}
 
 function start(i){
-  lv=i; L=LEVELS[i]; buildCrystal(); t=0; leaks=L.leaks.map(l=>({...l,...arcPos(l.a)})); nodes=[]; have=L.nodes; recharge=0; cracks=0; coreT=0; peak=0; camPow=1; prompts={};
+  lv=i; L=LEVELS[i]; buildCrystal(); t=0; tank=1; camPow=1; coreT=0; peak=0; tut=null;
+  cracks=L.cracks.map(c=>({...c,...ringPt(c.ang),open:false,sealed:false,seal:0,shown:false}));
   $("lvName").textContent=L.name; $("camWrap").hidden=!L.camera;
-  $("ctl").innerHTML = L.camera ? `Click to drop a cold node. Hold <kbd>Shift</kbd> for the thermal camera.` : `Click inside the ring to drop a cold node.`;
-  showCard(L.intro+`<div class="row"><button class="primary" id="go">Start level ${L.name}</button></div>`);
-  $("go").onclick=()=>{ hideCard(); running=true; last=performance.now(); };
-  renderHUD(); draw();
+  $("ctl").innerHTML = L.camera ? `Hold the mouse button and colour in. Hold <kbd>Shift</kbd> for the thermal camera.` : `Hold the mouse button and colour in.`;
+  card(L.intro+`<div class="row"><button class="primary" id="go">Start level ${L.name}</button></div>`);
+  $("go").onclick=()=>{ $("card").hidden=true; running=true; last=performance.now(); };
 }
-function showCard(html){ $("cardBox").innerHTML=html; $("card").hidden=false; }
-function hideCard(){ $("card").hidden=true; }
+function card(html){ $("cardBox").innerHTML=html; $("card").hidden=false; }
 
-// ---------- input ----------
-cv.addEventListener("pointerdown",e=>{
-  if(!running) return;
-  const r=cv.getBoundingClientRect(), x=(e.clientX-r.left)*600/r.width, y=(e.clientY-r.top)*600/r.height;
-  if(Math.hypot(x-C,y-C)>R+10) return;
-  if(have<1){ flashT=.4; return; }
-  have--; nodes.push({x,y,life:NODE_LIFE,max:NODE_LIFE}); prompts.placed=true;
-});
-cv.addEventListener("pointermove",e=>{ const r=cv.getBoundingClientRect(); mouse={x:(e.clientX-r.left)*600/r.width,y:(e.clientY-r.top)*600/r.height}; });
-cv.addEventListener("pointerleave",()=>mouse=null);
-addEventListener("keydown",e=>{ if(e.key==="Shift") shiftDown=true; });
-addEventListener("keyup",e=>{ if(e.key==="Shift") shiftDown=false; });
-addEventListener("blur",()=>shiftDown=false);
+// ---------- input: hold the button and colour in ----------
+const toLocal=e=>{ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*600/r.width, y:(e.clientY-r.top)*600/r.height}; };
+cv.addEventListener("pointerdown",e=>{ Object.assign(pen,toLocal(e),{down:true,in:true}); cv.setPointerCapture(e.pointerId); e.preventDefault(); });
+cv.addEventListener("pointermove",e=>{ Object.assign(pen,toLocal(e),{in:true}); });
+cv.addEventListener("pointerup",()=>pen.down=false);
+cv.addEventListener("pointercancel",()=>pen.down=false);
+cv.addEventListener("pointerleave",()=>{ if(!pen.down) pen.in=false; });
+addEventListener("keydown",e=>{ if(e.key==="Shift") shift=true; });
+addEventListener("keyup",e=>{ if(e.key==="Shift") shift=false; });
+addEventListener("blur",()=>{ shift=false; pen.down=false; });
 document.querySelectorAll("[data-lv]").forEach(b=>b.onclick=()=>{ running=false; start(+b.dataset.lv); });
 
+// colouring: cools and freezes the atoms under the brush, and seals any crack under it
+function paint(x,y,dt){
+  if(tank<=0) return false;
+  tank=Math.max(0,tank-T.DRAIN*dt);
+  for(const a of atoms){ const d=Math.hypot(a.x-x,a.y-y); if(d<BRUSH+6){ a.frost=Math.min(1,a.frost+5*dt); a.T=Math.max(0,a.T-T.PAINT_COOL*dt); } }
+  for(const c of cracks){ if(c.open && !c.sealed && Math.hypot(c.x-x,c.y-y)<BRUSH+16){ c.seal+=dt/T.SEAL_TIME; if(c.seal>=1){ c.sealed=true; c.open=false; } } }
+  return true;
+}
+
 // ---------- simulation ----------
-let D=.9, COOL=.015, QM=2.2, NODE_LIFE=5.5, CORE_R=78, CORE_LIMIT=.3, coreT=0, peak=0;
 function step(dt){
+  const paused = tut && !tut.done;
+  // colouring always works, even while the guide waits
+  if(pen.down && pen.in) paint(pen.x,pen.y,dt);
+  if(!pen.down) tank=Math.min(1,tank+T.REFILL*dt);
+  cam = L.camera && shift && camPow>0.02;
+  camPow=Math.max(0,Math.min(1,camPow+(cam?-.3:.1)*dt));
+  for(const a of atoms) a.frost=Math.max(0,a.frost-dt/T.FROST_LIFE*(paused?0:1));
+  if(paused){ checkTutorial(); return; }
   t+=dt;
-  // thermal camera
-  cam = L.camera && shiftDown && camPow>0.02;
-  camPow = Math.max(0, Math.min(1, camPow + (cam? -0.28 : 0.09)*dt));
-  // cold nodes recharge
-  if(have<L.nodes){ recharge+=dt; if(recharge>=L.recharge){ recharge=0; have++; } } else recharge=0;
-  // heat in from leaks
-  for(const k of leaks){
-    k.warn = t>=k.t-2 && t<k.t; k.on = t>=k.t && t<k.t+k.dur;
-    if(!k.on) continue;
-    const ramp=Math.min(1,(t-k.t)/2);
-    for(const a of atoms){ if(a.broken) continue; const d=Math.hypot(a.x-k.x,a.y-k.y); if(d<95) a.T+=k.q*QM*ramp*(1-d/95)*dt; }
+  // cracks open
+  for(const c of cracks){
+    if(!c.shown && t>=c.t){ c.shown=true;
+      if(c.burst){ // a crack that flashes open and shut: heat is already inside
+        for(const a of atoms){ const d=Math.hypot(a.x-c.x,a.y-c.y); if(d<110) a.T=Math.max(a.T,1.1*(1-d/140)); }
+        c.flashUntil=t+1.2;
+      } else c.open=true;
+      if(L.tutorial) tutorialFor(c);
+    }
+    if(c.open){ const ramp=Math.min(1,(t-c.t)/1.5);
+      for(const a of atoms){ const d=Math.hypot(a.x-c.x,a.y-c.y); if(d<95) a.T+=c.q*T.Q*ramp*(1-d/95)*dt; } }
   }
-  // heat spreads between neighbours, the cryostat slowly cools everything
-  const dT=atoms.map(a=>{ if(a.broken) return 0; let s=0; for(const b of a.nb) if(!b.broken) s+=b.T-a.T; return D*s*dt - COOL*a.T*dt; });
-  atoms.forEach((a,i)=>{ a.T+=dT[i]; });
-  // cold nodes pull heat out
-  for(const n of nodes){ n.life-=dt; for(const a of atoms){ if(a.broken) continue; const d=Math.hypot(a.x-n.x,a.y-n.y); if(d<58) a.T-=2.6*(1-d/58)*dt; } }
-  nodes=nodes.filter(n=>n.life>0);
-  // the core: the crystal is lost if heat reaches its heart
-  for(const a of atoms) a.T=Math.max(0,Math.min(1.2,a.T));
-  const core=atoms.filter(a=>a.core); coreT=core.reduce((s,a)=>s+a.T,0)/core.length/CORE_LIMIT;
-  peak=Math.max(peak,coreT); if(coreT>.8) flashT=Math.max(flashT,.12);
-  // teaching prompts
-  if(lv===0 && t>9 && atoms.some(a=>!a.broken && a.T>.35 && Math.hypot(a.x-C,a.y-C)<LAT-70)) prompts.spread=prompts.spread||t;
+  // heat spreads atom to atom; frozen (coloured) atoms block it
+  const dT=atoms.map(a=>{ let s=0; for(const b of a.nb){ const k=1-.9*Math.max(a.frost,b.frost); s+=(b.T-a.T)*k; } return T.D*s*dt - T.COOL*a.T*dt - 1.2*a.frost*a.T*dt; });
+  atoms.forEach((a,i)=>a.T=Math.max(0,Math.min(1.2,a.T+dT[i])));
+  const core=atoms.filter(a=>a.core); coreT=core.reduce((s,a)=>s+a.T,0)/core.length/T.CORE_LIMIT; peak=Math.max(peak,coreT);
+  if(coreT>.75) flash=Math.max(flash,.1);
   if(coreT>=1) return end(false);
   if(t>=L.time) return end(true);
 }
 
+// ---------- level 1 guide: pause and wait until he does it ----------
+function tutorialFor(c){
+  if(c===cracks[0]) tut={step:"seal", c, msg:"A crack! Hold the mouse button down and colour over it until it's sealed."};
+  else if(c.burst) tut={step:"wall", c, msg:"Heat got in! Hold and colour over the atoms between the heat and the core to freeze a wall.", need:10};
+}
+function checkTutorial(){
+  if(tut.step==="seal" && tut.c.sealed){ tut.done=true; tut.after={msg:"Sealed! Colouring uses coolant. It refills when you let go.", until:t+4}; }
+  if(tut.step==="wall"){ // enough frozen atoms between the heat and the core
+    const c=tut.c, mx=(c.x+C)/2, my=(c.y+C)/2;
+    const n=atoms.filter(a=>a.frost>.5 && Math.hypot(a.x-mx,a.y-my)<70).length;
+    if(n>=tut.need){ tut.done=true; tut.after={msg:"Frozen atoms block heat, but they thaw in a few seconds.", until:t+4}; }
+  }
+}
+
 function end(won){
-  running=false; renderHUD(); draw();
-  const score=Math.round(100*frozenSum/Math.max(frozenN,1e-6));
+  running=false;
   if(!won){
-    showCard(`<div class="kick" style="color:var(--bad)">LEVEL ${L.name} · CRYSTAL LOST</div><h2>Heat reached the core</h2>
-      <p>Once the heart of the crystal warms up, it can't hold its shape. ${lv===0?"Drop a cold node as soon as a leak starts to glow, before the heat travels inward.":lv===1?"Try cooling the atoms <b>between</b> the heat and the core, not only the hottest ones.":"Use the thermal camera in short bursts to find leaks early, while the shimmer is still small."}</p>
+    card(`<div class="lv" style="color:var(--bad)">LEVEL ${L.name}</div><h2>Heat reached the core</h2>
+      <p>${lv===0?"Seal each crack as soon as it opens, before much heat gets in.":lv===1?"Seal the crack pouring in the most heat first. If heat gets in elsewhere, colour a wall across its path to the core.":"Use the thermal camera in short bursts to spot cracks early."}</p>
       <div class="row"><button class="primary" id="again">Try again</button></div>`);
     $("again").onclick=()=>start(lv); return;
   }
-  const pk=Math.round(100*peak); const medal= pk<25?["🥇","Gold"]: pk<55?["🥈","Silver"]:["🥉","Bronze"];
-  const next = lv<LEVELS.length-1;
-  showCard(`<div class="kick" style="color:var(--lime)">LEVEL ${L.name} · CRYSTAL HELD</div><h2>${medal[0]} ${medal[1]} · core peaked at ${pk}%</h2>
-    <p>${pk<25?"The heat never got near the core. Nice.":pk<55?"Gold means the core stays under 25%: stop heat before it travels inward.":"Silver needs the core under 55%. Plug leaks early, and cool the atoms in the heat's path."}</p>
+  const pk=Math.round(100*peak), m= pk<25?["🥇","Gold"]: pk<55?["🥈","Silver"]:["🥉","Bronze"], next=lv<LEVELS.length-1;
+  card(`<div class="lv" style="color:var(--lime)">LEVEL ${L.name} · CRYSTAL HELD</div><h2>${m[0]} ${m[1]}</h2>
+    <p>The core got to <b>${pk}%</b> at its warmest. ${pk<25?"Barely a jiggle. Nice.":pk<55?"Gold means keeping the core under 25%.":"Silver means keeping the core under 55%."}</p>
     <div class="row">${next?`<button class="primary" id="nx">Level ${LEVELS[lv+1].name} →</button>`:""}<button id="again">Play again</button></div>
-    ${next?"":`<p class="tip">That's the end of the prototype. Levels 4–6 (radiation shields, vibration, everything at once) come next.</p>`}`);
+    ${next?"":`<p class="tip">End of the prototype.</p>`}`);
   if(next) $("nx").onclick=()=>start(lv+1); $("again").onclick=()=>start(lv);
 }
 
 // ---------- drawing ----------
-function heatColor(T,alpha=1){ // cold blue → white → yellow → red
-  T=Math.max(0,Math.min(1,T));
-  let r,g,b;
-  if(T<.35){ const k=T/.35; r=143+k*(235-143); g=220+k*(240-220); b=255; }
-  else if(T<.7){ const k=(T-.35)/.35; r=235+k*20; g=240-k*(240-200); b=255-k*(255-90); }
-  else { const k=(T-.7)/.3; r=255; g=200-k*(200-95); b=90+k*(126-90); }
-  return `rgba(${r|0},${g|0},${b|0},${alpha})`;
-}
+function heat(T,alpha=1){ T=Math.max(0,Math.min(1,T)); let r,g,b;
+  if(T<.35){ const k=T/.35; r=143+k*92; g=220+k*20; b=255; }
+  else if(T<.7){ const k=(T-.35)/.35; r=235+k*20; g=240-k*40; b=255-k*165; }
+  else { const k=(T-.7)/.3; r=255; g=200-k*105; b=90+k*36; }
+  return `rgba(${r|0},${g|0},${b|0},${alpha})`; }
 function draw(){
-  ctx.clearRect(0,0,600,600);
-  // field ring
-  const pulse=.5+.5*Math.sin(performance.now()/600);
-  ctx.lineWidth=6; ctx.strokeStyle=`rgba(94,241,255,${.35+.15*pulse})`; ctx.shadowColor="#5ef1ff"; ctx.shadowBlur=18;
-  ctx.beginPath(); ctx.arc(C,C,R,0,Math.PI*2); ctx.stroke(); ctx.shadowBlur=0;
-  ctx.lineWidth=1; ctx.strokeStyle="rgba(161,60,255,.35)"; ctx.beginPath(); ctx.arc(C,C,R-14,0,Math.PI*2); ctx.stroke();
-  // arc points (where the cage touches)
-  for(let a=0;a<12;a++){ const p=arcPos(a); ctx.fillStyle="#3b2478"; ctx.beginPath(); ctx.arc(p.x,p.y,8,0,7); ctx.fill(); ctx.strokeStyle="#a13cff"; ctx.lineWidth=2; ctx.stroke(); }
-  // leaks
-  for(const k of leaks){
-    if(!(k.warn||k.on)) continue;
-    const vis = cam ? 1 : (L.faint ? .14 : 1);
-    const s = k.warn ? .35+.35*Math.sin(performance.now()/120) : .8+.2*Math.sin(performance.now()/90);
-    const g=ctx.createRadialGradient(k.x,k.y,2,k.x,k.y,k.on?95:40);
-    g.addColorStop(0,`rgba(255,140,80,${.85*s*vis})`); g.addColorStop(1,"rgba(255,95,126,0)");
-    ctx.fillStyle=g; ctx.beginPath(); ctx.arc(k.x,k.y,k.on?95:40,0,7); ctx.fill();
-    if(L.faint && !cam && k.on){ // shimmer: a few wavy lines at the ring
-      ctx.strokeStyle=`rgba(255,220,200,${.18+.1*Math.sin(performance.now()/70)})`; ctx.lineWidth=1;
-      for(let j=0;j<3;j++){ ctx.beginPath(); for(let s2=-14;s2<=14;s2+=2){ const ang=k.ang+s2/R, rr=R-8-j*6+Math.sin(performance.now()/90+s2)*1.5; ctx.lineTo(C+rr*Math.cos(ang),C+rr*Math.sin(ang)); } ctx.stroke(); }
-    }
-  }
-  // the core zone
-  ctx.setLineDash([3,6]); ctx.strokeStyle=`rgba(255,255,255,${.25+.5*Math.min(1,coreT)})`; ctx.lineWidth=1.5; ctx.beginPath(); ctx.arc(C,C,CORE_R+10,0,7); ctx.stroke(); ctx.setLineDash([]);
-  ctx.fillStyle="rgba(255,255,255,.45)"; ctx.font="700 11px ui-monospace,Consolas,monospace"; ctx.textAlign="center"; ctx.fillText("CORE",C,C-CORE_R-16); ctx.textAlign="left";
-  // atoms
   const now=performance.now()/1000;
+  ctx.clearRect(0,0,600,600);
+  // the containment ring
+  ctx.lineWidth=7; ctx.strokeStyle=`rgba(94,241,255,${.4+.12*Math.sin(now*1.6)})`; ctx.shadowColor="#5ef1ff"; ctx.shadowBlur=16;
+  ctx.beginPath(); ctx.arc(C,C,R,0,7); ctx.stroke(); ctx.shadowBlur=0;
+  // cracks
+  for(const c of cracks){
+    if(c.flashUntil && t<c.flashUntil){ glow(c.x,c.y,90,`rgba(255,140,80,${.8*(c.flashUntil-t)})`); }
+    if(c.sealed){ drawCrack(c,"rgba(94,241,255,.55)",2); continue; }
+    if(!c.open) continue;
+    const vis = cam||!L.faint ? 1 : .16;
+    glow(c.x,c.y,85,`rgba(255,120,70,${.75*vis})`);
+    drawCrack(c,`rgba(255,${180+60*Math.sin(now*12)|0},120,${vis})`,4);
+    if(c.seal>0){ ctx.strokeStyle="#5ef1ff"; ctx.lineWidth=5; ctx.beginPath(); ctx.arc(c.x,c.y,24,-Math.PI/2,-Math.PI/2+c.seal*Math.PI*2); ctx.stroke(); }
+    if(L.faint && !cam){ ctx.strokeStyle=`rgba(255,230,210,${.25+.15*Math.sin(now*14)})`; ctx.lineWidth=1;
+      for(let j=0;j<3;j++){ ctx.beginPath(); for(let s=-16;s<=16;s+=2){ const p=ringPt(c.ang+s/R*57.3*0.9, R-10-j*6+Math.sin(now*11+s)*1.5); ctx.lineTo(p.x,p.y); } ctx.stroke(); } }
+  }
+  // the core
+  ctx.setLineDash([3,6]); ctx.strokeStyle=`rgba(255,255,255,${.25+.5*Math.min(1,coreT)})`; ctx.lineWidth=1.5; ctx.beginPath(); ctx.arc(C,C,CORE_R+10,0,7); ctx.stroke(); ctx.setLineDash([]);
+  // atoms
   for(const a of atoms){
-    if(a.broken){ if(a.fly&&a.fly.life>0){ ctx.fillStyle=`rgba(255,95,126,${a.fly.life/1.2})`; ctx.beginPath(); ctx.arc(a.fly.x,a.fly.y,6,0,7); ctx.fill(); }
-      ctx.strokeStyle="rgba(255,95,126,.55)"; ctx.lineWidth=1.5; ctx.beginPath(); ctx.moveTo(a.x-5,a.y-5); ctx.lineTo(a.x+5,a.y+5); ctx.moveTo(a.x+5,a.y-5); ctx.lineTo(a.x-5,a.y+5); ctx.stroke(); continue; }
-    const amp=.6+a.T*a.T*6.5, f=6+a.T*14;
-    const x=a.x+Math.sin(now*f+a.ph)*amp, y=a.y+Math.cos(now*f*1.13+a.ph*1.7)*amp;
-    let col;
-    if(cam) col=heatColor(a.T);
-    else if(L.faint) col=heatColor(a.T<.6? a.T*.35 : a.T); // without the camera, early warming is hard to see
-    else col=heatColor(a.T);
-    ctx.fillStyle=col; ctx.beginPath(); ctx.arc(x,y,5.5,0,7); ctx.fill();
-    if(a.T>.75){ ctx.strokeStyle=`rgba(255,95,126,${(a.T-.75)*3})`; ctx.lineWidth=2; ctx.stroke(); }
+    const amp=.5+a.T*a.T*6.5, f=6+a.T*14, still=1-a.frost*.9;
+    const x=a.x+Math.sin(now*f+a.ph)*amp*still, y=a.y+Math.cos(now*f*1.13+a.ph*1.7)*amp*still;
+    const shownT = (L.faint && !cam && a.T<.6) ? a.T*.3 : a.T;
+    if(a.frost>.05){ ctx.fillStyle=`rgba(200,250,255,${.35*a.frost})`; ctx.beginPath(); ctx.arc(x,y,11,0,7); ctx.fill(); }
+    ctx.fillStyle=heat(shownT); ctx.beginPath(); ctx.arc(x,y,5.5,0,7); ctx.fill();
   }
-  // bonds hint: faint lines between neighbours near the centre
-  // cold nodes
-  for(const n of nodes){ const k=n.life/n.max;
-    const g=ctx.createRadialGradient(n.x,n.y,2,n.x,n.y,58); g.addColorStop(0,`rgba(94,241,255,${.55*k})`); g.addColorStop(1,"rgba(94,241,255,0)");
-    ctx.fillStyle=g; ctx.beginPath(); ctx.arc(n.x,n.y,58,0,7); ctx.fill();
-    ctx.strokeStyle=`rgba(94,241,255,${.9*k})`; ctx.lineWidth=2; ctx.beginPath(); ctx.arc(n.x,n.y,10+ (1-k)*40,0,7); ctx.stroke();
-    ctx.fillStyle="#e9fdff"; ctx.beginPath(); ctx.arc(n.x,n.y,4,0,7); ctx.fill(); }
-  // hover ring
-  if(running && mouse && Math.hypot(mouse.x-C,mouse.y-C)<R+10){ ctx.strokeStyle= have>0?"rgba(94,241,255,.5)":"rgba(255,95,126,.5)"; ctx.setLineDash([4,5]); ctx.lineWidth=1.5; ctx.beginPath(); ctx.arc(mouse.x,mouse.y,58,0,7); ctx.stroke(); ctx.setLineDash([]); }
-  // thermal camera tint
+  ctx.fillStyle="rgba(255,255,255,.55)"; ctx.font="700 11px ui-monospace,Consolas,monospace"; ctx.textAlign="center"; ctx.fillText("CORE",C,C-CORE_R-16); ctx.textAlign="left";
+  // brush
+  if(pen.in){ const empty=tank<=0;
+    ctx.strokeStyle= empty?"rgba(255,95,126,.8)": pen.down?"#e9fdff":"rgba(94,241,255,.7)"; ctx.lineWidth=pen.down?2.5:1.5;
+    ctx.beginPath(); ctx.arc(pen.x,pen.y,BRUSH,0,7); ctx.stroke();
+    if(pen.down && !empty){ ctx.fillStyle="rgba(94,241,255,.18)"; ctx.fill(); } }
   if(cam){ ctx.fillStyle="rgba(255,220,66,.06)"; ctx.fillRect(0,0,600,600); ctx.fillStyle="#ffdc42"; ctx.font="700 13px ui-monospace,Consolas,monospace"; ctx.fillText("THERMAL CAMERA",14,24); }
-  // out-of-nodes flash / crack flash
-  if(flashT>0){ ctx.fillStyle=`rgba(255,95,126,${flashT*.35})`; ctx.fillRect(0,0,600,600); }
-  // teaching prompts (level 1)
-  if(running && lv===0){
-    const first=leaks[0];
-    if(!prompts.placed && (first.warn||first.on)) arrowTo(first.x,first.y,"Heat leak! Click near it");
-    else if(prompts.spread && t-prompts.spread<5) banner("See it spread? Heat moves atom to atom toward the core.");
-    else if(prompts.placed && t<14) banner("Cold nodes run out, then recharge. Watch the dots above.");
-  }
-  if(running && lv===2 && t<8 && !shiftDown) banner("Something's leaking. Hold Shift to look with the thermal camera.");
+  if(flash>0){ ctx.fillStyle=`rgba(255,95,126,${flash*.6})`; ctx.fillRect(0,0,600,600); }
+  // guide
+  if(tut && !tut.done){ ctx.fillStyle="rgba(10,3,32,.35)"; ctx.fillRect(0,0,600,600);
+    const c=tut.c, tx= tut.step==="seal"? c.x : (c.x+C)/2, ty= tut.step==="seal"? c.y : (c.y+C)/2;
+    pointAt(tx,ty); banner(tut.msg); }
+  else if(tut && tut.after && t<tut.after.until) banner(tut.after.msg);
+  else if(running && lv===2 && t<6 && !shift) banner("Something's leaking. Hold Shift for the thermal camera.");
+  if(running && tank<=0 && pen.down) banner("Out of coolant. Let go to refill.");
 }
-function banner(txt){ ctx.font="600 15px Inter,system-ui,sans-serif"; const w=ctx.measureText(txt).width+24; ctx.fillStyle="rgba(18,6,50,.92)"; ctx.strokeStyle="#5ef1ff"; ctx.lineWidth=1;
-  roundRect(C-w/2,548,w,32,10); ctx.fill(); ctx.stroke(); ctx.fillStyle="#fff"; ctx.textAlign="center"; ctx.fillText(txt,C,569); ctx.textAlign="left"; }
-function arrowTo(x,y,txt){ const bx=C+(x-C)*.35, by=C+(y-C)*.35; const bob=Math.sin(performance.now()/180)*5;
-  const ang=Math.atan2(y-by,x-bx), ex=x-Math.cos(ang)*(30+bob), ey=y-Math.sin(ang)*(30+bob);
-  ctx.strokeStyle="#ffdc42"; ctx.lineWidth=4; ctx.beginPath(); ctx.moveTo(bx,by); ctx.lineTo(ex,ey); ctx.stroke();
-  ctx.fillStyle="#ffdc42"; ctx.beginPath(); ctx.moveTo(ex+Math.cos(ang)*14,ey+Math.sin(ang)*14); ctx.lineTo(ex+Math.cos(ang+2.4)*14,ey+Math.sin(ang+2.4)*14); ctx.lineTo(ex+Math.cos(ang-2.4)*14,ey+Math.sin(ang-2.4)*14); ctx.fill();
-  ctx.font="700 15px Inter,system-ui,sans-serif"; const w=ctx.measureText(txt).width+20; ctx.fillStyle="rgba(18,6,50,.92)"; roundRect(bx-w/2,by-16,w,30,8); ctx.fill(); ctx.strokeStyle="#ffdc42"; ctx.lineWidth=1; ctx.stroke();
-  ctx.fillStyle="#ffdc42"; ctx.textAlign="center"; ctx.fillText(txt,bx,by+4); ctx.textAlign="left"; }
-function roundRect(x,y,w,h,r){ ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath(); }
+function glow(x,y,r,col){ const g=ctx.createRadialGradient(x,y,2,x,y,r); g.addColorStop(0,col); g.addColorStop(1,"rgba(255,95,126,0)"); ctx.fillStyle=g; ctx.beginPath(); ctx.arc(x,y,r,0,7); ctx.fill(); }
+function drawCrack(c,col,w){ ctx.strokeStyle=col; ctx.lineWidth=w; ctx.beginPath();
+  for(let k=-4;k<=4;k++){ const p=ringPt(c.ang+k*1.6, R+((k&1)?7:-7)); ctx.lineTo(p.x,p.y); } ctx.stroke(); }
+function pointAt(x,y){ const bob=Math.sin(performance.now()/180)*6; ctx.strokeStyle="#ffdc42"; ctx.lineWidth=3; ctx.beginPath(); ctx.arc(x,y,34+bob,0,7); ctx.stroke(); }
+function banner(txt){ ctx.font="600 15px Inter,system-ui,sans-serif"; const words=txt.split(" "), lines=[]; let cur="";
+  for(const w of words){ if(ctx.measureText(cur+" "+w).width>500){ lines.push(cur); cur=w; } else cur=cur?cur+" "+w:w; } lines.push(cur);
+  const h=14+lines.length*20; ctx.fillStyle="rgba(18,6,50,.94)"; ctx.strokeStyle="#ffdc42"; ctx.lineWidth=1.5;
+  rr(40,590-h-8,520,h,10); ctx.fill(); ctx.stroke(); ctx.fillStyle="#fff"; ctx.textAlign="center";
+  lines.forEach((l,i)=>ctx.fillText(l,C,590-h+12+i*20)); ctx.textAlign="left"; }
+function rr(x,y,w,h,r){ ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath(); }
 
-function renderHUD(){
-  if(!L) return;
-  const left=Math.max(0,L.time-t); $("timeTxt").textContent=`${Math.ceil(left)} s left`; $("timeBar").style.width=(100*left/L.time)+"%";
-  const cp=Math.min(100,Math.round(100*coreT)); $("coreTxt").textContent=cp+"%"+(cp>=70?" · DANGER":""); $("coreBar").style.width=cp+"%"; $("coreBar").style.background=cp<40?"var(--lime)":cp<70?"var(--yellow)":"var(--bad)";
-  $("nodes").innerHTML=Array.from({length:L.nodes},(_,i)=>`<span class="${i<have?"on":""}"></span>`).join("");
-  $("camBar").style.width=(100*camPow)+"%";
+function hud(){
+  if(!L) return; const left=Math.max(0,L.time-t);
+  $("timeTxt").textContent=`${Math.ceil(left)} s left`; $("timeBar").style.width=(100*left/L.time)+"%";
+  const cp=Math.min(100,Math.round(100*coreT)); $("coreTxt").textContent=cp+"%"+(cp>=70?" · DANGER":"");
+  $("coreBar").style.width=cp+"%"; $("coreBar").style.background=cp<40?"var(--lime)":cp<70?"var(--yellow)":"var(--bad)";
+  $("tankBar").style.width=(100*tank)+"%"; $("tankBar").style.background=tank<.2?"var(--bad)":"var(--cyan)"; $("camBar").style.width=(100*camPow)+"%";
 }
-function loop(now){
-  if(running){ const dt=Math.min(.05,(now-last)/1000); last=now; step(dt); flashT=Math.max(0,flashT-dt); }
-  draw(); renderHUD(); requestAnimationFrame(loop);
-}
+function loop(now){ if(running){ const dt=Math.min(.05,(now-last)/1000); last=now; step(dt); flash=Math.max(0,flash-dt); } draw(); hud(); requestAnimationFrame(loop); }
+// for automated play-testing
+window.GAME={start,step,pen,setShift:v=>shift=v,get:()=>({t,lv,L,atoms,cracks,tank,coreT,peak,running,tut,cam}),stop:()=>running=false,C};
 start(0); requestAnimationFrame(loop);
+}
 </script>
 </body>
 </html>
