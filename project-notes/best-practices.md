@@ -254,3 +254,5 @@ Full rules, sources and the latest check: `print/DESIGN-RULES.md` in the repo. R
 - **Design order:** settle what each part does for the field first; write the games last.
 - **The touch pad is the mode switch** (Day 3): it moves the field from solid containment to liquid. The lesson includes writing the liquid light pattern and adding the pad to switch to it.
 - **The specimen is a real, inert rock.** Nothing on the board can sense it. Every light, screen or sound reacts only to Morgan's inputs (pad, knob, mic) or to his code's own timing. A part's story job must work under that rule; don't claim the board senses the specimen.
+- **Quizzes adapt by grade level.** Each day has a ladder of questions tied to grade levels; a right answer moves him up a level, a wrong one explains and holds or steps down. Every option explains itself.
+- **Mic lockdown:** any sound over a threshold Morgan sets himself triggers it (clap, yell, anything).
