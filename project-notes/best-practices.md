@@ -239,3 +239,10 @@ Full rules, sources and the latest check: `print/DESIGN-RULES.md` in the repo. R
 - Printer notes: plate prep, Avoid crossing walls, dry filament, name the risky height for each part.
 - Handoff: version + date in every file name, old files out, check results in PRINT-NOTES §7, Drive only for Duff.
 - When a print fails: find the height in the photos, slice at that height, fix the shape before the settings.
+
+## 17. Game structure v2 (Dec 22, user direction; replaces boss fights and the board-to-site link)
+- **No link between the board and Cygnus Lab.** No Web Serial, no Link/Unlink, no PING/PONG, no checks that read the board. The board only does what Morgan's own code tells it to. Cygnus Lab never makes it light up or show a message.
+- **Each level has three parts:**
+  1. **Quiz:** the state of matter, plus critical-thinking questions a real scientist would have to reason through with that state (not trivia).
+  2. **Containment game:** a simple keyboard-and-mouse game that shows the state as graphics. Morgan is the containment field. For example, gas: fast particles trying to expand, and he keeps them in, with rising difficulty. Not called a "boss fight". No code involved.
+  3. **Arduino:** setup instructions and a lesson that teaches skills he keeps. Done is checked by Morgan comparing his board with a picture of what he should see, not by the site reading the board.
