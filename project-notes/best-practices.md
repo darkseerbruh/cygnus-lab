@@ -253,3 +253,4 @@ Full rules, sources and the latest check: `print/DESIGN-RULES.md` in the repo. R
 - **Games open easy and teach first.** Level 1 shows what to do; difficulty rises from there. Day 1 may have no game.
 - **Design order:** settle what each part does for the field first; write the games last.
 - **The touch pad is the mode switch** (Day 3): it moves the field from solid containment to liquid. The lesson includes writing the liquid light pattern and adding the pad to switch to it.
+- **The specimen is a real, inert rock.** Nothing on the board can sense it. Every light, screen or sound reacts only to Morgan's inputs (pad, knob, mic) or to his code's own timing. A part's story job must work under that rule; don't claim the board senses the specimen.
