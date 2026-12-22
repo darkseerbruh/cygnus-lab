@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Deep Freeze · prototype</title>
-<meta name="claude:search" content="A playable prototype of a containment game: hold the mouse button and colour in to seal cracks in a glowing containment ring and freeze walls of atoms, so heat can't travel through an ultracold crystal to its core. Three levels, with a guided first level and a thermal camera on the last. A physics teaching mini-game about how heat moves through a solid.">
+<meta name="claude:search" content="A playable prototype of a containment game: hold the mouse button and color in to seal cracks in a glowing containment ring and freeze walls of atoms, so heat can't travel through an ultracold crystal to its core. Three levels, with a guided first level and a thermal camera on the last. A physics teaching mini-game about how heat moves through a solid.">
 <style>
 :root{--bg:#0a0320;--panel:#120632;--panel2:#1b0b45;--line:#3b2478;--text:#fff;--dim:#d9c6ff;--cyan:#5ef1ff;--pink:#ff5fd2;--lime:#b2f16a;--bad:#ff5f7e;--yellow:#ffdc42}
 *{box-sizing:border-box}
@@ -44,13 +44,13 @@ kbd{font:700 13px ui-monospace,Consolas,monospace;border:1px solid var(--line);b
   <div class="proto">Prototype, levels 1–3. Jump to: <button class="small" data-lv="0">Level 1</button><button class="small" data-lv="1">Level 2</button><button class="small" data-lv="2">Level 3</button></div>
   <div class="hud">
     <div>Level <b id="lvName">1</b> · <span id="timeTxt"></span><div class="bar"><i id="timeBar" style="background:linear-gradient(90deg,var(--cyan),var(--pink))"></i></div></div>
-    <div>Core temperature: <b id="coreTxt">0%</b><div class="bar"><i id="coreBar" style="background:var(--lime);width:0"></i></div></div>
+    <div>Core: <b id="coreTxt"></b> · <span style="color:var(--bad)">breaks at −400 °F</span><div class="bar"><i id="coreBar" style="background:var(--lime);width:0"></i></div></div>
     <div>Coolant (refills when you let go)<div class="bar"><i id="tankBar" style="background:var(--cyan)"></i></div></div>
     <div id="camWrap" hidden>Thermal camera power<div class="bar"><i id="camBar" style="background:var(--yellow)"></i></div></div>
   </div>
   <div id="msg"></div>
   <div id="wrap"><canvas id="cv" width="600" height="600"></canvas><div id="card" hidden><div class="box" id="cardBox"></div></div></div>
-  <div class="tip" id="ctl">Hold the mouse button and colour in.</div>
+  <div class="tip" id="ctl">Hold the mouse button and color in.</div>
 </div>
 <script>
 {
@@ -73,18 +73,18 @@ const LEVELS=[
  {name:"1", time:50, camera:false, faint:false, tutorial:true,
   intro:`<div class="lv">LEVEL 1</div><h2>Keep the crystal frozen</h2>
    <p>The specimen is a crystal of atoms. Cold atoms barely jiggle. Warm atoms shake harder, and <b>heat passes from atom to atom</b>.</p>
-   <p>If heat travels all the way to the <b>core</b> in the middle, the crystal is lost.</p>
-   <p>You have one tool: <b>hold the mouse button down and colour in</b>. This level shows you how.</p>`,
+   <p>Protect the <b>core</b> in the middle. It starts at <b>−455 °F</b>, almost absolute zero (−460 °F), the coldest anything can get. If heat warms the core to <b style="color:var(--bad)">−400 °F</b>, the crystal breaks. That's still far colder than anywhere on Earth: this specimen needs extreme cold.</p>
+   <p>You have one tool: <b>hold the mouse button down and color in</b>. This level shows you how.</p>`,
   cracks:[{t:2,ang:60,q:1.3},{t:7,ang:200,q:0,burst:true},...gen(11,48,4.5,1,1.3)]},
  {name:"2", time:60, camera:false, faint:false,
   intro:`<div class="lv">LEVEL 2</div><h2>Two sides at once</h2>
    <p>Now cracks open on opposite sides of the ring. Your brush can only be in one place.</p>
-   <ul><li><b>Seal</b> the crack that's pouring in the most heat first.</li><li>If heat gets in on the other side, <b>colour a wall</b> across its path to the core.</li><li>Watch your <b>coolant</b>. It refills when you let go.</li></ul>`,
+   <ul><li><b>Seal</b> the crack that's pouring in the most heat first.</li><li>If heat gets in on the other side, <b>color a wall</b> across its path to the core.</li><li>Watch your <b>coolant</b>. It refills when you let go.</li></ul>`,
   cracks:gen(2,58,6.5,2,1.05)},
  {name:"3", time:60, camera:true, faint:true,
   intro:`<div class="lv">LEVEL 3</div><h2>You can't see heat</h2>
    <p>Real cracks don't glow. Here they only show as a faint shimmer on the ring.</p>
-   <p>Hold <kbd>Shift</kbd> for the <b>thermal camera</b>. It shows heat clearly but drains power, so look in short bursts. You can hold <kbd>Shift</kbd> and colour at the same time.</p>`,
+   <p>Hold <kbd>Shift</kbd> for the <b>thermal camera</b>. It shows heat clearly but drains power, so look in short bursts. You can hold <kbd>Shift</kbd> and color at the same time.</p>`,
   cracks:gen(3,58,6.5,2,1.05)},
 ];
 
@@ -99,6 +99,9 @@ function buildCrystal(){
   for(const a of atoms) for(const b of atoms) if(a!==b && Math.hypot(a.x-b.x,a.y-b.y)<SP*1.1) a.nb.push(b);
 }
 const crackPts=ang=>{ const p=[]; for(let k=-4;k<=4;k++) p.push(ringPt(ang+k*2.6, R+((k&1)?8:-8))); return p; };
+const START_F=-455, LIMIT_F=-400, GOLD_F=-440, SILVER_F=-425;
+const toF=k=>Math.round(START_F+Math.min(1,k)*(LIMIT_F-START_F));
+const fmtF=k=>`${toF(k)} °F`.replace('-','−');
 const ringPt=(deg,r=R)=>{ const a=(deg-90)*Math.PI/180; return {x:C+r*Math.cos(a), y:C+r*Math.sin(a)}; };
 
 // ---------- state ----------
@@ -110,13 +113,13 @@ function start(i){
   lv=i; L=LEVELS[i]; buildCrystal(); t=0; tank=1; camPow=1; coreT=0; peak=0; tut=null;
   cracks=L.cracks.map(c=>({...c,...ringPt(c.ang),open:false,sealed:false,shown:false,pts:crackPts(c.ang),fill:Array(8).fill(0)}));
   $("lvName").textContent=L.name; $("camWrap").hidden=!L.camera;
-  $("ctl").innerHTML = L.camera ? `Hold the mouse button and colour in. Hold <kbd>Shift</kbd> for the thermal camera.` : `Hold the mouse button and colour in.`;
+  $("ctl").innerHTML = L.camera ? `Hold the mouse button and color in. Hold <kbd>Shift</kbd> for the thermal camera.` : `Hold the mouse button and color in.`;
   card(L.intro+`<div class="row"><button class="primary" id="go">Start level ${L.name}</button></div>`);
   $("go").onclick=()=>{ $("card").hidden=true; running=true; last=performance.now(); };
 }
 function card(html){ $("cardBox").innerHTML=html; $("card").hidden=false; }
 
-// ---------- input: hold the button and colour in ----------
+// ---------- input: hold the button and color in ----------
 const toLocal=e=>{ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*600/r.width, y:(e.clientY-r.top)*600/r.height}; };
 cv.addEventListener("pointerdown",e=>{ Object.assign(pen,toLocal(e),{down:true,in:true}); cv.setPointerCapture(e.pointerId); e.preventDefault(); });
 cv.addEventListener("pointermove",e=>{ Object.assign(pen,toLocal(e),{in:true}); });
@@ -128,7 +131,7 @@ addEventListener("keyup",e=>{ if(e.key==="Shift") shift=false; });
 addEventListener("blur",()=>{ shift=false; pen.down=false; });
 document.querySelectorAll("[data-lv]").forEach(b=>b.onclick=()=>{ running=false; start(+b.dataset.lv); });
 
-// colouring: cools and freezes the atoms under the brush, and seals any crack under it
+// coloring: cools and freezes the atoms under the brush, and seals any crack under it
 function paint(x,y,dt){
   if(tank<=0) return false;
   tank=Math.max(0,tank-T.DRAIN*dt);
@@ -143,7 +146,7 @@ function paint(x,y,dt){
 // ---------- simulation ----------
 function step(dt){
   const paused = tut && !tut.done;
-  // colouring always works, even while the guide waits
+  // coloring always works, even while the guide waits
   if(pen.down && pen.in) paint(pen.x,pen.y,dt);
   if(!pen.down) tank=Math.min(1,tank+T.REFILL*dt);
   cam = L.camera && shift && camPow>0.02;
@@ -163,7 +166,7 @@ function step(dt){
     if(c.open){ const ramp=Math.min(1,(t-c.t)/1.5), left=1-c.fill.reduce((s,v)=>s+v,0)/8;
       for(const a of atoms){ const d=Math.hypot(a.x-c.x,a.y-c.y); if(d<95) a.T+=c.q*T.Q*ramp*left*(1-d/95)*dt; } }
   }
-  // heat spreads atom to atom; frozen (coloured) atoms block it
+  // heat spreads atom to atom; frozen (colored) atoms block it
   const dT=atoms.map(a=>{ let s=0; for(const b of a.nb){ const k=1-.9*Math.max(a.frost,b.frost); s+=(b.T-a.T)*k; } return T.D*s*dt - T.COOL*a.T*dt - 1.2*a.frost*a.T*dt; });
   atoms.forEach((a,i)=>a.T=Math.max(0,Math.min(1.2,a.T+dT[i])));
   const core=atoms.filter(a=>a.core); coreT=core.reduce((s,a)=>s+a.T,0)/core.length/T.CORE_LIMIT; peak=Math.max(peak,coreT);
@@ -174,11 +177,11 @@ function step(dt){
 
 // ---------- level 1 guide: pause and wait until he does it ----------
 function tutorialFor(c){
-  if(c===cracks[0]) tut={step:"seal", c, msg:"A crack! Hold the mouse button down and colour along it until the whole crack turns blue."};
-  else if(c.burst) tut={step:"wall", c, msg:"Heat got in! Hold and colour over the atoms between the heat and the core to freeze a wall.", need:10};
+  if(c===cracks[0]) tut={step:"seal", c, msg:"A crack! Hold the mouse button down and color along it until the whole crack turns blue."};
+  else if(c.burst) tut={step:"wall", c, msg:"Heat got in! Hold and color over the atoms between the heat and the core to freeze a wall.", need:10};
 }
 function checkTutorial(){
-  if(tut.step==="seal" && tut.c.sealed){ tut.done=true; tut.after={msg:"Sealed! Colouring uses coolant. It refills when you let go.", until:t+4}; }
+  if(tut.step==="seal" && tut.c.sealed){ tut.done=true; tut.after={msg:"Sealed! Coloring uses coolant. It refills when you let go.", until:t+4}; }
   if(tut.step==="wall"){ // enough frozen atoms between the heat and the core
     const c=tut.c, mx=(c.x+C)/2, my=(c.y+C)/2;
     const n=atoms.filter(a=>a.frost>.5 && Math.hypot(a.x-mx,a.y-my)<70).length;
@@ -189,14 +192,14 @@ function checkTutorial(){
 function end(won){
   running=false;
   if(!won){
-    card(`<div class="lv" style="color:var(--bad)">LEVEL ${L.name}</div><h2>Heat reached the core</h2>
-      <p>${lv===0?"Seal each crack as soon as it opens, before much heat gets in.":lv===1?"Seal the crack pouring in the most heat first. If heat gets in elsewhere, colour a wall across its path to the core.":"Use the thermal camera in short bursts to spot cracks early."}</p>
+    card(`<div class="lv" style="color:var(--bad)">LEVEL ${L.name}</div><h2>The core hit −400 °F</h2>
+      <p>${lv===0?"Seal each crack as soon as it opens, before much heat gets in.":lv===1?"Seal the crack pouring in the most heat first. If heat gets in elsewhere, color a wall across its path to the core.":"Use the thermal camera in short bursts to spot cracks early."}</p>
       <div class="row"><button class="primary" id="again">Try again</button></div>`);
     $("again").onclick=()=>start(lv); return;
   }
-  const pk=Math.round(100*peak), m= pk<25?["🥇","Gold"]: pk<55?["🥈","Silver"]:["🥉","Bronze"], next=lv<LEVELS.length-1;
+  const pf=toF(peak), m= pf<GOLD_F?["🥇","Gold"]: pf<SILVER_F?["🥈","Silver"]:["🥉","Bronze"], next=lv<LEVELS.length-1, F=v=>`${v} °F`.replace('-','−');
   card(`<div class="lv" style="color:var(--lime)">LEVEL ${L.name} · CRYSTAL HELD</div><h2>${m[0]} ${m[1]}</h2>
-    <p>The core got to <b>${pk}%</b> at its warmest. ${pk<25?"Barely a jiggle. Nice.":pk<55?"Gold means keeping the core under 25%.":"Silver means keeping the core under 55%."}</p>
+    <p>The core's warmest was <b>${F(pf)}</b>. ${pf<GOLD_F?"Barely a jiggle. Nice.":pf<SILVER_F?`Gold means keeping the core below ${F(GOLD_F)}.`:`Silver means keeping the core below ${F(SILVER_F)}.`}</p>
     <div class="row">${next?`<button class="primary" id="nx">Level ${LEVELS[lv+1].name} →</button>`:""}<button id="again">Play again</button></div>
     ${next?"":`<p class="tip">End of the prototype.</p>`}`);
   if(next) $("nx").onclick=()=>start(lv+1); $("again").onclick=()=>start(lv);
@@ -240,9 +243,10 @@ function draw(){
     if(a.frost>.05){ ctx.fillStyle=`rgba(200,250,255,${.35*a.frost})`; ctx.beginPath(); ctx.arc(x,y,11,0,7); ctx.fill(); }
     ctx.fillStyle=heat(shownT); ctx.beginPath(); ctx.arc(x,y,5.5,0,7); ctx.fill();
   }
-  { const label=`CORE ${Math.round(100*ck)}%`; ctx.font=`800 ${danger?18:14}px Inter,system-ui,sans-serif`; ctx.textAlign="center";
-    const w=ctx.measureText(label).width+16; ctx.fillStyle="rgba(10,3,32,.85)"; rr(C-w/2,C-CORE_R-40,w,26,8); ctx.fill();
-    ctx.fillStyle=`rgb(${coreCol})`; ctx.fillText(label,C,C-CORE_R-21); ctx.textAlign="left"; }
+  { const label=`CORE ${fmtF(ck)}`; ctx.textAlign="center";
+    ctx.fillStyle="rgba(10,3,32,.88)"; rr(C-78,C-CORE_R-58,156,44,9); ctx.fill();
+    ctx.font=`800 ${danger?18:16}px Inter,system-ui,sans-serif`; ctx.fillStyle=`rgb(${coreCol})`; ctx.fillText(label,C,C-CORE_R-37);
+    ctx.font="600 11px Inter,system-ui,sans-serif"; ctx.fillStyle="#ff8fa6"; ctx.fillText("breaks at −400 °F",C,C-CORE_R-21); ctx.textAlign="left"; }
   // brush
   if(pen.in){ const empty=tank<=0;
     ctx.strokeStyle= empty?"rgba(255,95,126,.8)": pen.down?"#e9fdff":"rgba(94,241,255,.7)"; ctx.lineWidth=pen.down?2.5:1.5;
@@ -270,7 +274,7 @@ function rr(x,y,w,h,r){ ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,
 function hud(){
   if(!L) return; const left=Math.max(0,L.time-t);
   $("timeTxt").textContent=`${Math.ceil(left)} s left`; $("timeBar").style.width=(100*left/L.time)+"%";
-  const cp=Math.min(100,Math.round(100*coreT)); $("coreTxt").textContent=cp+"%"+(cp>=70?" · DANGER":"");
+  const cp=Math.min(100,Math.round(100*coreT)); $("coreTxt").textContent=fmtF(coreT);
   $("coreBar").style.width=cp+"%"; $("coreBar").style.background=cp<40?"var(--lime)":cp<70?"var(--yellow)":"var(--bad)";
   $("tankBar").style.width=(100*tank)+"%"; $("tankBar").style.background=tank<.2?"var(--bad)":"var(--cyan)"; $("camBar").style.width=(100*camPow)+"%";
 }
