@@ -245,4 +245,8 @@ Full rules, sources and the latest check: `print/DESIGN-RULES.md` in the repo. R
 - **Each level has three parts:**
   1. **Quiz:** the state of matter, plus critical-thinking questions a real scientist would have to reason through with that state (not trivia).
   2. **Containment game:** a simple keyboard-and-mouse game that shows the state as graphics. Morgan is the containment field. For example, gas: fast particles trying to expand, and he keeps them in, with rising difficulty. Not called a "boss fight". No code involved.
+  (Order is fixed: quiz → game → Arduino. The game teaches what the field has to do; the Arduino lesson then makes his code do it.)
   3. **Arduino:** setup instructions and a lesson that teaches skills he keeps. Done is checked by Morgan comparing his board with a picture of what he should see, not by the site reading the board.
+- **Games must be hard enough for a strong gamer:** tight timing, placement under limits, finding hidden things, rising levels. No click-and-wait.
+- **Each day's component is a field upgrade the story needs.** The lights are the containment field; every new part gives the field a new ability that the day's state of matter demands. The game shows why the upgrade is needed.
+- Work resumes Dec 30 (user is away until then).
