@@ -250,3 +250,6 @@ Full rules, sources and the latest check: `print/DESIGN-RULES.md` in the repo. R
 - **Games must be hard enough for a strong gamer:** tight timing, placement under limits, finding hidden things, rising levels. No click-and-wait.
 - **Each day's component is a field upgrade the story needs.** The lights are the containment field; every new part gives the field a new ability that the day's state of matter demands. The game shows why the upgrade is needed.
 - Work resumes Dec 30 (user is away until then).
+- **Games open easy and teach first.** Level 1 shows what to do; difficulty rises from there. Day 1 may have no game.
+- **Design order:** settle what each part does for the field first; write the games last.
+- **The touch pad is the mode switch** (Day 3): it moves the field from solid containment to liquid. The lesson includes writing the liquid light pattern and adding the pad to switch to it.
