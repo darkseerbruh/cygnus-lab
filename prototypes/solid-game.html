@@ -33,6 +33,8 @@ canvas{display:block;width:100%;height:auto;border-radius:16px;background:radial
 #card ul{margin:6px 0;padding-left:20px;color:var(--dim)}
 #card li b{color:var(--text)}
 .tip{font-size:13px;color:var(--dim);margin-top:8px}
+#msg{min-height:50px;display:flex;align-items:center;justify-content:center;text-align:center;font-weight:600;font-size:15px;padding:6px 12px;margin:0 0 8px;border:1.5px solid transparent;border-radius:10px}
+#msg.on{border-color:var(--yellow);background:rgba(18,6,50,.94)}
 kbd{font:700 13px ui-monospace,Consolas,monospace;border:1px solid var(--line);border-bottom-width:3px;border-radius:6px;padding:1px 6px;background:#0f0628;color:var(--text)}
 </style>
 </head>
@@ -46,6 +48,7 @@ kbd{font:700 13px ui-monospace,Consolas,monospace;border:1px solid var(--line);b
     <div>Coolant (refills when you let go)<div class="bar"><i id="tankBar" style="background:var(--cyan)"></i></div></div>
     <div id="camWrap" hidden>Thermal camera power<div class="bar"><i id="camBar" style="background:var(--yellow)"></i></div></div>
   </div>
+  <div id="msg"></div>
   <div id="wrap"><canvas id="cv" width="600" height="600"></canvas><div id="card" hidden><div class="box" id="cardBox"></div></div></div>
   <div class="tip" id="ctl">Hold the mouse button and colour in.</div>
 </div>
@@ -56,10 +59,15 @@ const DPR=Math.min(2,window.devicePixelRatio||1); cv.width=600*DPR; cv.height=60
 const $=id=>document.getElementById(id);
 const C=300, R=272, LAT=228, SP=24, CORE_R=78, BRUSH=20;
 // tuning
-const T={D:.9, COOL:.015, Q:2.2, CORE_LIMIT:.3, DRAIN:.32, REFILL:.22, SEAL_TIME:.9, FROST_LIFE:6, PAINT_COOL:3};
+const T={D:.9, COOL:.015, Q:2.2, CORE_LIMIT:.3, DRAIN:.2, REFILL:.32, SEG_TIME:.18, FROST_LIFE:6, PAINT_COOL:3};
 window.TUNE=T;
 
 // ---------- levels ----------
+// a steady stream of cracks: one every `gap` seconds (in pairs on opposite sides when per=2), getting a little stronger over time
+function gen(from,to,gap,per,q){ const out=[]; let i=0;
+  for(let t=from;t<=to;t+=gap,i++){ const a=(i*137+40)%360;
+    out.push({t,ang:a,q:q+.2*t/to}); if(per===2) out.push({t:t+1,ang:(a+160+(i*23)%40)%360,q:q+.2*t/to}); }
+  return out; }
 // cracks: t = when it opens (s), ang = where on the ring (degrees, 0 = top), q = how fast heat pours in
 const LEVELS=[
  {name:"1", time:50, camera:false, faint:false, tutorial:true,
@@ -67,17 +75,17 @@ const LEVELS=[
    <p>The specimen is a crystal of atoms. Cold atoms barely jiggle. Warm atoms shake harder, and <b>heat passes from atom to atom</b>.</p>
    <p>If heat travels all the way to the <b>core</b> in the middle, the crystal is lost.</p>
    <p>You have one tool: <b>hold the mouse button down and colour in</b>. This level shows you how.</p>`,
-  cracks:[{t:2,ang:60,q:1.3},{t:12,ang:200,q:0,burst:true},{t:27,ang:300,q:1.4},{t:37,ang:130,q:1.5}]},
+  cracks:[{t:2,ang:60,q:1.3},{t:7,ang:200,q:0,burst:true},...gen(11,48,4.5,1,1.3)]},
  {name:"2", time:60, camera:false, faint:false,
   intro:`<div class="lv">LEVEL 2</div><h2>Two sides at once</h2>
    <p>Now cracks open on opposite sides of the ring. Your brush can only be in one place.</p>
    <ul><li><b>Seal</b> the crack that's pouring in the most heat first.</li><li>If heat gets in on the other side, <b>colour a wall</b> across its path to the core.</li><li>Watch your <b>coolant</b>. It refills when you let go.</li></ul>`,
-  cracks:[{t:2,ang:30,q:1.3},{t:4,ang:210,q:1.3},{t:17,ang:110,q:1.4},{t:19,ang:300,q:1.4},{t:22,ang:170,q:1.4},{t:35,ang:0,q:1.5},{t:36,ang:150,q:1.5},{t:38,ang:250,q:1.5},{t:48,ang:80,q:1.6},{t:50,ang:320,q:1.6}]},
+  cracks:gen(2,58,6.5,2,1.05)},
  {name:"3", time:60, camera:true, faint:true,
   intro:`<div class="lv">LEVEL 3</div><h2>You can't see heat</h2>
    <p>Real cracks don't glow. Here they only show as a faint shimmer on the ring.</p>
    <p>Hold <kbd>Shift</kbd> for the <b>thermal camera</b>. It shows heat clearly but drains power, so look in short bursts. You can hold <kbd>Shift</kbd> and colour at the same time.</p>`,
-  cracks:[{t:3,ang:90,q:1.3},{t:9,ang:250,q:1.3},{t:18,ang:10,q:1.4},{t:21,ang:170,q:1.4},{t:31,ang:310,q:1.5},{t:33,ang:130,q:1.5},{t:44,ang:50,q:1.6},{t:46,ang:220,q:1.6},{t:48,ang:280,q:1.6}]},
+  cracks:gen(3,58,6.5,2,1.05)},
 ];
 
 // ---------- crystal ----------
@@ -90,6 +98,7 @@ function buildCrystal(){
   }
   for(const a of atoms) for(const b of atoms) if(a!==b && Math.hypot(a.x-b.x,a.y-b.y)<SP*1.1) a.nb.push(b);
 }
+const crackPts=ang=>{ const p=[]; for(let k=-4;k<=4;k++) p.push(ringPt(ang+k*2.6, R+((k&1)?8:-8))); return p; };
 const ringPt=(deg,r=R)=>{ const a=(deg-90)*Math.PI/180; return {x:C+r*Math.cos(a), y:C+r*Math.sin(a)}; };
 
 // ---------- state ----------
@@ -99,7 +108,7 @@ let tut=null; // level 1 guided pauses: {step, msg}
 
 function start(i){
   lv=i; L=LEVELS[i]; buildCrystal(); t=0; tank=1; camPow=1; coreT=0; peak=0; tut=null;
-  cracks=L.cracks.map(c=>({...c,...ringPt(c.ang),open:false,sealed:false,seal:0,shown:false}));
+  cracks=L.cracks.map(c=>({...c,...ringPt(c.ang),open:false,sealed:false,shown:false,pts:crackPts(c.ang),fill:Array(8).fill(0)}));
   $("lvName").textContent=L.name; $("camWrap").hidden=!L.camera;
   $("ctl").innerHTML = L.camera ? `Hold the mouse button and colour in. Hold <kbd>Shift</kbd> for the thermal camera.` : `Hold the mouse button and colour in.`;
   card(L.intro+`<div class="row"><button class="primary" id="go">Start level ${L.name}</button></div>`);
@@ -124,7 +133,10 @@ function paint(x,y,dt){
   if(tank<=0) return false;
   tank=Math.max(0,tank-T.DRAIN*dt);
   for(const a of atoms){ const d=Math.hypot(a.x-x,a.y-y); if(d<BRUSH+6){ a.frost=Math.min(1,a.frost+5*dt); a.T=Math.max(0,a.T-T.PAINT_COOL*dt); } }
-  for(const c of cracks){ if(c.open && !c.sealed && Math.hypot(c.x-x,c.y-y)<BRUSH+16){ c.seal+=dt/T.SEAL_TIME; if(c.seal>=1){ c.sealed=true; c.open=false; } } }
+  for(const c of cracks){ if(!c.open) continue;
+    for(let i=0;i<8;i++){ const m={x:(c.pts[i].x+c.pts[i+1].x)/2, y:(c.pts[i].y+c.pts[i+1].y)/2};
+      if(Math.hypot(m.x-x,m.y-y)<BRUSH+8) c.fill[i]=Math.min(1,c.fill[i]+dt/T.SEG_TIME); }
+    if(c.fill.every(v=>v>=1)){ c.sealed=true; c.open=false; } }
   return true;
 }
 
@@ -148,8 +160,8 @@ function step(dt){
       } else c.open=true;
       if(L.tutorial) tutorialFor(c);
     }
-    if(c.open){ const ramp=Math.min(1,(t-c.t)/1.5);
-      for(const a of atoms){ const d=Math.hypot(a.x-c.x,a.y-c.y); if(d<95) a.T+=c.q*T.Q*ramp*(1-d/95)*dt; } }
+    if(c.open){ const ramp=Math.min(1,(t-c.t)/1.5), left=1-c.fill.reduce((s,v)=>s+v,0)/8;
+      for(const a of atoms){ const d=Math.hypot(a.x-c.x,a.y-c.y); if(d<95) a.T+=c.q*T.Q*ramp*left*(1-d/95)*dt; } }
   }
   // heat spreads atom to atom; frozen (coloured) atoms block it
   const dT=atoms.map(a=>{ let s=0; for(const b of a.nb){ const k=1-.9*Math.max(a.frost,b.frost); s+=(b.T-a.T)*k; } return T.D*s*dt - T.COOL*a.T*dt - 1.2*a.frost*a.T*dt; });
@@ -162,7 +174,7 @@ function step(dt){
 
 // ---------- level 1 guide: pause and wait until he does it ----------
 function tutorialFor(c){
-  if(c===cracks[0]) tut={step:"seal", c, msg:"A crack! Hold the mouse button down and colour over it until it's sealed."};
+  if(c===cracks[0]) tut={step:"seal", c, msg:"A crack! Hold the mouse button down and colour along it until the whole crack turns blue."};
   else if(c.burst) tut={step:"wall", c, msg:"Heat got in! Hold and colour over the atoms between the heat and the core to freeze a wall.", need:10};
 }
 function checkTutorial(){
@@ -197,7 +209,7 @@ function heat(T,alpha=1){ T=Math.max(0,Math.min(1,T)); let r,g,b;
   else { const k=(T-.7)/.3; r=255; g=200-k*105; b=90+k*36; }
   return `rgba(${r|0},${g|0},${b|0},${alpha})`; }
 function draw(){
-  const now=performance.now()/1000;
+  const now=performance.now()/1000; let msg="";
   ctx.clearRect(0,0,600,600);
   // the containment ring
   ctx.lineWidth=7; ctx.strokeStyle=`rgba(94,241,255,${.4+.12*Math.sin(now*1.6)})`; ctx.shadowColor="#5ef1ff"; ctx.shadowBlur=16;
@@ -205,17 +217,21 @@ function draw(){
   // cracks
   for(const c of cracks){
     if(c.flashUntil && t<c.flashUntil){ glow(c.x,c.y,90,`rgba(255,140,80,${.8*(c.flashUntil-t)})`); }
-    if(c.sealed){ drawCrack(c,"rgba(94,241,255,.55)",2); continue; }
+    if(c.sealed){ drawCrack(c,i=>"rgba(94,241,255,.45)",2); continue; }
     if(!c.open) continue;
-    const vis = cam||!L.faint ? 1 : .16;
-    glow(c.x,c.y,85,`rgba(255,120,70,${.75*vis})`);
-    drawCrack(c,`rgba(255,${180+60*Math.sin(now*12)|0},120,${vis})`,4);
-    if(c.seal>0){ ctx.strokeStyle="#5ef1ff"; ctx.lineWidth=5; ctx.beginPath(); ctx.arc(c.x,c.y,24,-Math.PI/2,-Math.PI/2+c.seal*Math.PI*2); ctx.stroke(); }
+    const vis = cam||!L.faint ? 1 : .16, left=1-c.fill.reduce((s,v)=>s+v,0)/8;
+    glow(c.x,c.y,85,`rgba(255,120,70,${.75*vis*left})`);
+    const g=180+60*Math.sin(now*12)|0;
+    drawCrack(c,i=>{ const f=c.fill[i]; if(f>=1) return "#5ef1ff"; return `rgba(${255-f*161|0},${g+f*(241-g)|0},${120+f*135|0},${Math.max(vis,f)})`; },5);
     if(L.faint && !cam){ ctx.strokeStyle=`rgba(255,230,210,${.25+.15*Math.sin(now*14)})`; ctx.lineWidth=1;
       for(let j=0;j<3;j++){ ctx.beginPath(); for(let s=-16;s<=16;s+=2){ const p=ringPt(c.ang+s/R*57.3*0.9, R-10-j*6+Math.sin(now*11+s)*1.5); ctx.lineTo(p.x,p.y); } ctx.stroke(); } }
   }
-  // the core
-  ctx.setLineDash([3,6]); ctx.strokeStyle=`rgba(255,255,255,${.25+.5*Math.min(1,coreT)})`; ctx.lineWidth=1.5; ctx.beginPath(); ctx.arc(C,C,CORE_R+10,0,7); ctx.stroke(); ctx.setLineDash([]);
+  // the core: tints and pulses as it warms
+  const ck=Math.min(1,coreT), danger=ck>=.6, pulse=danger?.5+.5*Math.sin(now*10):0;
+  const coreCol= ck<.35?"178,241,106": ck<.6?"255,220,66":"255,95,126";
+  ctx.fillStyle=`rgba(${coreCol},${.06+.3*ck+.12*pulse})`; ctx.beginPath(); ctx.arc(C,C,CORE_R+10,0,7); ctx.fill();
+  if(!danger) ctx.setLineDash([4,6]);
+  ctx.strokeStyle=`rgba(${coreCol},${.55+.45*ck})`; ctx.lineWidth=2+4*ck+3*pulse; ctx.beginPath(); ctx.arc(C,C,CORE_R+10,0,7); ctx.stroke(); ctx.setLineDash([]);
   // atoms
   for(const a of atoms){
     const amp=.5+a.T*a.T*6.5, f=6+a.T*14, still=1-a.frost*.9;
@@ -224,7 +240,9 @@ function draw(){
     if(a.frost>.05){ ctx.fillStyle=`rgba(200,250,255,${.35*a.frost})`; ctx.beginPath(); ctx.arc(x,y,11,0,7); ctx.fill(); }
     ctx.fillStyle=heat(shownT); ctx.beginPath(); ctx.arc(x,y,5.5,0,7); ctx.fill();
   }
-  ctx.fillStyle="rgba(255,255,255,.55)"; ctx.font="700 11px ui-monospace,Consolas,monospace"; ctx.textAlign="center"; ctx.fillText("CORE",C,C-CORE_R-16); ctx.textAlign="left";
+  { const label=`CORE ${Math.round(100*ck)}%`; ctx.font=`800 ${danger?18:14}px Inter,system-ui,sans-serif`; ctx.textAlign="center";
+    const w=ctx.measureText(label).width+16; ctx.fillStyle="rgba(10,3,32,.85)"; rr(C-w/2,C-CORE_R-40,w,26,8); ctx.fill();
+    ctx.fillStyle=`rgb(${coreCol})`; ctx.fillText(label,C,C-CORE_R-21); ctx.textAlign="left"; }
   // brush
   if(pen.in){ const empty=tank<=0;
     ctx.strokeStyle= empty?"rgba(255,95,126,.8)": pen.down?"#e9fdff":"rgba(94,241,255,.7)"; ctx.lineWidth=pen.down?2.5:1.5;
@@ -235,20 +253,18 @@ function draw(){
   // guide
   if(tut && !tut.done){ ctx.fillStyle="rgba(10,3,32,.35)"; ctx.fillRect(0,0,600,600);
     const c=tut.c, tx= tut.step==="seal"? c.x : (c.x+C)/2, ty= tut.step==="seal"? c.y : (c.y+C)/2;
-    pointAt(tx,ty); banner(tut.msg); }
-  else if(tut && tut.after && t<tut.after.until) banner(tut.after.msg);
-  else if(running && lv===2 && t<6 && !shift) banner("Something's leaking. Hold Shift for the thermal camera.");
-  if(running && tank<=0 && pen.down) banner("Out of coolant. Let go to refill.");
+    pointAt(tx,ty); msg=tut.msg; }
+  else if(tut && tut.after && t<tut.after.until) msg=tut.after.msg;
+  else if(running && lv===2 && t<6 && !shift) msg="Something's leaking. Hold Shift for the thermal camera.";
+  if(running && tank<=0 && pen.down) msg="Out of coolant. Let go to refill.";
+  if(running && danger && !(tut&&!tut.done)) msg="⚠ Heat is reaching the core! Freeze a wall around it.";
+  $("msg").style.borderColor= running&&danger&&!(tut&&!tut.done) ? "var(--bad)" : "";
+  const el=$("msg"); if(el.textContent!==msg){ el.textContent=msg; el.className=msg?"on":""; }
 }
 function glow(x,y,r,col){ const g=ctx.createRadialGradient(x,y,2,x,y,r); g.addColorStop(0,col); g.addColorStop(1,"rgba(255,95,126,0)"); ctx.fillStyle=g; ctx.beginPath(); ctx.arc(x,y,r,0,7); ctx.fill(); }
-function drawCrack(c,col,w){ ctx.strokeStyle=col; ctx.lineWidth=w; ctx.beginPath();
-  for(let k=-4;k<=4;k++){ const p=ringPt(c.ang+k*1.6, R+((k&1)?7:-7)); ctx.lineTo(p.x,p.y); } ctx.stroke(); }
+function drawCrack(c,col,w){ ctx.lineWidth=w; ctx.lineCap="round";
+  for(let i=0;i<8;i++){ ctx.strokeStyle=col(i); ctx.beginPath(); ctx.moveTo(c.pts[i].x,c.pts[i].y); ctx.lineTo(c.pts[i+1].x,c.pts[i+1].y); ctx.stroke(); } }
 function pointAt(x,y){ const bob=Math.sin(performance.now()/180)*6; ctx.strokeStyle="#ffdc42"; ctx.lineWidth=3; ctx.beginPath(); ctx.arc(x,y,34+bob,0,7); ctx.stroke(); }
-function banner(txt){ ctx.font="600 15px Inter,system-ui,sans-serif"; const words=txt.split(" "), lines=[]; let cur="";
-  for(const w of words){ if(ctx.measureText(cur+" "+w).width>500){ lines.push(cur); cur=w; } else cur=cur?cur+" "+w:w; } lines.push(cur);
-  const h=14+lines.length*20; ctx.fillStyle="rgba(18,6,50,.94)"; ctx.strokeStyle="#ffdc42"; ctx.lineWidth=1.5;
-  rr(40,590-h-8,520,h,10); ctx.fill(); ctx.stroke(); ctx.fillStyle="#fff"; ctx.textAlign="center";
-  lines.forEach((l,i)=>ctx.fillText(l,C,590-h+12+i*20)); ctx.textAlign="left"; }
 function rr(x,y,w,h,r){ ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath(); }
 
 function hud(){
