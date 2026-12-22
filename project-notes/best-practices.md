@@ -257,3 +257,4 @@ Full rules, sources and the latest check: `print/DESIGN-RULES.md` in the repo. R
 - **Quizzes adapt by grade level, up to PhD.** 10 questions by default, then he can choose to keep going. Each day has a ladder of questions tied to levels from grade 5 through high school, college and PhD; a right answer moves him up a level, a wrong one explains and holds or steps down. Every option explains itself.
 - **Mic lockdown:** any sound over a threshold Morgan sets himself triggers it (clap, yell, anything).
 - **Games are free of the hardware.** A game doesn't have to use that day's part or mirror its controls. Each game teaches two things: what the state of matter is doing, and what the containment field has to do about it.
+- **Every game uses the same arena:** a top-down view of his containment device: the cage ring, the field and the specimen in the middle, as he built it.
