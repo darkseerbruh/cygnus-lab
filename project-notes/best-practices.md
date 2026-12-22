@@ -258,3 +258,5 @@ Full rules, sources and the latest check: `print/DESIGN-RULES.md` in the repo. R
 - **Mic lockdown:** any sound over a threshold Morgan sets himself triggers it (clap, yell, anything).
 - **Games are free of the hardware.** A game doesn't have to use that day's part or mirror its controls. Each game teaches two things: what the state of matter is doing, and what the containment field has to do about it.
 - **Every game uses the same arena:** a top-down view of his containment device: the cage ring, the field and the specimen in the middle, as he built it.
+- **Each state is the extreme version scientists really struggle to contain:** solid = ultracold (heat leaks), liquid = superfluid (climbs walls, leaks through tiny cracks, fountains when heated), gas = boil-off (an ultracold liquid expands about 700× as it boils; tanks burst), plasma = fusion-style confinement.
+- **The quiz teaches every behavior the game shows, before the game.** Those questions are always asked at whatever grade level he's on; the adaptive ladder can't skip them. He must know what he's looking at before he plays.
