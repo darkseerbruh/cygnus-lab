@@ -82,6 +82,7 @@ How to rate each line: **Strong** · **Good** · **Partial / Mixed** · **Missin
 | N10 | **Variety.** Openings and message shapes don't repeat day after day. | Read the 6 morning messages in a row. | |
 | N11 | **Internal consistency and plausible science.** A curious kid who looks something up shouldn't find the story breaking. | Fact-check every claim; where fiction bends physics, the story admits it. | |
 | N12 | **Ending.** It resolves the mystery, pays off his identity, and invites him onward. | Read 7-4 and the final report. | |
+| N0 | **The goal is containment.** Every day, level and boss serves one goal: contain the specimen. The specimen is not an enemy and not morally bad. Morgan doesn't fight it and doesn't protect it. Bosses are threats to containment. Don't add new framings. When in doubt, come back to containment. | Read each boss brief: does it say how containment is at risk? | User, Dec 22: "containment is a clean goal that we can always come back to" |
 
 ## 5–8. Adopted Dec 14 (user: "do all your recs")
 
